@@ -28,7 +28,6 @@ import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
 import { usePagePermissions } from "../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import Modal from "../../components/ui/Modal";
@@ -161,7 +160,7 @@ const CustomerRate: React.FC = () => {
   const hasLoggedOpening = useRef(false);
   useEffect(() => {
     if (!hasLoggedOpening.current) {
-      setTimeout(() => { actionHelper("Customer Rate", `Opened Customer Rate Module`, false); }, 100);
+      setTimeout(() => {}, 100);
       hasLoggedOpening.current = true;
     }
 

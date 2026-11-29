@@ -16,16 +16,11 @@ import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 
-import { actionHelper } from "../../helper/action";
 import { formatDateTime, getPresetDateRange, formatLocalDate } from "../../helper/dateFormatter";
 import { RejectedSMSLogModal } from "../../components/modals/Report/RejectedSMSLogModal";
 
 interface Option { label: string; value: string; }
 interface ColumnConfig extends FilterColumn { render?: (data: any) => React.ReactNode; options?: Option[]; filterKey?: string; isSearchable?: boolean; isSearchOnly?: boolean; tableLabel?: string; }
-
-
-
-
 
 type DatePresetKey =
   | "today"
@@ -49,8 +44,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "15days", label: "15 Days" },
   { key: "30days", label: "30 Days" },
 ];
-
-
 
 const DEFAULT_SEARCH_COLUMNS = ["client__name", "exclude_client_name", "system_id", "destination_addr", "message_id"];
 const DEFAULT_TABLE_COLUMNS = ["id", "timestamp", "client__name", "system_id", "destination_addr", "message_id", "reason", "required_amount", "available_credit", "updatedAt"];
@@ -270,15 +263,7 @@ const RejectedSMSLog: React.FC = () => {
     return label.split(" (")[0].trim();
   };
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => { actionHelper("Rejected SMS Log", `Opened Rejected SMS Log Report`, false); }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  return (
+return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

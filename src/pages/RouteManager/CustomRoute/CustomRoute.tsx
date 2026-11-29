@@ -149,17 +149,7 @@ const CustomRoute: React.FC = () => {
   const routeName = location.pathname.split("/")[2] || "customRoute";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Custom Route", `Opened Custom Route Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  useEffect(() => {
+useEffect(() => {
     const loadDropdowns = async () => {
       try {
         const countryRes: any = await getCountriesApi("country", 1, 1000);

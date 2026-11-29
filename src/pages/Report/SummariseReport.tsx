@@ -29,14 +29,11 @@ import { CountryFlag } from "../../components/ui/CountryFlag";
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import {
   getPresetDateRange,
   formatLocalDate,
   formatLocalDateTime,
 } from "../../helper/dateFormatter";
-
-
 
 import Modal from "../../components/ui/Modal";
 
@@ -62,8 +59,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "15days", label: "15 Days" },
   { key: "30days", label: "30 Days" },
 ];
-
-
 
 const statusOptions = [
   { label: "Queued", value: "QUEUED" },
@@ -258,21 +253,7 @@ const SummariseReport: React.FC = () => {
     return null;
   };
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper(
-          "Summarise Report",
-          `Opened Summarise Report Module`,
-          false,
-        );
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const handleFilterChange = (key: string, value: string) => {
+const handleFilterChange = (key: string, value: string) => {
     if ((key === "start_date" || key === "end_date") && value && value.trim() !== "") {
       setActivePreset("custom");
     }

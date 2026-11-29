@@ -18,7 +18,6 @@ import AdvancedFilter, { type FilterColumn } from "../../../components/ui/Advanc
 import { DeleteModal } from "../../../components/modals/DeleteModal";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
 interface Option {
@@ -368,21 +367,7 @@ const Entity: React.FC = () => {
   ] : [];
 
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Module";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const entityIdentifier = selectedRowEntity
+const entityIdentifier = selectedRowEntity
     ? selectedRowEntity.companyName || selectedRowEntity.legalEntityName || `Entity #${selectedRowEntity.id}`
     : "";
 

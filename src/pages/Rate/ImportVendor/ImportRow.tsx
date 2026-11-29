@@ -20,7 +20,6 @@ import AdvancedFilter, {
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 
@@ -129,11 +128,7 @@ const ImportRow: React.FC = () => {
     const activeLinks = document.querySelectorAll(
       "aside a.active, nav a.active"
     );
-    const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-    const moduleLabel =
-      activeItem?.innerText?.split("\n")[0].trim() || "Import Row";
-    actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-  }, []);
+}, []);
 
   const statusOptions: Option[] = [
     { label: "Valid", value: "VALID" },

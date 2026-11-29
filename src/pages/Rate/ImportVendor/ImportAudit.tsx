@@ -13,7 +13,6 @@ import DataTable from "../../../components/ui/DataTable";
 import FilterCard from "../../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
 interface Option {
@@ -91,14 +90,7 @@ const ImportAudit: React.FC = () => {
   const routeName = location.pathname.split("/")[1] || "vendor"; 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-    const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-    const moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Import Audit";
-    actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-  }, []);
-
-  const allColumns: ColumnConfig[] = [
+const allColumns: ColumnConfig[] = [
     { key: "action", label: "Action", type: "text", filterKey: "action__icontains" },
     { key: "actionBy", label: "Action By", type: "text", filterKey: "actionBy__icontains" },
     { 

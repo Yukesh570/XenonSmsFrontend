@@ -20,7 +20,6 @@ import DataTable from "../../components/ui/DataTable";
 import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { usePagePermissions } from "../../hooks/usePagePermissions";
@@ -138,14 +137,7 @@ const MccMncPrefixRange: React.FC = () => {
   const routeName = location.pathname.split("/")[1] || "mccMncPrefix";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-    const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-    const moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Prefix Range";
-    actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-  }, []);
-
-  const statusOptions: Option[] = [
+const statusOptions: Option[] = [
     { label: "Active", value: "ACTIVE" },
     { label: "Inactive", value: "INACTIVE" },
   ];

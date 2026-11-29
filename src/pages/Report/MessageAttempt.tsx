@@ -14,7 +14,6 @@ import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 import { MessageAttemptModal } from "../../components/modals/Report/MessageAttemptModal";
-import { actionHelper } from "../../helper/action";
 import {
   formatDateTime,
   getPresetDateRange,
@@ -61,8 +60,6 @@ const statusOptions: Option[] = [
   { label: "Expired", value: "EXPIRED" },
 ];
 
-
-
 type DatePresetKey =
   | "today"
   | "yesterday"
@@ -85,8 +82,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "15days", label: "15 Days" },
   { key: "30days", label: "30 Days" },
 ];
-
-
 
 const DEFAULT_SEARCH_COLUMNS = ["destination", "provider", "status", "vendorMessageId"];
 const DEFAULT_TABLE_COLUMNS = ["id", "attempt_number", "provider", "vendorMessageId", "status", "started_at", "updatedAt"];
@@ -372,15 +367,7 @@ const MessageAttempt: React.FC = () => {
 
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => { actionHelper("Message Attempts", `Opened Message Attempts Report`, false); }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  return (
+return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

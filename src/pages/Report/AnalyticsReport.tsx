@@ -8,7 +8,6 @@ import FilterCard from "../../components/ui/FilterCard";
 import DatePicker, { type DatePickerMode } from "../../components/ui/DatePicker";
 import Input from "../../components/ui/Input";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
-import { actionHelper } from "../../helper/action";
 import { getPresetDateRangeOnly as getPresetDateRange, formatLocalDate } from "../../helper/dateFormatter";
 
 import { getAnalyticsDataApi } from "../../api/reportApi/analyticsReportApi";
@@ -34,8 +33,6 @@ interface ColumnConfig extends Omit<FilterColumn, "type" | "key" | "label"> {
   isSearchable?: boolean;
   tableLabel?: string;
 }
-
-
 
 const parseDateValue = (val?: string) => {
   if (!val) return null;
@@ -243,8 +240,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "lastMonth", label: "Last Month" },
 ];
 
-
-
 const AnalyticsReport: React.FC = () => {
   const [companyRows, setCompanyRows] = useState<any[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -311,17 +306,7 @@ const AnalyticsReport: React.FC = () => {
     fetchCountries();
   }, []);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Analytics", "Opened Analytics Report Module", false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const resetTreeState = () => {
+const resetTreeState = () => {
     setExpandedAms({});
     setExpandedCompanies({});
     setExpandedCountries({});

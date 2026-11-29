@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Home, Search, RotateCcw, Info } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -12,7 +12,6 @@ import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
 import Button from "../../components/ui/Button";
 import DataTable from "../../components/ui/DataTable";
-import { actionHelper } from "../../helper/action";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
 interface Option {
@@ -173,17 +172,7 @@ const FindRoute: React.FC = () => {
 
   const routeName = "client";
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Find Route", "Opened Find Route Module", false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // Fetch Clients and Countries for Dropdown
+// Fetch Clients and Countries for Dropdown
   useEffect(() => {
     const loadDropdowns = async () => {
       try {

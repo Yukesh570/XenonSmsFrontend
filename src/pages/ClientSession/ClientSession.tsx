@@ -17,8 +17,6 @@ import AdvancedFilter, {
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
-
 // FIXED: Import the timezone formatter
 import { formatDateTime } from "../../helper/dateFormatter";
 
@@ -98,23 +96,7 @@ const ClientSession: React.FC = () => {
   const routeName = location.pathname.split("/").pop() || "clientSession";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll(
-          "aside a.active, nav a.active",
-        );
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel =
-          activeItem?.innerText?.split("\n")[0].trim() || "Module";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const getBadgeStatus = (status: string) => {
+const getBadgeStatus = (status: string) => {
     const s = status?.toUpperCase() || "DISCONNECTED";
     switch (s) {
       case "CONNECTED": return "DELIVERED"; // Green

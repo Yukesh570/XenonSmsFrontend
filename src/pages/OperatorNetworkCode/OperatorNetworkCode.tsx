@@ -27,7 +27,6 @@ import { usePagePermissions } from "../../hooks/usePagePermissions";
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -136,23 +135,7 @@ const OperatorNetworkCode: React.FC = () => {
       .catch(console.error);
   }, []);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll(
-          "aside a.active, nav a.active",
-        );
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel =
-          activeItem?.innerText?.split("\n")[0].trim() || "Module";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const networkTypeOptions: Option[] = [
+const networkTypeOptions: Option[] = [
     { label: "GSM", value: "GSM" },
     { label: "LTE", value: "LTE" },
     { label: "5G", value: "5G" },

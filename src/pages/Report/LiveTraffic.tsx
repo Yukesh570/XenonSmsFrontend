@@ -30,7 +30,6 @@ import AdvancedFilter, {
 import { CountryFlag } from "../../components/ui/CountryFlag";
 import TraceModal from "../../components/modals/Report/TraceModal";
 import CustomDatePicker from "../../components/ui/DatePicker";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 // --- Interfaces ---
@@ -160,24 +159,7 @@ const LiveTraffic: React.FC = () => {
     fetchAllOptions();
   }, []);
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      // The setTimeout is CRUCIAL here to wait for the sidebar to update
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll('aside a.active, nav a.active');
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Module";
-
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100); // Waits 0.1 seconds
-
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // --- 3. Configuration ---
+// --- 3. Configuration ---
   const filterOptionsConfig: ColumnConfig[] = useMemo(
     () => [
       { key: "timeRange", label: "Time Range", type: "date" },

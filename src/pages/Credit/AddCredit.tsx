@@ -13,7 +13,6 @@ import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedFilter";
 import { usePagePermissions } from "../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 interface Option { label: string; value: string; }
@@ -63,20 +62,7 @@ const AddCredit: React.FC = () => {
   const routeName = "company";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Add Credit";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const allColumns: ColumnConfig[] = [
+const allColumns: ColumnConfig[] = [
     { key: "name", label: "Company Name", type: "text", filterKey: "name__icontains" },
     { key: "customerCreditLimit", label: "Remaining Customer Credit", type: "number", filterKey: "customerCreditLimit" },
     { key: "totalCustomerCredit", label: "Total Customer Credit", type: "number", filterKey: "totalCustomerCredit" },

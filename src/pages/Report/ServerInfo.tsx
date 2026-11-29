@@ -26,7 +26,6 @@ import {
 } from "../../api/reportApi/r4MonitoringApi";
 import Button from "../../components/ui/Button";
 import { StatusBadge } from "../../components/ui/StatusBadge";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime, getAppTimezone } from "../../helper/dateFormatter";
 
 interface HistorySample {
@@ -204,15 +203,7 @@ const ServerInfo: React.FC = () => {
     };
   }, [location.pathname]);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => { actionHelper("Server Info", `Opened Server Info Dashboard`, false); }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // Components (ResourceCard, MetricCard, ServiceCard) - Dashboard style with theme color
+// Components (ResourceCard, MetricCard, ServiceCard) - Dashboard style with theme color
   const ResourceCard = ({ title, percent, details, icon: Icon }: ResourceCardProps) => (
     <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-3 sm:p-3.5 shadow-sm flex flex-col justify-between transition-shadow hover:shadow-md min-h-[88px]">
       <div className="flex items-start justify-between gap-3">

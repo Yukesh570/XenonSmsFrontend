@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Home,
   History,
@@ -22,7 +22,6 @@ import {
 import DataTable from "../../components/ui/DataTable";
 import FilterCard from "../../components/ui/FilterCard";
 import Input from "../../components/ui/Input";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 interface LogItemWithId extends LoginHistoryItem {
@@ -248,23 +247,7 @@ const UserLog: React.FC = () => {
     return userData?.last_login;
   };
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll('aside a.active, nav a.active');
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Module";
-        
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  return (
+return (
     <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8">
       <div className="mb-8 flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-text-primary dark:text-white">

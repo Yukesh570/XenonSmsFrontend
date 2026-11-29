@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, Fragment, useRef } from "react";
+import { useContext, useEffect, useState, Fragment } from "react";
 import {
   getNavByUserType,
   type navUserData,
@@ -11,8 +11,6 @@ import ToggleSwitch from "../../components/ui/ToggleSwitch";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { NavItemsContext } from "../../context/navItemsContext";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { actionHelper } from "../../helper/action";
-
 const userTypeOptions = [
   { value: "ADMIN", label: "ADMIN" },
   { value: "SALES", label: "SALES" },
@@ -136,24 +134,7 @@ const PermissionsTable = () => {
       setIsSaving(false);
     }
   };
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      // The setTimeout is CRUCIAL here to wait for the sidebar to update
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll('aside a.active, nav a.active');
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        const moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Module";
-
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100); // Waits 0.1 seconds
-
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const renderRows = (items: navUserData[], level = 0) => {
+const renderRows = (items: navUserData[], level = 0) => {
     return items.map((item) => {
       if (!item.permission) {
         return null;

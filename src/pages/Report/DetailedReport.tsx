@@ -23,7 +23,6 @@ import AdvancedFilter, {
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import {
   formatDateTime,
   getPresetDateRange,
@@ -111,8 +110,6 @@ const statusOptions: Option[] = [
   { label: "Undelivered", value: "UNDELIVERED" },
 ];
 
-
-
 type DatePresetKey =
   | "today"
   | "yesterday"
@@ -135,8 +132,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "15days", label: "15 Days" },
   { key: "30days", label: "30 Days" },
 ];
-
-
 
 const DEFAULT_SEARCH_COLUMNS = [
   "company",
@@ -274,23 +269,7 @@ const DetailedReport: React.FC = () => {
     );
   }, [tableColumns]);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll(
-          "aside a.active, nav a.active",
-        );
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel =
-          activeItem?.innerText?.split("\n")[0].trim() || "Detailed Report";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const allColumns: ColumnConfig[] = [
+const allColumns: ColumnConfig[] = [
     {
       key: "company",
       label: "Company",
@@ -1041,8 +1020,6 @@ const DetailedReport: React.FC = () => {
           <span className="text-text-primary dark:text-white">Reports</span>
         </div>
       </div>
-
-
 
       <FilterCard onSearch={handleSearch} onClear={handleClearFilters}>
         {visibleSearchFields.map((col) => {

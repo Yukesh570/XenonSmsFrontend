@@ -183,8 +183,7 @@
 //         const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
 //         let moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Module";
         
-//         actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-//       }, 100); 
+////       }, 100); 
       
 //       hasLoggedOpening.current = true;
 //     }

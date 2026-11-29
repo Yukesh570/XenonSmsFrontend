@@ -28,7 +28,6 @@ import FilterCard from "../../components/ui/FilterCard";
 import AdvancedFilter, {
   type FilterColumn,
 } from "../../components/ui/AdvancedFilter";
-import { actionHelper } from "../../helper/action";
 import {
   formatDateTime,
   getPresetDateRange,
@@ -135,8 +134,6 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
 ];
-
-
 
 const BATCH_SIZE = 100;
 const LOAD_MORE_THRESHOLD_PX = 200;
@@ -926,23 +923,7 @@ const MessageReport: React.FC = () => {
     ] : []),
   ] : [];
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Module";
-
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const tableHeaders = ["S.N.", ...visibleTableFields.map((col) => col.label)];
+const tableHeaders = ["S.N.", ...visibleTableFields.map((col) => col.label)];
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
   return (

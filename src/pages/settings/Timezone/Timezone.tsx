@@ -20,7 +20,6 @@ import { DeleteModal } from "../../../components/modals/DeleteModal";
 import { TimezoneModal } from "../../../components/modals/Settings/timezonemodal";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
 interface Option {
@@ -381,23 +380,7 @@ const TimeZone: React.FC = () => {
   ] : [];
 
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll('aside a.active, nav a.active');
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Module";
-        
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100); 
-      
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const timezoneIdentifier = selectedRowTimezone
+const timezoneIdentifier = selectedRowTimezone
     ? selectedRowTimezone.name || selectedRowTimezone.abbreviation || `Timezone #${selectedRowTimezone.id}`
     : "";
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Home, Plus, Edit, Trash, Eye } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -22,7 +22,6 @@ import { usePagePermissions } from "../../hooks/usePagePermissions";
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 interface Option {
@@ -381,21 +380,7 @@ const UserCreation: React.FC = () => {
     : [];
 
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        const moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "User Creation";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const userIdentifier = selectedRowUser
+const userIdentifier = selectedRowUser
     ? selectedRowUser.username || selectedRowUser.email || `User #${selectedRowUser.id}`
     : deleteUsername || "";
 

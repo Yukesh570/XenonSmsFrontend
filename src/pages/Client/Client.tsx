@@ -33,7 +33,6 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
 import { usePagePermissions } from "../../hooks/usePagePermissions";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { getGroupedCustomRoutesApi } from "../../api/routeManagerApi/customRouteApi";
 import { StatusBadge, STATUS_COLORS } from "../../components/ui/StatusBadge";
@@ -148,20 +147,7 @@ const Client: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // --- Tracking ---
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = (activeItem?.innerText || "Module").split("\n")[0].trim();
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // --- Fetch Dropdowns for Search ---
+// --- Fetch Dropdowns for Search ---
   useEffect(() => {
     const loadDropdowns = async () => {
       try {

@@ -22,7 +22,6 @@ import AdvancedFilter, { type FilterColumn } from "../../../components/ui/Advanc
 import { DeleteModal } from "../../../components/modals/DeleteModal";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 
@@ -126,12 +125,7 @@ const EmailSource: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-    const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-    const moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Email Source";
-    actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-
-    // Fetch Vendor mappings
+// Fetch Vendor mappings
     getVendorsApi("vendor", 1, 1000).then((res: any) => {
       const list = res.results || (Array.isArray(res) ? res : []);
       const map: Record<string, string> = {};

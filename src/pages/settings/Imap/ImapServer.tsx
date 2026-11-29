@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Home, Plus, Edit, Trash, Eye } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -20,7 +20,6 @@ import AdvancedFilter, {
 import { DeleteModal } from "../../../components/modals/DeleteModal";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
@@ -338,17 +337,7 @@ const ImapServer: React.FC = () => {
 
   const getBaseLabel = (label: string) => label.replace(" (From)", "").replace(" (To)", "");
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("IMAP Settings", `Opened IMAP Settings Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const imapServerIdentifier = selectedRowServer
+const imapServerIdentifier = selectedRowServer
     ? selectedRowServer.name || selectedRowServer.imapHost || `IMAP Server #${selectedRowServer.id}`
     : "";
 

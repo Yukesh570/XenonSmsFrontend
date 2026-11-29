@@ -33,7 +33,6 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../../components/ui/ContextMenu";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
 interface Option {
@@ -133,18 +132,7 @@ const ClientInvoice: React.FC = () => {
   const routeName = location.pathname.split("/").pop() || "clientInvoice";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Client Invoice", `Opened Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  useEffect(() => {
+useEffect(() => {
     getClientsApi("client", 1, 1000)
       .then((res: any) => {
         const list = res.results || (Array.isArray(res) ? res : []);

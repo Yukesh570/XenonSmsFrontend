@@ -14,7 +14,6 @@ import DataTable from "../../../components/ui/DataTable";
 import FilterCard from "../../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
-import { actionHelper } from "../../../helper/action";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 
@@ -105,12 +104,7 @@ const ImportMail: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const activeLinks = document.querySelectorAll("aside a.active, nav a.active");
-    const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-    const moduleLabel = activeItem?.innerText?.split("\n")[0].trim() || "Import Mail";
-    actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-
-    // Fetch mappings
+// Fetch mappings
     getVendorsApi("vendor", 1, 1000).then((res: any) => {
       const list = res.results || (Array.isArray(res) ? res : []);
       const map: Record<string, string> = {};

@@ -16,7 +16,6 @@ import {
   getUserActionApi,
   type UserActionData,
 } from "../../api/userActionApi/LogApi";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 type FilterColumnType =
@@ -322,26 +321,7 @@ const UserAction: React.FC = () => {
     },
   ] : [];
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll(
-          "aside a.active, nav a.active",
-        );
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel =
-          activeItem?.innerText?.split("\n")[0].trim() || "Module";
-
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
+const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
   return (
     <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8" onClick={() => setContextMenuPos(null)}>

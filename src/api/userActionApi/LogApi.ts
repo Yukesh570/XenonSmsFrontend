@@ -35,6 +35,12 @@ export const getUserActionApi = async (
 export const createUserActionApi = async (
   data: any,
 ): Promise<UserActionData> => {
+  if (/^opened\b/i.test(String(data?.action || "").trim())) {
+    return {
+      title: data?.title || "",
+      action: data?.action || "",
+    };
+  }
   const response = await api.post(`/userActionLog/`, data);
 
   return response.data;

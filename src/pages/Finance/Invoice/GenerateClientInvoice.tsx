@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useContext } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { Home } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -13,7 +13,6 @@ import { getallAMUserApi } from "../../../api/userApi/userApi";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
 import DatePicker from "../../../components/ui/DatePicker";
-import { actionHelper } from "../../../helper/action";
 import { InvoicePreviewModal } from "../../../components/modals/Finance/InvoicePreviewModal";
 
 interface Option {
@@ -72,21 +71,7 @@ const GenerateClientInvoice: React.FC = () => {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        const activeLinks = document.querySelectorAll('aside a.active, nav a.active');
-        const activeItem = activeLinks[activeLinks.length - 1] as HTMLElement;
-        let moduleLabel = activeItem?.innerText?.split('\n')[0].trim() || "Generate Client Invoice";
-        actionHelper(moduleLabel, `Opened ${moduleLabel} Module`, false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  useEffect(() => {
+useEffect(() => {
     const fetchData = async () => {
       try {
         // 1. Fetch Clients

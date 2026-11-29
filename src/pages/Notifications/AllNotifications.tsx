@@ -17,7 +17,6 @@ import AdvancedFilter, {
 } from "../../components/ui/AdvancedFilter";
 import { DeleteModal } from "../../components/modals/DeleteModal";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 interface Option {
@@ -116,17 +115,7 @@ const AllNotifications: React.FC = () => {
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Notifications", "Opened All Notifications Module", false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // Column definitions for dynamic rendering, filtering, & visibility
+// Column definitions for dynamic rendering, filtering, & visibility
   const allColumns: ColumnConfig[] = [
     {
       key: "title",

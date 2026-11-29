@@ -27,8 +27,6 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../../components/ui/ContextMenu";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
-import { actionHelper } from "../../../helper/action";
-
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
@@ -124,21 +122,7 @@ const InvoiceSetup: React.FC = () => {
   const routeName = location.pathname.split("/").pop() || "invoiceSetup";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper(
-          "Invoice Setup",
-          `Opened Invoice Setup Module`,
-          false
-        );
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  // --- Fetch Companies for Filter ---
+// --- Fetch Companies for Filter ---
   useEffect(() => {
     const loadDropdowns = async () => {
       try {

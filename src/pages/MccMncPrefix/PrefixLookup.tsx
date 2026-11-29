@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { Home, Search, RotateCcw, Info } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -11,8 +11,6 @@ import {
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
-import { actionHelper } from "../../helper/action";
-
 export interface PrefixLookupItem {
   searchedNumber: string;
   normalizedNumber: string;
@@ -33,17 +31,7 @@ const PrefixLookup: React.FC = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper("Prefix Lookup", "Opened Prefix Lookup Module", false);
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const handleSearch = async (e?: React.FormEvent) => {
+const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
     const trimmed = phoneNumber.trim();

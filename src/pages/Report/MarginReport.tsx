@@ -28,7 +28,6 @@ import { CountryFlag } from "../../components/ui/CountryFlag";
 import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
-import { actionHelper } from "../../helper/action";
 import {
   getPresetDateRange,
   formatLocalDate,
@@ -246,21 +245,7 @@ const MarginReport: React.FC = () => {
     return null;
   };
 
-  const hasLoggedOpening = useRef(false);
-  useEffect(() => {
-    if (!hasLoggedOpening.current) {
-      setTimeout(() => {
-        actionHelper(
-          "Margin Report",
-          `Opened Margin Report Module`,
-          false,
-        );
-      }, 100);
-      hasLoggedOpening.current = true;
-    }
-  }, []);
-
-  const handleFilterChange = (key: string, value: string) => {
+const handleFilterChange = (key: string, value: string) => {
     if ((key === "start_date" || key === "end_date") && value && value.trim() !== "") {
       setActivePreset("custom");
     }
