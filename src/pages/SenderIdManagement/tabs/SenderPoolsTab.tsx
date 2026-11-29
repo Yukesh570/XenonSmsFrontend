@@ -51,9 +51,10 @@ export const SenderPoolsTab: React.FC = () => {
   const [isLoadingPools, setIsLoadingPools] = useState(false);
   const [isLoadingItems, setIsLoadingItems] = useState(false);
 
-  // --- Pagination & Sorting ---
+  // --- Main Table Pagination & Sorting (server-side) ---
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // --- Column Persistence ---
@@ -138,7 +139,7 @@ export const SenderPoolsTab: React.FC = () => {
 
   useEffect(() => {
     loadPools();
-  }, []);
+  }, [currentPage, rowsPerPage, sortConfig]);
 
   useEffect(() => {
     if (selectedPool?.id) {
@@ -151,8 +152,23 @@ export const SenderPoolsTab: React.FC = () => {
   const loadPools = async () => {
     setIsLoadingPools(true);
     try {
-      const res = await getSenderPoolsApi();
-      setPools(Array.isArray(res) ? res : []);
+      const res = await getSenderPoolsApi({
+        page: currentPage,
+        page_size: rowsPerPage,
+        ordering: sortConfig
+          ? sortConfig.direction === "desc"
+            ? `-${sortConfig.key}`
+            : sortConfig.key
+          : undefined,
+      });
+      if (Array.isArray(res)) {
+        setPools(res);
+        setTotalItems(res.length);
+      } else {
+        const data = res?.results || [];
+        setPools(data);
+        setTotalItems(res?.count ?? data.length);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Failed to load sender pools");
@@ -614,14 +630,18 @@ export const SenderPoolsTab: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 sm:p-6">
         <DataTable
           density="compact"
+          serverSide
           storageKey="sender_pools_main_table"
           headers={tableHeaders}
           data={filteredAndSortedPools}
-          totalItems={filteredAndSortedPools.length}
+          totalItems={Object.values(appliedFilters).some((v) => v?.trim()) ? filteredAndSortedPools.length : totalItems}
           currentPage={currentPage}
           rowsPerPage={rowsPerPage}
           onPageChange={setCurrentPage}
-          onRowsPerPageChange={setRowsPerPage}
+          onRowsPerPageChange={(n) => {
+            setRowsPerPage(n);
+            setCurrentPage(1);
+          }}
           isLoading={isLoadingPools}
           onSort={handleSort}
           sortColumnIndex={

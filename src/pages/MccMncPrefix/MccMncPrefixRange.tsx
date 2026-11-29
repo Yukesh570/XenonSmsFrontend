@@ -186,12 +186,14 @@ const MccMncPrefixRange: React.FC = () => {
       label: "Start Range",
       tableLabel: "Start Range",
       type: "number",
+      filterKey: "operatorPrefixStartRange",
     },
     {
       key: "operatorPrefixEndRange",
       label: "End Range",
       tableLabel: "End Range",
       type: "number",
+      filterKey: "operatorPrefixEndRange",
     },
     {
       key: "number",
@@ -305,7 +307,10 @@ const MccMncPrefixRange: React.FC = () => {
             const [gt, lt] = value.split(",");
             if (gt) currentSearchParams[`${baseKey}__gte`] = gt;
             if (lt) currentSearchParams[`${baseKey}__lte`] = lt;
-          } else if (columnDef?.type === "text" || columnDef?.type === "boolean" || columnDef?.type === "number") {
+          } else if (columnDef?.type === "number") {
+            const filterKey = columnDef.filterKey || key;
+            currentSearchParams[filterKey] = value;
+          } else if (columnDef?.type === "text" || columnDef?.type === "boolean") {
             const filterKey = columnDef.filterKey || `${key}__icontains`;
             currentSearchParams[filterKey] = value;
           } else {

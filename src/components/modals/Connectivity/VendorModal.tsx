@@ -408,7 +408,40 @@ export const VendorModal: React.FC<VendorModalProps> = ({
       onClose();
     } catch (error: any) {
       console.error(error);
-      toast.error(error.response?.data?.error || "Failed to save vendor.");
+      const data = error?.response?.data;
+      let errMsg = "Failed to save vendor.";
+      if (typeof data === "string") {
+        errMsg = data;
+      } else if (Array.isArray(data)) {
+        errMsg = data.filter(Boolean).join(", ") || errMsg;
+      } else if (data && typeof data === "object") {
+        if (data.error) {
+          errMsg = String(data.error);
+        } else if (data.detail) {
+          errMsg = String(data.detail);
+        } else if (data.message) {
+          errMsg = String(data.message);
+        } else {
+          const messages = Object.entries(data)
+            .map(([field, val]) => {
+              const text = Array.isArray(val) ? val.join(", ") : String(val);
+              if (
+                field === "non_field_errors" ||
+                text.toLowerCase().includes(field.toLowerCase())
+              ) {
+                return text;
+              }
+              return `${field}: ${text}`;
+            })
+            .filter(Boolean);
+          if (messages.length > 0) {
+            errMsg = messages.join(" | ");
+          }
+        }
+      } else if (error?.message) {
+        errMsg = error.message;
+      }
+      toast.error(errMsg);
     } finally {
       setIsSubmitting(false);
     }

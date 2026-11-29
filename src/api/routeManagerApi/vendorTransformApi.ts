@@ -194,9 +194,18 @@ export const getVendorTransformRulesApi = async (params?: {
   client?: number;
   vendor?: number;
   country?: number;
+  targetEntity?: string;
+  action?: string;
+  status?: string;
   search?: string;
+  page?: number;
+  page_size?: number;
+  ordering?: string;
 }) => {
   const res = await api.get("/api/vendor-transform-rules/", { params });
+  if (params?.page !== undefined || params?.page_size !== undefined) {
+    return res.data;
+  }
   return Array.isArray(res.data) ? res.data : res.data.results || [];
 };
 
@@ -229,9 +238,17 @@ export const validateVendorTransformRuleApi = async (data: Partial<VendorTransfo
 export const getVendorCompatibilityProfilesApi = async (params?: {
   vendor?: number;
   country?: number;
+  senderFormat?: string;
+  verificationStatus?: string;
   search?: string;
+  page?: number;
+  page_size?: number;
+  ordering?: string;
 }) => {
   const res = await api.get("/api/vendor-compatibility-profiles/", { params });
+  if (params?.page !== undefined || params?.page_size !== undefined) {
+    return res.data;
+  }
   return Array.isArray(res.data) ? res.data : res.data.results || [];
 };
 

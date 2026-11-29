@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Plus,
   Edit,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../components/modals/Governance";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import DataTable from "../../../components/ui/DataTable";
@@ -69,6 +70,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   const [policy, setPolicy] = useState<SenderIdTranslationPolicy | null>(null);
   const [rules, setRules] = useState<SenderIdTranslationRule[]>([]);
   const [loading, setLoading] = useState(false);
+  const [rulesPage, setRulesPage] = useState(1);
+  const [rulesRowsPerPage, setRulesRowsPerPage] = useState(50);
+  const [rulesTotal, setRulesTotal] = useState(0);
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const [lists, setLists] = useState<ReplacementList[]>([]);
   const [pools, setPools] = useState<SenderPool[]>([]);
 
@@ -81,14 +86,16 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
     matchType: "EXACT",
     stopProcessing: true,
     isActive: true,
+    validFrom: null,
+    validTo: null,
   });
 
   const [ruleColumns, setRuleColumns] = useState<RuleColumnDef[]>(DEFAULT_RULE_COLUMNS);
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const handleSort = (columnIndex: number) => {
     const col = ruleColumns[columnIndex];
     if (!col || col.key === "sn") return;
+    setRulesPage(1);
     setSortConfig((prev) => {
       if (prev?.key === col.key) {
         if (prev.direction === "asc") return { key: col.key, direction: "desc" };
@@ -106,23 +113,6 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
       return next;
     });
   };
-
-  const sortedRules = useMemo(() => {
-    if (!sortConfig) return rules;
-    return [...rules].sort((a, b) => {
-      let aVal = (a as any)[sortConfig.key];
-      let bVal = (b as any)[sortConfig.key];
-      if (sortConfig.key === "country") {
-        aVal = countries.find((c) => c.id === a.country)?.name || a.country || "";
-        bVal = countries.find((c) => c.id === b.country)?.name || b.country || "";
-      }
-      if (aVal === bVal) return 0;
-      if (aVal === null || aVal === undefined) return 1;
-      if (bVal === null || bVal === undefined) return -1;
-      const cmp = aVal < bVal ? -1 : 1;
-      return sortConfig.direction === "asc" ? cmp : -cmp;
-    });
-  }, [rules, sortConfig, countries]);
 
   // Context Menu & Delete Modal State
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
@@ -154,16 +144,6 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (selectedClientId) {
-      loadData(selectedClientId);
-    } else {
-      setPolicy(null);
-      setRules([]);
-      setTestResult(null);
-    }
-  }, [selectedClientId]);
-
   const normalizePolicy = (data: any): SenderIdTranslationPolicy | null => {
     let item: any = null;
     if (Array.isArray(data)) item = data.length > 0 ? data[0] : null;
@@ -191,21 +171,65 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
     policy && (policy.isActive !== undefined ? policy.isActive : (policy as any).is_active)
   );
 
-  const loadData = async (clientId: number) => {
+  useEffect(() => {
+    setRulesPage(1);
+    if (selectedClientId) {
+      getSenderTranslationPolicyApi(selectedClientId)
+        .then((p) => setPolicy(normalizePolicy(p)))
+        .catch(() => setPolicy(null));
+    } else {
+      setPolicy(null);
+      setRules([]);
+      setRulesTotal(0);
+      setTestResult(null);
+    }
+  }, [selectedClientId]);
+
+  const loadRules = async (clientId: number) => {
     setLoading(true);
     try {
-      const [p, r] = await Promise.all([
-        getSenderTranslationPolicyApi(clientId).catch(() => null),
-        getSenderTranslationRulesApi(clientId).catch(() => []),
-      ]);
-      setPolicy(normalizePolicy(p));
-      setRules(Array.isArray(r) ? r : []);
+      const params: { page: number; page_size: number; ordering?: string } = {
+        page: rulesPage,
+        page_size: rulesRowsPerPage,
+      };
+      if (sortConfig) {
+        let sortKey = sortConfig.key;
+        if (sortKey === "country") sortKey = "country__name";
+        else if (sortKey === "outputParam") sortKey = "replacementSenderId";
+        else if (sortKey === "validity") sortKey = "validFrom";
+        params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
+      }
+      const r = await getSenderTranslationRulesApi(clientId, params);
+      if (Array.isArray(r)) {
+        setRules(r);
+        setRulesTotal(r.length);
+      } else {
+        const list = r?.results || [];
+        setRules(list);
+        setRulesTotal(r?.count ?? list.length);
+      }
     } catch (e) {
       console.error(e);
-      toast.error("Failed to load translation settings");
+      toast.error("Failed to load translation rules");
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    if (selectedClientId) {
+      loadRules(selectedClientId);
+    }
+  }, [selectedClientId, rulesPage, rulesRowsPerPage, sortConfig]);
+
+  const loadData = async (clientId: number) => {
+    try {
+      const p = await getSenderTranslationPolicyApi(clientId);
+      setPolicy(normalizePolicy(p));
+    } catch (e) {
+      console.error(e);
+    }
+    await loadRules(clientId);
   };
 
   const handleTogglePolicy = async () => {
@@ -266,11 +290,17 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
 
     setIsSubmittingRule(true);
     try {
+      const payload = {
+        ...newRule,
+        validFrom: newRule.validFrom ? new Date(newRule.validFrom).toISOString() : null,
+        validTo: newRule.validTo ? new Date(newRule.validTo).toISOString() : null,
+      };
+
       if (editingRuleId) {
-        await updateSenderTranslationRuleApi(editingRuleId, newRule);
+        await updateSenderTranslationRuleApi(editingRuleId, payload);
         toast.success("Translation rule updated successfully");
       } else {
-        await createSenderTranslationRuleApi(selectedClientId, newRule as SenderIdTranslationRule);
+        await createSenderTranslationRuleApi(selectedClientId, payload as SenderIdTranslationRule);
         toast.success("Translation rule added successfully");
       }
       setShowAddForm(false);
@@ -280,6 +310,8 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
         matchType: "EXACT",
         stopProcessing: true,
         isActive: true,
+        validFrom: null,
+        validTo: null,
       });
       loadData(selectedClientId);
     } catch (e: any) {
@@ -292,7 +324,11 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
 
   const handleEditRule = (rule: SenderIdTranslationRule) => {
     setEditingRuleId(rule.id!);
-    setNewRule({ ...rule });
+    setNewRule({
+      ...rule,
+      validFrom: rule.validFrom || null,
+      validTo: rule.validTo || null,
+    });
     setShowAddForm(true);
     setContextMenuPos(null);
   };
@@ -387,11 +423,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
           <div className="flex border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 pt-2 gap-6 bg-white dark:bg-gray-800 overflow-x-auto">
             <button
               type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                activeTab === "policy"
+              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "policy"
                   ? "border-primary text-primary"
                   : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
+                }`}
               onClick={() => setActiveTab("policy")}
             >
               <Settings size={15} />
@@ -399,11 +434,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
             </button>
             <button
               type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                activeTab === "rules"
+              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "rules"
                   ? "border-primary text-primary"
                   : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
+                }`}
               onClick={() => setActiveTab("rules")}
             >
               <List size={15} />
@@ -411,11 +445,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
             </button>
             <button
               type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                activeTab === "test"
+              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "test"
                   ? "border-primary text-primary"
                   : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
+                }`}
               onClick={() => setActiveTab("test")}
             >
               <TestTube size={15} />
@@ -464,8 +497,17 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
               <div className="space-y-4">
                 <DataTable
                   density="compact"
+                  serverSide
                   storageKey="sender_id_translation_rules_table"
-                  data={sortedRules}
+                  data={rules}
+                  totalItems={rulesTotal}
+                  currentPage={rulesPage}
+                  rowsPerPage={rulesRowsPerPage}
+                  onPageChange={setRulesPage}
+                  onRowsPerPageChange={(n) => {
+                    setRulesRowsPerPage(n);
+                    setRulesPage(1);
+                  }}
                   isLoading={loading}
                   headers={ruleColumns.map((c) => c.label)}
                   onSort={handleSort}
@@ -476,24 +518,34 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                   onReorderColumns={handleReorderColumns}
                   resizableColumns={true}
                   headerActions={
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setEditingRuleId(null);
-                        setNewRule({
-                          action: "FIXED_REPLACE",
-                          matchType: "EXACT",
-                          stopProcessing: true,
-                          isActive: true,
-                        });
-                        setShowAddForm(true);
-                      }}
-                      leftIcon={<Plus size={15} />}
-                    >
-                      Add Translation Rule
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <BulkCsvModalButton
+                        entityType="SENDER_TRANSLATION_RULE"
+                        clientScopeId={selectedClientId}
+                        size="sm"
+                        onApplied={() => selectedClientId && loadData(selectedClientId)}
+                      />
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingRuleId(null);
+                          setNewRule({
+                            action: "FIXED_REPLACE",
+                            matchType: "EXACT",
+                            stopProcessing: true,
+                            isActive: true,
+                            validFrom: null,
+                            validTo: null,
+                          });
+                          setShowAddForm(true);
+                        }}
+                        leftIcon={<Plus size={15} />}
+                      >
+                        Add Translation Rule
+                      </Button>
+                    </div>
                   }
                   renderRow={(rule: SenderIdTranslationRule, index: number) => (
                     <tr
@@ -568,12 +620,39 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                               {rule.action === "FIXED_REPLACE"
                                 ? rule.replacementSenderId
                                 : rule.action === "TRUNCATE"
-                                ? `Max len: ${rule.truncateLength}`
-                                : ["LIST_SEQUENTIAL", "LIST_RANDOM"].includes(rule.action)
-                                ? `List: ${rule.replacementList}`
-                                : ["POOL_SEQUENTIAL", "POOL_RANDOM"].includes(rule.action)
-                                ? `Pool: ${rule.senderPool}`
-                                : "-"}
+                                  ? `Max len: ${rule.truncateLength}`
+                                  : ["LIST_SEQUENTIAL", "LIST_RANDOM"].includes(rule.action)
+                                    ? `List: ${rule.replacementList}`
+                                    : ["POOL_SEQUENTIAL", "POOL_RANDOM"].includes(rule.action)
+                                      ? `Pool: ${rule.senderPool}`
+                                      : "-"}
+                            </td>
+                          );
+                        }
+                        if (col.key === "validity") {
+                          if (!rule.validFrom && !rule.validTo) {
+                            return (
+                              <td key={col.key} className="px-4 py-3.5 text-xs text-text-secondary dark:text-gray-400">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                  Always Active
+                                </span>
+                              </td>
+                            );
+                          }
+                          return (
+                            <td key={col.key} className="px-4 py-3.5 text-xs text-text-secondary dark:text-gray-400">
+                              <div className="flex flex-col text-[11px] gap-0.5">
+                                {rule.validFrom && (
+                                  <span className="text-gray-600 dark:text-gray-300">
+                                    From: {new Date(rule.validFrom).toLocaleString()}
+                                  </span>
+                                )}
+                                {rule.validTo && (
+                                  <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                    To: {new Date(rule.validTo).toLocaleString()}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                           );
                         }
@@ -589,18 +668,18 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                   items={
                     selectedRowRule
                       ? [
-                          {
-                            label: "Edit Translation Rule",
-                            icon: <Edit size={16} />,
-                            onClick: () => handleEditRule(selectedRowRule),
-                          },
-                          {
-                            label: "Delete Translation Rule",
-                            icon: <Trash size={16} />,
-                            variant: "danger",
-                            onClick: () => setDeleteRuleId(selectedRowRule.id!),
-                          },
-                        ]
+                        {
+                          label: "Edit Translation Rule",
+                          icon: <Edit size={16} />,
+                          onClick: () => handleEditRule(selectedRowRule),
+                        },
+                        {
+                          label: "Delete Translation Rule",
+                          icon: <Trash size={16} />,
+                          variant: "danger",
+                          onClick: () => setDeleteRuleId(selectedRowRule.id!),
+                        },
+                      ]
                       : []
                   }
                   onClose={() => setContextMenuPos(null)}
@@ -653,20 +732,19 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
 
                 {testResult && (
                   <div
-                    className={`p-5 rounded-xl border shadow-card ${
-                      testResult.is_system_error
+                    className={`p-5 rounded-xl border shadow-card ${testResult.is_system_error
                         ? "border-red-200 bg-red-50/70 dark:bg-red-950/30 dark:border-red-800"
                         : testResult.matched
-                        ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
-                        : "border-gray-200 bg-gray-50/70 dark:bg-gray-900/60 dark:border-gray-700"
-                    }`}
+                          ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
+                          : "border-gray-200 bg-gray-50/70 dark:bg-gray-900/60 dark:border-gray-700"
+                      }`}
                   >
                     <h4 className="text-base font-bold text-text-primary dark:text-white mb-2">
                       {testResult.is_system_error
                         ? "Error during simulation"
                         : testResult.matched
-                        ? "Rule Matched & Translated"
-                        : "No Rule Matched"}
+                          ? "Rule Matched & Translated"
+                          : "No Rule Matched"}
                     </h4>
                     <ul className="space-y-2 text-xs sm:text-sm text-text-secondary dark:text-gray-300">
                       <li className="flex justify-between border-b border-gray-200/60 dark:border-gray-700/60 pb-1.5">

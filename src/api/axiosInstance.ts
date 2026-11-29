@@ -47,7 +47,16 @@ api.interceptors.request.use((config) => {
 
 // 2. Response Interceptor
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data?.governanceIntercepted || response.data?.governance_intercepted) {
+      const id = response.data.changeRequestId ?? response.data.change_request_id;
+      const reqId = id ? ` (#${id})` : "";
+      toast.info(`Sent to Approval Queue${reqId} — pending approval.`, {
+        autoClose: 4000,
+      });
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     if (axios.isCancel(error)) {

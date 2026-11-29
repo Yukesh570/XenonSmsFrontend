@@ -19,9 +19,21 @@ export interface SenderPoolItem {
   weight?: number;
 }
 
-export const getSenderPoolsApi = async (clientId?: number) => {
-  const params = clientId ? { client: clientId } : {};
+export const getSenderPoolsApi = async (
+  paramsOrClientId?: number | { client?: number; page?: number; page_size?: number; ordering?: string }
+) => {
+  const params =
+    typeof paramsOrClientId === "number"
+      ? { client: paramsOrClientId }
+      : paramsOrClientId || {};
   const response = await api.get(`/api/sender-pools/`, { params });
+  if (
+    typeof paramsOrClientId === "object" &&
+    paramsOrClientId !== null &&
+    (paramsOrClientId.page !== undefined || paramsOrClientId.page_size !== undefined)
+  ) {
+    return response.data;
+  }
   return Array.isArray(response.data) ? response.data : response.data.results || [];
 };
 

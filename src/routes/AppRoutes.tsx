@@ -74,6 +74,7 @@ import UserCreation from "../pages/UserCreation/UserCreation";
 import VendorCampaign from "../pages/Campaign/VendorCampaign";
 import SenderIdManagementModule from "../pages/SenderIdManagement/SenderIdManagementModule";
 import MessageFilterManagementModule from "../pages/MessageFilterManagement/MessageFilterManagementModule";
+import GovernanceManagementModule from "../pages/Governance/GovernanceManagementModule";
 import VendorCompatibilityPage from "../pages/Connectivity/VendorCompatibility/VendorCompatibility";
 import VendorTransformPage from "../pages/RouteManager/VendorTransform/VendorTransform";
 import LoadingSpinner from "../components/ui/LoadingSpinner";
@@ -162,6 +163,8 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   messageTranslation: MessageFilterManagementModule,
   vendorCompatibility: VendorCompatibilityPage,
   vendorTransform: VendorTransformPage,
+  governance: GovernanceManagementModule,
+  governanceOps: GovernanceManagementModule,
 
   summariseReport: SummariseReport,
   marginReport: MarginReport,

@@ -12,8 +12,8 @@ export const actionHelper = async (
   action: string, 
   sendNotification: boolean = false 
 ) => {
-  // Ignore automatic page navigation / view logs
-  if (action.startsWith("Opened ") && action.endsWith(" Module")) {
+  // Ignore automatic page navigation / view logs (e.g. "Opened ... Module/Report/Dashboard")
+  if (/^opened\b/i.test((action || "").trim())) {
     return;
   }
 

@@ -51,9 +51,10 @@ export const ReplacementListsTab: React.FC = () => {
   const [isLoadingLists, setIsLoadingLists] = useState(false);
   const [isLoadingItems, setIsLoadingItems] = useState(false);
 
-  // --- Pagination & Sorting ---
+  // --- Main Table Pagination & Sorting (server-side) ---
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // --- Column Persistence ---
@@ -139,7 +140,7 @@ export const ReplacementListsTab: React.FC = () => {
 
   useEffect(() => {
     loadLists();
-  }, []);
+  }, [currentPage, rowsPerPage, sortConfig]);
 
   useEffect(() => {
     if (selectedList?.id) {
@@ -152,8 +153,23 @@ export const ReplacementListsTab: React.FC = () => {
   const loadLists = async () => {
     setIsLoadingLists(true);
     try {
-      const res = await getReplacementListsApi();
-      setLists(Array.isArray(res) ? res : []);
+      const res = await getReplacementListsApi({
+        page: currentPage,
+        page_size: rowsPerPage,
+        ordering: sortConfig
+          ? sortConfig.direction === "desc"
+            ? `-${sortConfig.key}`
+            : sortConfig.key
+          : undefined,
+      });
+      if (Array.isArray(res)) {
+        setLists(res);
+        setTotalItems(res.length);
+      } else {
+        const data = res?.results || [];
+        setLists(data);
+        setTotalItems(res?.count ?? data.length);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Failed to load replacement lists");
@@ -616,14 +632,18 @@ export const ReplacementListsTab: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 sm:p-6">
         <DataTable
           density="compact"
+          serverSide
           storageKey="replacement_lists_main_table"
           headers={tableHeaders}
           data={filteredAndSortedLists}
-          totalItems={filteredAndSortedLists.length}
+          totalItems={Object.values(appliedFilters).some((v) => v?.trim()) ? filteredAndSortedLists.length : totalItems}
           currentPage={currentPage}
           rowsPerPage={rowsPerPage}
           onPageChange={setCurrentPage}
-          onRowsPerPageChange={setRowsPerPage}
+          onRowsPerPageChange={(n) => {
+            setRowsPerPage(n);
+            setCurrentPage(1);
+          }}
           isLoading={isLoadingLists}
           onSort={handleSort}
           sortColumnIndex={

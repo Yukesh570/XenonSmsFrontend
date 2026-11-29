@@ -74,9 +74,10 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   const [lists, setLists] = useState<MessageTextReplacementList[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Pagination & Sorting State
+  // Pagination & Sorting State (server-side)
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // Dynamic Column Persistence
@@ -174,10 +175,11 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   // Manage Items Modal State
   const [activeListForItems, setActiveListForItems] = useState<MessageTextReplacementList | null>(null);
 
-  // Load Lists
+  // Load Lists (server-side pagination, filtering & sorting)
   const loadLists = async (customFilters?: Record<string, string>) => {
     if (!selectedClientId) {
       setLists([]);
+      setTotalItems(0);
       setLoading(false);
       return;
     }
@@ -186,6 +188,8 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
       const activeFilters = customFilters !== undefined ? customFilters : appliedFilters;
       const params: Record<string, any> = {
         client: selectedClientId,
+        page: currentPage,
+        page_size: rowsPerPage,
       };
 
       for (const [key, rawVal] of Object.entries(activeFilters)) {
@@ -199,13 +203,18 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
 
       if (sortConfig) {
         const colDef = allColumns.find((c) => c.key === sortConfig.key);
-        const sortKey = colDef?.filterKey ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "") : sortConfig.key;
+        let sortKey = colDef?.filterKey
+          ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "")
+          : sortConfig.key;
+        if (sortKey === "client") sortKey = "client__name";
         params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
       }
 
       const res = await getMessageTextReplacementListsApi(params);
       const data = Array.isArray(res) ? res : (res as any)?.results || [];
+      const count = Array.isArray(res) ? data.length : (res as any)?.count ?? data.length;
       setLists(data);
+      setTotalItems(count);
     } catch (err: any) {
       console.error("Failed to load text lists", err);
       toast.error(err.response?.data?.detail || "Failed to load text replacement lists");
@@ -215,13 +224,18 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   };
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedClientId]);
+
+  useEffect(() => {
     if (selectedClientId) {
       loadLists();
     } else {
       setLists([]);
+      setTotalItems(0);
       setLoading(false);
     }
-  }, [selectedClientId]);
+  }, [selectedClientId, currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   const handleOpenAddList = () => {
     setEditingList(null);
@@ -517,16 +531,12 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   const handleSearch = () => {
     setCurrentPage(1);
     setAppliedFilters({ ...filterValues });
-    loadLists(filterValues);
   };
 
   const handleClearFilters = () => {
     setFilterValues({});
     setAppliedFilters({});
     setCurrentPage(1);
-    if (selectedClientId) {
-      loadLists({});
-    }
   };
 
   const handleSort = (columnIndex: number) => {
@@ -543,61 +553,6 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
       });
     }
   };
-
-  // Filter & Sort Lists
-  const filteredAndSortedLists = useMemo(() => {
-    let result = lists.filter((l) => {
-      for (const colKey of Object.keys(appliedFilters)) {
-        const val = appliedFilters[colKey]?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "client") {
-          const listClient = String(l.client || "");
-          const clientName = (l.client__name || l.client_name || "").toLowerCase();
-          if (listClient !== val && !clientName.includes(val)) {
-            return false;
-          }
-        } else if (colKey === "client__isnull") {
-          if (val === "true" && l.client !== null && l.client !== undefined && l.client !== 0) return false;
-          if (val === "false" && (l.client === null || l.client === undefined || l.client === 0)) return false;
-        } else if (colKey === "selectionMode") {
-          if (l.selectionMode !== val.toUpperCase()) return false;
-        } else if (colKey === "status") {
-          if (l.status !== val.toUpperCase()) return false;
-        } else if (colKey === "name") {
-          if (
-            !l.name.toLowerCase().includes(val) &&
-            !(l.description && l.description.toLowerCase().includes(val))
-          ) {
-            return false;
-          }
-        } else {
-          const itemVal = String((l as any)[colKey] || "").toLowerCase();
-          if (!itemVal.includes(val)) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        let aVal = a[sortConfig.key] ?? "";
-        let bVal = b[sortConfig.key] ?? "";
-        if (sortConfig.key === "itemCount") {
-          aVal = a.items_count ?? a.itemCount ?? 0;
-          bVal = b.items_count ?? b.itemCount ?? 0;
-        }
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
-        }
-        return sortConfig.direction === "asc"
-          ? String(aVal).localeCompare(String(bVal))
-          : String(bVal).localeCompare(String(aVal));
-      });
-    }
-
-    return result;
-  }, [lists, appliedFilters, sortConfig]);
 
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
@@ -721,14 +676,18 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
           {/* Lists Table */}
           <DataTable
             density="compact"
+            serverSide
             storageKey="message_text_lists_main_table"
             headers={tableHeaders}
-            data={filteredAndSortedLists}
-            totalItems={filteredAndSortedLists.length}
+            data={lists}
+            totalItems={totalItems}
             currentPage={currentPage}
             rowsPerPage={rowsPerPage}
             onPageChange={setCurrentPage}
-            onRowsPerPageChange={setRowsPerPage}
+            onRowsPerPageChange={(n) => {
+              setRowsPerPage(n);
+              setCurrentPage(1);
+            }}
             isLoading={loading}
             onSort={handleSort}
             sortColumnIndex={

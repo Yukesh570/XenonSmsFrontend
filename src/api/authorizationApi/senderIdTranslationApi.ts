@@ -71,8 +71,14 @@ export const updateSenderTranslationPolicyApi = async (clientId: number, isActiv
   }
 };
 
-export const getSenderTranslationRulesApi = async (clientId: number) => {
-  const response = await api.get(`/api/clients/${clientId}/sender-translations/`);
+export const getSenderTranslationRulesApi = async (
+  clientId: number,
+  params?: { page?: number; page_size?: number; ordering?: string }
+) => {
+  const response = await api.get(`/api/clients/${clientId}/sender-translations/`, { params });
+  if (params?.page !== undefined || params?.page_size !== undefined) {
+    return response.data;
+  }
   return Array.isArray(response.data) ? response.data : response.data.results || [];
 };
 

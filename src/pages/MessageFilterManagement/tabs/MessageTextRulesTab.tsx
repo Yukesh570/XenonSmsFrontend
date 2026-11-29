@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../components/modals/Governance";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import DataTable from "../../../components/ui/DataTable";
@@ -95,9 +96,10 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
   const [replacementLists, setReplacementLists] = useState<MessageTextReplacementList[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Pagination & Sorting State
+  // Pagination & Sorting State (server-side)
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // Dynamic Column Persistence
@@ -195,11 +197,28 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
   const [deletingRule, setDeletingRule] = useState<MessageFilterRule | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load Rules & Replacement Lists
+  // Load Replacement Lists once per client
+  useEffect(() => {
+    setCurrentPage(1);
+    if (!selectedClientId) {
+      setReplacementLists([]);
+      return;
+    }
+    getMessageTextReplacementListsApi(selectedClientId)
+      .then((listsRes: any) => {
+        const listArray = Array.isArray(listsRes)
+          ? listsRes
+          : (listsRes as any)?.results || [];
+        setReplacementLists(listArray);
+      })
+      .catch(() => setReplacementLists([]));
+  }, [selectedClientId]);
+
+  // Load Rules (server-side pagination, filtering & sorting)
   const loadData = async (customFilters?: Record<string, string>) => {
     if (!selectedClientId) {
       setRules([]);
-      setReplacementLists([]);
+      setTotalItems(0);
       setLoading(false);
       return;
     }
@@ -210,6 +229,8 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
       const params: Record<string, any> = {
         targetEntity: "MESSAGE_TEXT",
         client: selectedClientId,
+        page: currentPage,
+        page_size: rowsPerPage,
       };
 
       for (const [key, rawVal] of Object.entries(activeFilters)) {
@@ -223,30 +244,26 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
 
       if (sortConfig) {
         const colDef = allColumns.find((c) => c.key === sortConfig.key);
-        const sortKey = colDef?.filterKey ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "") : sortConfig.key;
+        let sortKey = colDef?.filterKey
+          ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "")
+          : sortConfig.key;
+        if (sortKey === "country") sortKey = "country__name";
+        if (sortKey === "client") sortKey = "client__name";
         params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
       }
 
-      const [rulesRes, listsRes]: [any, any] = await Promise.all([
-        getMessageFilterRulesApi(params),
-        getMessageTextReplacementListsApi(selectedClientId),
-      ]);
+      const rulesRes: any = await getMessageFilterRulesApi(params);
 
       const ruleList = Array.isArray(rulesRes)
         ? rulesRes
         : (rulesRes as any)?.results || [];
-      setRules(
-        ruleList.sort(
-          (a: MessageFilterRule, b: MessageFilterRule) => a.priority - b.priority
-        )
-      );
-
-      const listArray = Array.isArray(listsRes)
-        ? listsRes
-        : (listsRes as any)?.results || [];
-      setReplacementLists(listArray);
+      const count = Array.isArray(rulesRes)
+        ? ruleList.length
+        : (rulesRes as any)?.count ?? ruleList.length;
+      setRules(ruleList);
+      setTotalItems(count);
     } catch (err: any) {
-      console.error("Failed to load text rules or lists", err);
+      console.error("Failed to load text rules", err);
       toast.error(err.response?.data?.detail || "Failed to load message text rules");
     } finally {
       setLoading(false);
@@ -258,10 +275,10 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
       loadData();
     } else {
       setRules([]);
-      setReplacementLists([]);
+      setTotalItems(0);
       setLoading(false);
     }
-  }, [selectedClientId]);
+  }, [selectedClientId, currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   const clientOptions: Option[] = useMemo(
     () =>
@@ -597,16 +614,12 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
   const handleSearch = () => {
     setCurrentPage(1);
     setAppliedFilters({ ...filterValues });
-    loadData(filterValues);
   };
 
   const handleClearFilters = () => {
     setFilterValues({});
     setAppliedFilters({});
     setCurrentPage(1);
-    if (selectedClientId) {
-      loadData({});
-    }
   };
 
   const handleSort = (columnIndex: number) => {
@@ -623,70 +636,6 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
       });
     }
   };
-
-  // Filter & Sort Rules
-  const filteredAndSortedRules = useMemo(() => {
-    let result = rules.filter((r) => {
-      for (const colKey of Object.keys(appliedFilters)) {
-        const val = appliedFilters[colKey]?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "client") {
-          const ruleClient = String(r.client || "");
-          const clientName = (r.client__name || r.client_name || "").toLowerCase();
-          if (ruleClient !== val && !clientName.includes(val)) {
-            return false;
-          }
-        } else if (colKey === "country") {
-          const ruleCountry = String(r.country || "");
-          const countryName = (r.country__name || r.country_name || "").toLowerCase();
-          if (ruleCountry !== val && !countryName.includes(val)) return false;
-        } else if (colKey === "country__isnull") {
-          if (val === "true" && r.country !== null && r.country !== undefined) return false;
-          if (val === "false" && (r.country === null || r.country === undefined)) return false;
-        } else if (colKey === "isActive") {
-          const expected = val === "true";
-          if (r.isActive !== expected) return false;
-        } else if (colKey === "status" || colKey === "ruleStatus") {
-          if (r.status?.toLowerCase() !== val) return false;
-        } else if (colKey === "textMatchType") {
-          if (r.textMatchType !== val.toUpperCase()) return false;
-        } else if (colKey === "textPattern") {
-          if (!r.textPattern?.toLowerCase().includes(val)) return false;
-        } else if (colKey === "findText") {
-          if (!r.findText?.toLowerCase().includes(val)) return false;
-        } else if (colKey === "allowMacros") {
-          const expected = val === "true";
-          if (Boolean(r.allowMacros) !== expected) return false;
-        } else if (colKey === "action") {
-          if (r.action !== val.toUpperCase()) return false;
-        } else if (colKey === "priority") {
-          if (String(r.priority) !== val) return false;
-        } else if (colKey === "name") {
-          if (!r.name.toLowerCase().includes(val)) return false;
-        } else {
-          const itemVal = String((r as any)[colKey] || "").toLowerCase();
-          if (!itemVal.includes(val)) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
-        }
-        return sortConfig.direction === "asc"
-          ? String(aVal).localeCompare(String(bVal))
-          : String(bVal).localeCompare(String(aVal));
-      });
-    }
-
-    return result;
-  }, [rules, appliedFilters, sortConfig]);
 
   const handleOpenAdd = () => {
     if (!canCreate) {
@@ -918,14 +867,18 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
           {/* Reusable DataTable */}
           <DataTable
             density="compact"
+            serverSide
             storageKey="message_text_rules_main_table"
             headers={tableHeaders}
-            data={filteredAndSortedRules}
-            totalItems={filteredAndSortedRules.length}
+            data={rules}
+            totalItems={totalItems}
             currentPage={currentPage}
             rowsPerPage={rowsPerPage}
             onPageChange={setCurrentPage}
-            onRowsPerPageChange={setRowsPerPage}
+            onRowsPerPageChange={(n) => {
+              setRowsPerPage(n);
+              setCurrentPage(1);
+            }}
             isLoading={loading}
             onSort={handleSort}
             sortColumnIndex={
@@ -947,13 +900,22 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
             }}
             headerActions={
               canCreate ? (
-                <Button
-                  variant="primary"
-                  onClick={handleOpenAdd}
-                  leftIcon={<Plus size={16} />}
-                >
-                  Add Text Rule
-                </Button>
+                <div className="flex items-center gap-2">
+                  <BulkCsvModalButton
+                    entityType="MESSAGE_FILTER_RULE"
+                    targetEntity="MESSAGE_TEXT"
+                    titleLabel="Message Text Rule"
+                    clientScopeId={selectedClientId}
+                    onApplied={() => loadData()}
+                  />
+                  <Button
+                    variant="primary"
+                    onClick={handleOpenAdd}
+                    leftIcon={<Plus size={16} />}
+                  >
+                    Add Text Rule
+                  </Button>
+                </div>
               ) : undefined
             }
             renderRow={(rule, index) => {

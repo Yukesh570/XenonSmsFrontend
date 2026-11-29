@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Plus,
   Edit,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../../components/modals/Governance";
 import Input from "../../../../components/ui/Input";
 import Select from "../../../../components/ui/Select";
 import DataTable from "../../../../components/ui/DataTable";
@@ -185,20 +186,64 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
       .catch((e: any) => console.error("Failed to load vendors", e));
   }, []);
 
-  // Load client data when selected
+  // Load paginated & sorted rules (server-side)
+  const [totalItems, setTotalItems] = useState(0);
+
+  const loadRules = async (cId: number) => {
+    setLoading(true);
+    try {
+      const params: Record<string, any> = {
+        client: cId,
+        page: currentPage,
+        page_size: rowsPerPage,
+      };
+      if (appliedFilters.vendor && appliedFilters.vendor !== "all") {
+        params.vendor = Number(appliedFilters.vendor);
+      }
+      if (appliedFilters.country && appliedFilters.country !== "global") {
+        params.country = Number(appliedFilters.country);
+      }
+      if (appliedFilters.targetEntity) params.targetEntity = appliedFilters.targetEntity;
+      if (appliedFilters.action) params.action = appliedFilters.action;
+      if (appliedFilters.status) params.status = appliedFilters.status;
+      if (appliedFilters.name?.trim()) params.search = appliedFilters.name.trim();
+      if (sortConfig) {
+        let sortKey = sortConfig.key;
+        if (sortKey === "vendor") sortKey = "vendor__profileName";
+        else if (sortKey === "country") sortKey = "country__name";
+        else if (sortKey === "match") sortKey = "pattern";
+        params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
+      }
+
+      const rulesRes = await getVendorTransformRulesApi(params);
+      if (Array.isArray(rulesRes)) {
+        setRules(rulesRes);
+        setTotalItems(rulesRes.length);
+      } else {
+        const list = rulesRes?.results || [];
+        setRules(list);
+        setTotalItems(rulesRes?.count ?? list.length);
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to load vendor transformation rules");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load client metadata (policy, pools, route vendors, cache) + rules
   const loadClientData = async (cId: number) => {
     setLoading(true);
     try {
-      const [policiesRes, rulesRes, poolsRes, clientVendorsRes] = await Promise.all([
+      const [policiesRes, poolsRes, clientVendorsRes] = await Promise.all([
         getVendorTransformPoliciesApi(cId).catch(() => []),
-        getVendorTransformRulesApi({ client: cId }).catch(() => []),
         getSenderPoolsApi(cId).catch(() => []),
         getClientRouteVendorsApi(cId).catch(() => []),
       ]);
 
       const foundPolicy = Array.isArray(policiesRes) && policiesRes.length > 0 ? policiesRes[0] : null;
       setPolicy(foundPolicy);
-      setRules(rulesRes);
       setPools(poolsRes);
       setClientVendors(clientVendorsRes);
 
@@ -206,6 +251,8 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
       getVendorTransformCacheStatusApi({ client: cId })
         .then((cs: any) => setCacheStatus(cs))
         .catch(() => setCacheStatus(null));
+
+      await loadRules(cId);
     } catch (e) {
       console.error(e);
       toast.error("Failed to load vendor transformation rules");
@@ -228,15 +275,23 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
       }
     }
 
+    setCurrentPage(1);
     if (effectiveId) {
       loadClientData(effectiveId);
     } else {
       setPolicy(null);
       setRules([]);
+      setTotalItems(0);
       setClientVendors([]);
       setCacheStatus(null);
     }
   }, [selectedClientId]);
+
+  useEffect(() => {
+    if (selectedClientId) {
+      loadRules(selectedClientId);
+    }
+  }, [currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   // Handle Policy update or create (LOCKED if !canUpdate)
   const handleSavePolicy = async (updates: Partial<VendorTransformPolicy>) => {
@@ -668,59 +723,6 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
     }
   };
 
-  // Filter & Sort Rules Client-Side for Selected Client
-  const filteredAndSortedRules = useMemo(() => {
-    let result = rules.filter((r) => {
-      for (const [colKey, rawVal] of Object.entries(appliedFilters)) {
-        const val = rawVal?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "vendor") {
-          if (val === "all") continue;
-          if (String(r.vendor) !== val) return false;
-        } else if (colKey === "country") {
-          if (val === "global") {
-            if (r.country !== null && r.country !== undefined) return false;
-          } else if (String(r.country) !== val) {
-            return false;
-          }
-        } else if (colKey === "targetEntity") {
-          if (r.targetEntity?.toLowerCase() !== val) return false;
-        } else if (colKey === "matchType") {
-          if (r.matchType?.toLowerCase() !== val) return false;
-        } else if (colKey === "action") {
-          if (r.action?.toLowerCase() !== val) return false;
-        } else if (colKey === "status") {
-          if (r.status?.toLowerCase() !== val) return false;
-        } else if (colKey === "name") {
-          if (!r.name?.toLowerCase().includes(val) && !r.remarks?.toLowerCase().includes(val)) {
-            return false;
-          }
-        } else if (colKey === "priority") {
-          if (String(r.priority) !== val) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
-        if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return result;
-  }, [rules, appliedFilters, sortConfig]);
-
-  const paginatedRules = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
-    return filteredAndSortedRules.slice(start, start + rowsPerPage);
-  }, [filteredAndSortedRules, currentPage, rowsPerPage]);
-
   const getBaseLabel = (label: string) => {
     if (!label) return "";
     return label.split(" (")[0].trim();
@@ -914,13 +916,18 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
               {/* Reusable DataTable */}
               <DataTable
                 density="compact"
+                serverSide
+                storageKey="vendor_transform_rules_table"
                 headers={tableHeaders}
-                data={paginatedRules}
-                totalItems={filteredAndSortedRules.length}
+                data={rules}
+                totalItems={totalItems}
                 currentPage={currentPage}
                 rowsPerPage={rowsPerPage}
                 onPageChange={setCurrentPage}
-                onRowsPerPageChange={setRowsPerPage}
+                onRowsPerPageChange={(n) => {
+                  setRowsPerPage(n);
+                  setCurrentPage(1);
+                }}
                 isLoading={loading}
                 onSort={handleSort}
                 sortColumnIndex={
@@ -942,13 +949,20 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
                 }}
                 headerActions={
                   canCreate ? (
-                    <Button
-                      variant="primary"
-                      onClick={handleOpenAdd}
-                      leftIcon={<Plus size={16} />}
-                    >
-                      Add Vendor Rule
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <BulkCsvModalButton
+                        entityType="VENDOR_TRANSFORM_RULE"
+                        clientScopeId={selectedClientId}
+                        onApplied={() => selectedClientId && loadRules(selectedClientId)}
+                      />
+                      <Button
+                        variant="primary"
+                        onClick={handleOpenAdd}
+                        leftIcon={<Plus size={16} />}
+                      >
+                        Add Vendor Rule
+                      </Button>
+                    </div>
                   ) : null
                 }
                 renderRow={(rule, index) => (

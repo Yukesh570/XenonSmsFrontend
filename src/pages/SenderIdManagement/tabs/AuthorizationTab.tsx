@@ -16,6 +16,7 @@ import {
 import { toast } from "react-toastify";
 
 import Button from "../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../components/modals/Governance";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import DataTable from "../../../components/ui/DataTable";
@@ -122,6 +123,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   const handleRulesSort = (columnIndex: number) => {
     const col = rulesColumns[columnIndex];
     if (!col || col.key === "sn") return;
+    setRulesPage(1);
     setRulesSortConfig((prev) => {
       if (prev?.key === col.key) {
         if (prev.direction === "asc") return { key: col.key, direction: "desc" };
@@ -139,23 +141,6 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
       return next;
     });
   };
-
-  const sortedRules = useMemo(() => {
-    if (!rulesSortConfig) return rules;
-    return [...rules].sort((a, b) => {
-      let aVal = (a as any)[rulesSortConfig.key];
-      let bVal = (b as any)[rulesSortConfig.key];
-      if (rulesSortConfig.key === "country") {
-        aVal = countries.find((c) => c.value === a.country?.toString())?.label || a.country || "";
-        bVal = countries.find((c) => c.value === b.country?.toString())?.label || b.country || "";
-      }
-      if (aVal === bVal) return 0;
-      if (aVal === null || aVal === undefined) return 1;
-      if (bVal === null || bVal === undefined) return -1;
-      const cmp = aVal < bVal ? -1 : 1;
-      return rulesSortConfig.direction === "asc" ? cmp : -cmp;
-    });
-  }, [rules, rulesSortConfig, countries]);
 
   // --- Delete Rule State ---
   const [deleteRuleTarget, setDeleteRuleTarget] = useState<SenderIdRuleData | null>(null);
@@ -257,7 +242,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
     if (selectedClientId && activeTab === "rules") {
       fetchRules();
     }
-  }, [rulesPage, rulesRowsPerPage]);
+  }, [rulesPage, rulesRowsPerPage, rulesSortConfig]);
 
   useEffect(() => {
     if (selectedClientId && activeTab === "audit") {
@@ -312,10 +297,17 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
     if (!selectedClientId) return;
     setRulesLoading(true);
     try {
-      const res = await getSenderRulesApi(selectedClientId, {
+      const params: Record<string, any> = {
         page: rulesPage,
         page_size: rulesRowsPerPage,
-      });
+      };
+      if (rulesSortConfig) {
+        params.ordering =
+          rulesSortConfig.direction === "desc"
+            ? `-${rulesSortConfig.key}`
+            : rulesSortConfig.key;
+      }
+      const res = await getSenderRulesApi(selectedClientId, params);
       if (Array.isArray(res)) {
         setRules(res);
         setRulesTotal(res.length);
@@ -754,12 +746,15 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                   density="compact"
                   serverSide
                   storageKey="sender_id_rules_page_table"
-                  data={sortedRules}
+                  data={rules}
                   totalItems={rulesTotal}
                   currentPage={rulesPage}
                   rowsPerPage={rulesRowsPerPage}
                   onPageChange={setRulesPage}
-                  onRowsPerPageChange={setRulesRowsPerPage}
+                  onRowsPerPageChange={(n) => {
+                    setRulesRowsPerPage(n);
+                    setRulesPage(1);
+                  }}
                   isLoading={rulesLoading}
                   headers={rulesColumns.map((c) => c.label)}
                   onSort={handleRulesSort}
@@ -770,18 +765,26 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                   onReorderColumns={handleReorderRulesColumns}
                   resizableColumns={true}
                   headerActions={
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setEditingRule({ senderId: "", action: "ALLOW", isActive: true });
-                        setIsRuleFormOpen(true);
-                      }}
-                      leftIcon={<Plus size={15} />}
-                    >
-                      Add Rule
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <BulkCsvModalButton
+                        entityType="SENDER_AUTH_RULE"
+                        clientScopeId={selectedClientId}
+                        size="sm"
+                        onApplied={fetchRules}
+                      />
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setEditingRule({ senderId: "", action: "ALLOW", isActive: true });
+                          setIsRuleFormOpen(true);
+                        }}
+                        leftIcon={<Plus size={15} />}
+                      >
+                        Add Rule
+                      </Button>
+                    </div>
                   }
                   renderRow={(rule: SenderIdRuleData, index: number) => {
                     const rowNumber = (rulesPage - 1) * rulesRowsPerPage + index + 1;

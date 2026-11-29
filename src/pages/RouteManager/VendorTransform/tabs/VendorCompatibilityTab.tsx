@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Plus,
   Edit,
@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../../components/modals/Governance";
 import Input from "../../../../components/ui/Input";
 import Select from "../../../../components/ui/Select";
 import DataTable from "../../../../components/ui/DataTable";
@@ -80,9 +81,10 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
   const [vendors, setVendors] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Pagination & Sorting State
+  // Pagination & Sorting State (server-side)
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // Column persistence
@@ -134,18 +136,49 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
   const [deleteProfileId, setDeleteProfileId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load vendors and profiles
+  // Load vendors once
+  useEffect(() => {
+    getVendorsApi(undefined, 1, 1000)
+      .then((vRes: any) => {
+        const vList = vRes?.results || (Array.isArray(vRes) ? vRes : []);
+        setVendors(vList);
+      })
+      .catch(() => setVendors([]));
+  }, []);
+
+  // Load profiles (server-side pagination & sorting)
   const loadData = async () => {
     setLoading(true);
     try {
-      const [vRes, pRes] = await Promise.all([
-        getVendorsApi(undefined, 1, 1000).catch(() => ({ results: [] })),
-        getVendorCompatibilityProfilesApi({}).catch(() => []),
-      ]);
+      const params: Record<string, any> = {
+        page: currentPage,
+        page_size: rowsPerPage,
+      };
+      if (appliedFilters.vendor && appliedFilters.vendor !== "all") {
+        params.vendor = Number(appliedFilters.vendor);
+      }
+      if (appliedFilters.country && appliedFilters.country !== "global") {
+        params.country = Number(appliedFilters.country);
+      }
+      if (appliedFilters.senderFormat) params.senderFormat = appliedFilters.senderFormat;
+      if (appliedFilters.verificationStatus) params.verificationStatus = appliedFilters.verificationStatus;
+      if (appliedFilters.remarks?.trim()) params.search = appliedFilters.remarks.trim();
+      if (sortConfig) {
+        let sortKey = sortConfig.key;
+        if (sortKey === "vendor") sortKey = "vendor__profileName";
+        else if (sortKey === "country") sortKey = "country__name";
+        params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
+      }
 
-      const vList = vRes?.results || (Array.isArray(vRes) ? vRes : []);
-      setVendors(vList);
-      setProfiles(pRes);
+      const pRes = await getVendorCompatibilityProfilesApi(params);
+      if (Array.isArray(pRes)) {
+        setProfiles(pRes);
+        setTotalItems(pRes.length);
+      } else {
+        const list = pRes?.results || [];
+        setProfiles(list);
+        setTotalItems(pRes?.count ?? list.length);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Failed to load vendor compatibility profiles");
@@ -156,7 +189,7 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   const handleOpenAdd = () => {
     if (!canCreate) {
@@ -395,55 +428,6 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
     }
   };
 
-  // Filter & Sort Profiles Client-Side
-  const filteredAndSortedProfiles = useMemo(() => {
-    let result = profiles.filter((p) => {
-      for (const [colKey, rawVal] of Object.entries(appliedFilters)) {
-        const val = rawVal?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "vendor") {
-          if (val === "all") continue;
-          if (String(p.vendor) !== val) return false;
-        } else if (colKey === "country") {
-          if (val === "global") {
-            if (p.country !== null && p.country !== undefined) return false;
-          } else if (String(p.country) !== val) {
-            return false;
-          }
-        } else if (colKey === "senderFormat") {
-          if (p.senderFormat?.toLowerCase() !== val) return false;
-        } else if (colKey === "verificationStatus") {
-          if (p.verificationStatus?.toLowerCase() !== val) return false;
-        } else if (colKey === "remarks") {
-          if (!p.remarks?.toLowerCase().includes(val) && !p.vendor__profileName?.toLowerCase().includes(val)) {
-            return false;
-          }
-        } else if (colKey === "maxSenderLength") {
-          if (String(p.maxSenderLength) !== val) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
-        if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return result;
-  }, [profiles, appliedFilters, sortConfig]);
-
-  const paginatedProfiles = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
-    return filteredAndSortedProfiles.slice(start, start + rowsPerPage);
-  }, [filteredAndSortedProfiles, currentPage, rowsPerPage]);
-
   const getBaseLabel = (label: string) => {
     if (!label) return "";
     return label.split(" (")[0].trim();
@@ -555,13 +539,18 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
       {/* Reusable DataTable */}
       <DataTable
         density="compact"
+        serverSide
+        storageKey="vendor_compatibility_profiles_table"
         headers={tableHeaders}
-        data={paginatedProfiles}
-        totalItems={filteredAndSortedProfiles.length}
+        data={profiles}
+        totalItems={totalItems}
         currentPage={currentPage}
         rowsPerPage={rowsPerPage}
         onPageChange={setCurrentPage}
-        onRowsPerPageChange={setRowsPerPage}
+        onRowsPerPageChange={(n) => {
+          setRowsPerPage(n);
+          setCurrentPage(1);
+        }}
         isLoading={loading}
         onSort={handleSort}
         sortColumnIndex={
@@ -583,13 +572,19 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
         }}
         headerActions={
           canCreate ? (
-            <Button
-              variant="primary"
-              onClick={handleOpenAdd}
-              leftIcon={<Plus size={16} />}
-            >
-              Add Compatibility Profile
-            </Button>
+            <div className="flex items-center gap-2">
+              <BulkCsvModalButton
+                entityType="VENDOR_COMPATIBILITY_PROFILE"
+                onApplied={loadData}
+              />
+              <Button
+                variant="primary"
+                onClick={handleOpenAdd}
+                leftIcon={<Plus size={16} />}
+              >
+                Add Compatibility Profile
+              </Button>
+            </div>
           ) : null
         }
         renderRow={(profile, index) => (

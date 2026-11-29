@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
+import { BulkCsvModalButton } from "../../../components/modals/Governance";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import DataTable from "../../../components/ui/DataTable";
@@ -65,6 +66,8 @@ const DEFAULT_TABLE_COLUMNS = [
   "action",
   "On Match",
   "isActive",
+  "createdAt",
+  "updatedAt",
 ];
 
 export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
@@ -77,15 +80,16 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
   const [rules, setRules] = useState<MessageFilterRule[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Pagination & Sorting State
+  // Pagination & Sorting State (server-side)
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(50);
+  const [totalItems, setTotalItems] = useState(0);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   // Dynamic Column Persistence
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem("destination_rules_table_columns");
+      const saved = localStorage.getItem("destination_rules_table_columns_v2");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -117,7 +121,7 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
   });
 
   useEffect(() => {
-    localStorage.setItem("destination_rules_table_columns", JSON.stringify(tableColumns));
+    localStorage.setItem("destination_rules_table_columns_v2", JSON.stringify(tableColumns));
   }, [tableColumns]);
 
   useEffect(() => {
@@ -174,10 +178,11 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
   const [deletingRule, setDeletingRule] = useState<MessageFilterRule | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load Rules
+  // Load Rules (server-side pagination, filtering & sorting)
   const loadRules = async (customFilters?: Record<string, string>) => {
     if (!selectedClientId) {
       setRules([]);
+      setTotalItems(0);
       setLoading(false);
       return;
     }
@@ -187,6 +192,8 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
       const params: Record<string, any> = {
         targetEntity: "DESTINATION",
         client: selectedClientId,
+        page: currentPage,
+        page_size: rowsPerPage,
       };
 
       for (const [key, rawVal] of Object.entries(activeFilters)) {
@@ -200,17 +207,20 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
 
       if (sortConfig) {
         const colDef = allColumns.find((c) => c.key === sortConfig.key);
-        const sortKey = colDef?.filterKey ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "") : sortConfig.key;
+        let sortKey = colDef?.filterKey
+          ? colDef.filterKey.replace(/__(icontains|exact|gte|lte)$/, "")
+          : sortConfig.key;
+        if (sortKey === "country") sortKey = "country__name";
+        if (sortKey === "client") sortKey = "client__name";
+        if (sortKey === "On Match") sortKey = "stopProcessing";
         params.ordering = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
       }
 
       const res = await getMessageFilterRulesApi(params);
       const data = Array.isArray(res) ? res : (res as any)?.results || [];
-      setRules(
-        data.sort(
-          (a: MessageFilterRule, b: MessageFilterRule) => a.priority - b.priority
-        )
-      );
+      const count = Array.isArray(res) ? res.length : (res as any)?.count ?? data.length;
+      setRules(data);
+      setTotalItems(count);
     } catch (err: any) {
       console.error("Failed to load destination rules", err);
       toast.error(err.response?.data?.detail || "Failed to load destination rules");
@@ -220,13 +230,18 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
   };
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedClientId]);
+
+  useEffect(() => {
     if (selectedClientId) {
       loadRules();
     } else {
       setRules([]);
+      setTotalItems(0);
       setLoading(false);
     }
-  }, [selectedClientId]);
+  }, [selectedClientId, currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   const clientOptions: Option[] = useMemo(
     () =>
@@ -600,16 +615,12 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
   const handleSearch = () => {
     setCurrentPage(1);
     setAppliedFilters({ ...filterValues });
-    loadRules(filterValues);
   };
 
   const handleClearFilters = () => {
     setFilterValues({});
     setAppliedFilters({});
     setCurrentPage(1);
-    if (selectedClientId) {
-      loadRules({});
-    }
   };
 
   const handleSort = (columnIndex: number) => {
@@ -626,67 +637,6 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
       });
     }
   };
-
-  // Filter & Sort Rules
-  const filteredAndSortedRules = useMemo(() => {
-    let result = rules.filter((r) => {
-      for (const colKey of Object.keys(appliedFilters)) {
-        const val = appliedFilters[colKey]?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "client") {
-          const ruleClient = String(r.client || "");
-          const clientName = (r.client__name || r.client_name || "").toLowerCase();
-          if (ruleClient !== val && !clientName.includes(val)) {
-            return false;
-          }
-        } else if (colKey === "country") {
-          const ruleCountry = String(r.country || "");
-          const countryName = (r.country__name || r.country_name || "").toLowerCase();
-          if (ruleCountry !== val && !countryName.includes(val)) return false;
-        } else if (colKey === "country__isnull") {
-          if (val === "true" && r.country !== null && r.country !== undefined) return false;
-          if (val === "false" && (r.country === null || r.country === undefined)) return false;
-        } else if (colKey === "isActive") {
-          const expected = val === "true";
-          if (r.isActive !== expected) return false;
-        } else if (colKey === "status" || colKey === "ruleStatus") {
-          if (r.status?.toLowerCase() !== val) return false;
-        } else if (colKey === "destinationMatchType") {
-          if (r.destinationMatchType !== val.toUpperCase()) return false;
-        } else if (colKey === "destinationPattern") {
-          if (!r.destinationPattern?.toLowerCase().includes(val)) return false;
-        } else if (colKey === "senderPattern") {
-          if (!r.senderPattern?.toLowerCase().includes(val)) return false;
-        } else if (colKey === "action") {
-          if (r.action !== val.toUpperCase()) return false;
-        } else if (colKey === "priority") {
-          if (String(r.priority) !== val) return false;
-        } else if (colKey === "name") {
-          if (!r.name.toLowerCase().includes(val)) return false;
-        } else {
-          const itemVal = String((r as any)[colKey] || "").toLowerCase();
-          if (!itemVal.includes(val)) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
-        }
-        return sortConfig.direction === "asc"
-          ? String(aVal).localeCompare(String(bVal))
-          : String(bVal).localeCompare(String(aVal));
-      });
-    }
-
-    return result;
-  }, [rules, appliedFilters, sortConfig]);
 
   const handleOpenAdd = () => {
     if (!canCreate) {
@@ -778,16 +728,16 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
       },
       ...(canDelete
         ? [
-            {
-              label: "Delete Rule",
-              icon: <Trash size={16} />,
-              variant: "danger" as const,
-              onClick: () => {
-                setDeletingRule(selectedRowRule);
-                setContextMenuPos(null);
-              },
+          {
+            label: "Delete Rule",
+            icon: <Trash size={16} />,
+            variant: "danger" as const,
+            onClick: () => {
+              setDeletingRule(selectedRowRule);
+              setContextMenuPos(null);
             },
-          ]
+          },
+        ]
         : []),
     ]
     : [];
@@ -913,15 +863,18 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
 
           {/* Reusable DataTable */}
           <DataTable
+            serverSide={true}
             density="compact"
-            storageKey="destination_rules_main_table"
             headers={tableHeaders}
-            data={filteredAndSortedRules}
-            totalItems={filteredAndSortedRules.length}
+            data={rules}
+            totalItems={totalItems}
             currentPage={currentPage}
             rowsPerPage={rowsPerPage}
             onPageChange={setCurrentPage}
-            onRowsPerPageChange={setRowsPerPage}
+            onRowsPerPageChange={(n) => {
+              setRowsPerPage(n);
+              setCurrentPage(1);
+            }}
             isLoading={loading}
             onSort={handleSort}
             sortColumnIndex={
@@ -943,13 +896,22 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
             }}
             headerActions={
               canCreate ? (
-                <Button
-                  variant="primary"
-                  onClick={handleOpenAdd}
-                  leftIcon={<Plus size={16} />}
-                >
-                  Add Destination Rule
-                </Button>
+                <div className="flex items-center gap-2">
+                  <BulkCsvModalButton
+                    entityType="MESSAGE_FILTER_RULE"
+                    targetEntity="DESTINATION"
+                    titleLabel="Destination Rule"
+                    clientScopeId={selectedClientId}
+                    onApplied={() => loadRules()}
+                  />
+                  <Button
+                    variant="primary"
+                    onClick={handleOpenAdd}
+                    leftIcon={<Plus size={16} />}
+                  >
+                    Add Destination Rule
+                  </Button>
+                </div>
               ) : undefined
             }
             renderRow={(rule, index) => {

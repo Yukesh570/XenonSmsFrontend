@@ -205,7 +205,7 @@ const MessageFilterManagementModule: React.FC = () => {
             <span>Filter Policy & Cache</span>
           </button>
 
-          {/* Phase 4 Content Simulator */}
+          {/* Content Simulator */}
           <button
             type="button"
             className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "testConsole"
