@@ -385,8 +385,8 @@ const SmtpServer: React.FC = () => {
         await deleteSmtpServerApi(deleteId, routeName);
         toast.success("Email Host deleted.");
         fetchServers();
-      } catch (error) {
-        toast.error("Failed to delete host.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete host.");
       }
       setDeleteId(null);
       setSelectedRowServer(null);

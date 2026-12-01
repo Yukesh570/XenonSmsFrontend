@@ -354,8 +354,8 @@ const TimeZone: React.FC = () => {
         await deleteTimezoneApi(deleteId, routeName);
         toast.success("Timezone deleted.");
         fetchTimezones();
-      } catch (error) {
-        toast.error("Failed to delete timezone.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete timezone.");
       }
       setDeleteId(null);
       setSelectedRowTimezone(null);

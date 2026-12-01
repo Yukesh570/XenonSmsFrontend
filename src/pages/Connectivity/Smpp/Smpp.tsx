@@ -303,8 +303,8 @@ const Smpp: React.FC = () => {
         await deleteSmppApi(deleteId, routeName);
         toast.success("Deleted successfully.");
         fetchSmpp();
-      } catch (error) {
-        toast.error("Failed to delete.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete.");
       }
       setDeleteId(null);
     }

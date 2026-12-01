@@ -333,8 +333,8 @@ const CompanyStatus: React.FC = () => {
         await deleteCompanyStatusApi(deleteId, routeName);
         toast.success("Company Status deleted.");
         fetchCompanyStatus();
-      } catch (error) {
-        toast.error("Failed to delete Company Status.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete Company Status.");
       }
       setDeleteId(null);
       setSelectedRowStatus(null);

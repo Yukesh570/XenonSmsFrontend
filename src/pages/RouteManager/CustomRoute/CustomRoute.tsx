@@ -548,9 +548,9 @@ useEffect(() => {
       setRouteGroupToDelete(null);
       fetchGroupedRoutes({});
       actionHelper("Custom Route", `Deleted Route Group: ${routeGroupToDelete.name || routeGroupToDelete.id}`, true);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast.error("Failed to delete Route Group.");
+      toast.error(err?.response?.data?.error || err?.response?.data?.detail || "Failed to delete Route Group.");
       actionHelper("Custom Route", `Failed to delete Route Group: ${routeGroupToDelete.name || routeGroupToDelete.id}`, false);
     } finally {
       setIsDeleting(false);

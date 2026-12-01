@@ -328,8 +328,8 @@ const Entity: React.FC = () => {
         await deleteEntityApi(deleteId, routeName);
         toast.success("Entity deleted.");
         fetchEntities();
-      } catch (error) {
-        toast.error("Failed to delete entity.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete entity.");
       }
       setDeleteId(null);
       setSelectedRowEntity(null);

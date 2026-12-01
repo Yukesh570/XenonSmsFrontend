@@ -370,8 +370,8 @@ const Currency: React.FC = () => {
         await deleteCurrencyApi(deleteId, routeName);
         toast.success("Currency deleted.");
         fetchCurrencies();
-      } catch (error) {
-        toast.error("Failed to delete currency.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete currency.");
       }
       setDeleteId(null);
       setSelectedRowCurrency(null);

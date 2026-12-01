@@ -284,8 +284,8 @@ const State: React.FC = () => {
         await deleteStateApi(deleteId, routeName);
         toast.success("State deleted.");
         fetchStates();
-      } catch (error) {
-        toast.error("Failed to delete state.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete state.");
       }
       setDeleteId(null);
     }

@@ -356,7 +356,9 @@ const VendorRate: React.FC = () => {
         await deleteVendorRateGroupApi(deleteId, routeName);
         toast.success("Group deleted.");
         fetchGroupedRates();
-      } catch (error) { toast.error("Failed to delete group."); }
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete group.");
+      }
       setDeleteId(null);
       setSelectedRowGroup(null);
     }

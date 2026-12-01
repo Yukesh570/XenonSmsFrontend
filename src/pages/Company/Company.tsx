@@ -424,8 +424,8 @@ const CompanyList: React.FC = () => {
         await deleteCompanyApi(deleteId, routeName);
         toast.success("Company deleted.");
         fetchCompanies();
-      } catch (error) {
-        toast.error("Failed to delete company.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete company.");
       }
       setDeleteId(null);
       setSelectedRowCompany(null);

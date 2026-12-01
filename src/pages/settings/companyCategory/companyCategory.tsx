@@ -333,8 +333,8 @@ const CompanyCategory: React.FC = () => {
         await deleteCompanyCategoryApi(deleteId, routeName);
         toast.success("Company Category deleted.");
         fetchCompanyCategory();
-      } catch (error) {
-        toast.error("Failed to delete Company Category.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete Company Category.");
       }
       setDeleteId(null);
       setSelectedRowCategory(null);

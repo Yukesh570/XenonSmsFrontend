@@ -454,8 +454,8 @@ const Country: React.FC = () => {
         await deleteCountryApi(deleteId, routeName);
         toast.success("Country deleted.");
         fetchCountries();
-      } catch (error) {
-        toast.error("Failed to delete country.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete country.");
       }
       setDeleteId(null);
       setSelectedRowCountry(null);
