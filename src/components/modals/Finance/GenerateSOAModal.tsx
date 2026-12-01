@@ -13,6 +13,7 @@ import Select from "../../ui/Select";
 import DatePicker from "../../ui/DatePicker";
 import ToggleSwitch from "../../ui/ToggleSwitch";
 import { getCompaniesApi } from "../../../api/companyApi/companyApi";
+import { getGeneralSettingsApi } from "../../../api/settingApi/generalSettingsApi/generalSettingsApi";
 import {
   getCompanySOAMetaApi,
   generateSOAPreviewApi,
@@ -57,6 +58,7 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
   });
   const [toDate, setToDate] = useState<Date | null>(new Date());
 
+  const [defaultCurrency, setDefaultCurrency] = useState<string>("USD");
   const [currency, setCurrency] = useState<string>("USD");
   const [openingBalance, setOpeningBalance] = useState<number | null>(null);
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
@@ -78,15 +80,15 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
       d.setDate(1);
       setFromDate(d);
       setToDate(new Date());
-      setCurrency("USD");
+      setCurrency(defaultCurrency);
       setOpeningBalance(null);
       setIncludeInvoices(true);
       setIncludePayments(true);
       setIncludeCreditNotes(true);
     }
-  }, [isOpen]);
+  }, [isOpen, defaultCurrency]);
 
-  // Load Companies
+  // Load Companies and General Settings base currency
   useEffect(() => {
     if (isOpen) {
       getCompaniesApi("company", 1, 1000)
@@ -97,13 +99,23 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
           );
         })
         .catch(() => console.error("Failed to load companies"));
+
+      getGeneralSettingsApi("generalSettings")
+        .then((settingsRes) => {
+          const baseCode = settingsRes?.baseCurrency_code;
+          if (baseCode) {
+            setDefaultCurrency(baseCode);
+            setCurrency((prev) => (!companyId ? baseCode : prev));
+          }
+        })
+        .catch(() => console.error("Failed to load general settings"));
     }
   }, [isOpen]);
 
   // When company or fromDate changes, auto-fetch currency and opening balance
   useEffect(() => {
     if (!companyId) {
-      setCurrency("USD");
+      setCurrency(defaultCurrency);
       setOpeningBalance(null);
       return;
     }
@@ -112,7 +124,7 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
     setIsLoadingMeta(true);
     getCompanySOAMetaApi(Number(companyId), fromDateStr, accountType)
       .then((res) => {
-        setCurrency(res.currency || "USD");
+        setCurrency(res.currency || defaultCurrency);
         setOpeningBalance(res.openingBalance);
       })
       .catch((err) => {
@@ -121,7 +133,7 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
       .finally(() => {
         setIsLoadingMeta(false);
       });
-  }, [companyId, fromDate, accountType]);
+  }, [companyId, fromDate, accountType, defaultCurrency]);
 
   const validatePayload = (): SOARequestPayload | null => {
     if (!companyId) {

@@ -5,6 +5,10 @@ export interface RejectedSMSLogData {
   timestamp: string;
   client?: number | null;
   client_name?: string | null;
+  company_name?: string | null;
+  country?: number | null;
+  country_name?: string | null;
+  country_iso2?: string | null;
   system_id?: string | null;
   source_addr?: string | null;
   destination_addr?: string | null;

@@ -140,7 +140,7 @@ const InvoiceSetup: React.FC = () => {
 
   const frequencyOptions: Option[] = [
     { label: "Weekly", value: "WEEKLY" },
-    { label: "Bi-weekly", value: "BI-WEEKLY" },
+    { label: "Bi-weekly", value: "BI_WEEKLY" },
     { label: "Monthly", value: "MONTHLY" },
     { label: "3 Months", value: "QUARTERLY" },
   ];

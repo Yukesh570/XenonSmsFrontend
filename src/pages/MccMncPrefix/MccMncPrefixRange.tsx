@@ -57,7 +57,7 @@ const formatLocalDate = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
-const DEFAULT_SEARCH_COLUMNS = ["countryName", "mccmnc", "status", "number"];
+const DEFAULT_SEARCH_COLUMNS = ["countryName", "mccmnc", "status", "number", "createdAt"];
 const DEFAULT_TABLE_COLUMNS = [
   "countryName",
   "mccmnc",
@@ -65,7 +65,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "operatorPrefixStartRange",
   "operatorPrefixEndRange",
   "status",
-  "sourceFileName", "updatedAt"];
+  "sourceFileName", "createdAt", "updatedAt"];
 
 const MccMncPrefixRange: React.FC = () => {
   const { canUpdate, canDelete } = usePagePermissions();
@@ -137,7 +137,7 @@ const MccMncPrefixRange: React.FC = () => {
   const routeName = location.pathname.split("/")[1] || "mccMncPrefix";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-const statusOptions: Option[] = [
+  const statusOptions: Option[] = [
     { label: "Active", value: "ACTIVE" },
     { label: "Inactive", value: "INACTIVE" },
   ];
@@ -223,7 +223,7 @@ const statusOptions: Option[] = [
     {
       key: "createdAt",
       label: "Created At",
-      isSearchable: false,
+      isSearchable: true,
 
       tableLabel: "Created At",
       type: "date",

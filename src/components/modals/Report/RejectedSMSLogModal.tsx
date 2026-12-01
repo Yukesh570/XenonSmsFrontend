@@ -32,11 +32,12 @@ export const RejectedSMSLogModal: React.FC<RejectedSMSLogModalProps> = ({
           <legend className="text-sm font-semibold text-primary px-2">
             Message Identity & Routing
           </legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <Input label="Log ID" value={viewLog.id || "-"} disabled />
             <Input label="Message ID" value={viewLog.message_id || "-"} disabled />
-            <Input label="Source Addr" value={viewLog.source_addr || "-"} disabled />
+            <Input label="Sender ID" value={viewLog.source_addr || "-"} disabled />
             <Input label="Destination Addr" value={viewLog.destination_addr || "-"} disabled />
+            <Input label="Country" value={viewLog.country_name || "-"} disabled />
           </div>
         </fieldset>
 
@@ -45,24 +46,12 @@ export const RejectedSMSLogModal: React.FC<RejectedSMSLogModalProps> = ({
           <legend className="text-sm font-semibold text-primary px-2">
             Client & Protocol
           </legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <Input label="Company" value={viewLog.company_name || "-"} disabled />
             <Input label="Client" value={viewLog.client_name || "-"} disabled />
             <Input label="System ID" value={viewLog.system_id || "-"} disabled />
             <Input label="SMPP Status Code" value={String(viewLog.smpp_command_status ?? "-")} disabled />
             <Input label="Timestamp" value={formatDateTime(viewLog.timestamp)} disabled />
-          </div>
-        </fieldset>
-
-        {/* Credit & Billing */}
-        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-          <legend className="text-sm font-semibold text-primary px-2">
-            Credit & Billing
-          </legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Input label="Required Amount" value={String(viewLog.required_amount ?? "-")} disabled />
-            <Input label="Available Credit" value={String(viewLog.available_credit ?? "-")} disabled />
-            <Input label="Credit Limit" value={String(viewLog.credit_limit ?? "-")} disabled />
-            <Input label="Used Credit" value={String(viewLog.used_credit ?? "-")} disabled />
           </div>
         </fieldset>
 

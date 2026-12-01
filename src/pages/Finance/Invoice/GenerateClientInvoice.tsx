@@ -14,6 +14,7 @@ import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
 import DatePicker from "../../../components/ui/DatePicker";
 import { InvoicePreviewModal } from "../../../components/modals/Finance/InvoicePreviewModal";
+import { getNowDateInAppTimezone } from "../../../helper/dateFormatter";
 
 interface Option {
   label: string;
@@ -61,7 +62,7 @@ const GenerateClientInvoice: React.FC = () => {
 
   const [fromDate, setFromDate] = useState<Date | null>(null);
   const [toDate, setToDate] = useState<Date | null>(null);
-  const [invoiceDate, setInvoiceDate] = useState<Date | null>(new Date());
+  const [invoiceDate, setInvoiceDate] = useState<Date | null>(() => getNowDateInAppTimezone());
 
   const [amOptions, setAmOptions] = useState<Option[]>([]);
   const [clientOptions, setClientOptions] = useState<Option[]>([]);

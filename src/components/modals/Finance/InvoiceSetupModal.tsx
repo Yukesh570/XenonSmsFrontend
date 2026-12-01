@@ -54,7 +54,7 @@ export const InvoiceSetupModal: React.FC<InvoiceSetupModalProps> = ({
   // --- Static Options ---
   const frequencyOptions = [
     { label: "Weekly", value: "WEEKLY" },
-    { label: "Bi-weekly", value: "BI-WEEKLY" },
+    { label: "Bi-weekly", value: "BI_WEEKLY" },
     { label: "Monthly", value: "MONTHLY" },
     { label: "3 Months", value: "QUARTERLY" },
   ];

@@ -124,12 +124,6 @@ const ImportRow: React.FC = () => {
   const routeName = location.pathname.split("/")[1] || "vendor";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    const activeLinks = document.querySelectorAll(
-      "aside a.active, nav a.active"
-    );
-}, []);
-
   const statusOptions: Option[] = [
     { label: "Valid", value: "VALID" },
     { label: "Invalid", value: "INVALID" },

@@ -29,7 +29,7 @@ interface Option {
 }
 
 interface ColumnConfig extends FilterColumn {
-  render: (server: ImapServerData) => React.ReactNode;
+  render?: (server: ImapServerData) => React.ReactNode;
   options?: Option[];
   filterKey?: string;
   isSearchOnly?: boolean;
@@ -44,14 +44,19 @@ const formatLocalDate = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
-const DEFAULT_SEARCH_COLUMNS = ["name", "imapHost", "imapUser"];
+const DEFAULT_SEARCH_COLUMNS = ["name", "imapHost", "imapUser", "createdAt"];
 const DEFAULT_TABLE_COLUMNS = [
   "name",
   "imapHost",
   "imapPort",
   "imapUser",
   "security",
-  "active", "updatedAt"];
+  "active",
+  "consecutiveFailures",
+  "lastError",
+  "createdAt",
+  "updatedAt",
+];
 
 const ImapServer: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePagePermissions();
@@ -91,7 +96,27 @@ const ImapServer: React.FC = () => {
   // --- Column Order State & Persistence ---
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
     const saved = localStorage.getItem("imapserver_table_columns");
-    return saved ? JSON.parse(saved) : DEFAULT_TABLE_COLUMNS;
+    if (saved) {
+      const parsed: string[] = JSON.parse(saved);
+      if (!parsed.includes("consecutiveFailures")) {
+        const activeIdx = parsed.indexOf("active");
+        if (activeIdx >= 0) {
+          parsed.splice(activeIdx + 1, 0, "consecutiveFailures");
+        } else {
+          parsed.push("consecutiveFailures");
+        }
+      }
+      if (!parsed.includes("lastError")) {
+        const failIdx = parsed.indexOf("consecutiveFailures");
+        if (failIdx >= 0) {
+          parsed.splice(failIdx + 1, 0, "lastError");
+        } else {
+          parsed.push("lastError");
+        }
+      }
+      return parsed;
+    }
+    return DEFAULT_TABLE_COLUMNS;
   });
 
   useEffect(() => {
@@ -187,6 +212,59 @@ const ImapServer: React.FC = () => {
       ),
     },
     {
+      key: "consecutiveFailures",
+      label: "Failures",
+      isSearchable: false,
+      tableLabel: "Failures",
+      type: "number",
+      render: (server) => {
+        const count = server.consecutiveFailures ?? 0;
+        if (count === 0) {
+          return <span className="text-gray-400">0</span>;
+        }
+        return (
+          <StatusBadge
+            status={count >= 3 ? "REJECTED" : "QUEUED"}
+            customText={`${count} / 3`}
+          />
+        );
+      },
+    },
+    {
+      key: "lastError",
+      label: "Last Error",
+      isSearchable: false,
+      tableLabel: "Last Error",
+      type: "text",
+      render: (server) =>
+        server.lastError ? (
+          <span
+            title={server.lastError}
+            className="inline-block max-w-[260px] truncate"
+          >
+            {server.lastError}
+          </span>
+        ) : (
+          "-"
+        ),
+    },
+    {
+      key: "createdAt",
+      label: "Created At",
+      isSearchable: false,
+      tableLabel: "Created At",
+      type: "date",
+      filterKey: "createdAt",
+      render: (c: any) => ((c?.createdAt || c?.created_at) ? formatDateTime(c.createdAt || c.created_at) : "-"),
+    },
+    {
+      key: "createdAt__gt_lt",
+      label: "Created At (From / To)",
+      type: "date_gt_lt",
+      filterKey: "createdAt",
+      isSearchOnly: true,
+    },
+    {
       key: "updatedAt",
       label: "Updated At",
       isSearchable: false,
@@ -238,6 +316,22 @@ const ImapServer: React.FC = () => {
             } else {
               currentSearchParams[columnDef.filterKey || key] = value;
             }
+          } else if (columnDef?.type === "date") {
+            const rawKey = columnDef.filterKey || key;
+            const baseKey = rawKey.replace(/__exact$/, "").replace(/__range$/, "");
+            currentSearchParams[`${baseKey}__range`] = `${value}T00:00:00,${value}T23:59:59`;
+          } else if (columnDef?.type === "date_gt_lt") {
+            const rawKey = columnDef.filterKey || key;
+            const baseKey = rawKey.replace(/__gt_lt$/, "").replace(/__exact$/, "").replace(/__range$/, "");
+            const [gt, lt] = value.split(",");
+            if (gt) currentSearchParams[`${baseKey}__gte`] = `${gt}T00:00:00`;
+            if (lt) currentSearchParams[`${baseKey}__lte`] = `${lt}T23:59:59`;
+          } else if (columnDef?.type === "number_gt_lt") {
+            const rawKey = columnDef.filterKey || key;
+            const baseKey = rawKey.replace(/__gt_lt$/, "").replace(/__exact$/, "");
+            const [gt, lt] = value.split(",");
+            if (gt) currentSearchParams[`${baseKey}__gte`] = gt;
+            if (lt) currentSearchParams[`${baseKey}__lte`] = lt;
           } else {
             currentSearchParams[columnDef?.filterKey || key] = value;
           }
@@ -337,7 +431,7 @@ const ImapServer: React.FC = () => {
 
   const getBaseLabel = (label: string) => label.replace(" (From)", "").replace(" (To)", "");
 
-const imapServerIdentifier = selectedRowServer
+  const imapServerIdentifier = selectedRowServer
     ? selectedRowServer.name || selectedRowServer.imapHost || `IMAP Server #${selectedRowServer.id}`
     : "";
 
@@ -552,7 +646,7 @@ const imapServerIdentifier = selectedRowServer
                   key={col.key}
                   className="px-4 py-4 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap"
                 >
-                  {col.render(server)}
+                  {col.render ? col.render(server) : (server as any)[col.key] || "-"}
                 </td>
               );
             })}

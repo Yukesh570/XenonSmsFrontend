@@ -9,6 +9,8 @@ export interface ImapServerData {
   imapPassword?: string; // Optional on frontend to prevent displaying plaintext
   security: "TLS" | "SSL" | "NONE";
   active?: boolean;
+  lastError?: string | null;
+  consecutiveFailures?: number;
 }
 
 export interface PaginatedResponse<T> {

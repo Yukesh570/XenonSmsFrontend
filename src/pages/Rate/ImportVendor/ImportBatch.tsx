@@ -154,10 +154,7 @@ const ImportBatch: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const activeLinks = document.querySelectorAll(
-      "aside a.active, nav a.active"
-    );
-// Fetch mappings
+    // Fetch mappings
     getVendorsApi("vendor", 1, 1000)
       .then((res: any) => {
         const list = res.results || (Array.isArray(res) ? res : []);

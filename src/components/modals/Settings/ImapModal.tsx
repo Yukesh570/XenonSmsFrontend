@@ -7,6 +7,7 @@ import {
 } from "../../../api/settingApi/imapApi/imapApi";
 import Button from "../../ui/Button";
 import Input from "../../ui/Input";
+import TextArea from "../../ui/TextArea";
 import Select from "../../ui/Select";
 import ToggleSwitch from "../../ui/ToggleSwitch";
 import Modal from "../../ui/Modal";
@@ -209,6 +210,28 @@ export const ImapModal: React.FC<ImapModalProps> = ({
             onChange={(v) => setFormData((prev) => ({ ...prev, active: v }))}
           />
         </div>
+
+        {editingServer && (
+          <div className="space-y-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <Input
+              label="Failures"
+              name="consecutiveFailures"
+              type="text"
+              value={`${editingServer.consecutiveFailures ?? 0} / 3`}
+              onChange={() => {}}
+              disabled
+              isClearable={false}
+            />
+            <TextArea
+              label="Last Error"
+              name="lastError"
+              value={editingServer.lastError || "-"}
+              onChange={() => {}}
+              rows={2}
+              disabled
+            />
+          </div>
+        )}
 
         {!isViewMode && (
           <div className="flex justify-end gap-3 mt-6">

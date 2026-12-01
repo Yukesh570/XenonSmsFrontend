@@ -18,6 +18,7 @@ import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMe
 
 import { formatDateTime, getPresetDateRange, formatLocalDate } from "../../helper/dateFormatter";
 import { RejectedSMSLogModal } from "../../components/modals/Report/RejectedSMSLogModal";
+import { CountryFlag } from "../../components/ui/CountryFlag";
 
 interface Option { label: string; value: string; }
 interface ColumnConfig extends FilterColumn { render?: (data: any) => React.ReactNode; options?: Option[]; filterKey?: string; isSearchable?: boolean; isSearchOnly?: boolean; tableLabel?: string; }
@@ -45,8 +46,8 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "30days", label: "30 Days" },
 ];
 
-const DEFAULT_SEARCH_COLUMNS = ["client__name", "exclude_client_name", "system_id", "destination_addr", "message_id"];
-const DEFAULT_TABLE_COLUMNS = ["id", "timestamp", "client__name", "system_id", "destination_addr", "message_id", "reason", "required_amount", "available_credit", "updatedAt"];
+const DEFAULT_SEARCH_COLUMNS = ["client__name", "client__company__name", "country__name", "exclude_client_name", "system_id", "source_addr", "destination_addr", "message_id"];
+const DEFAULT_TABLE_COLUMNS = ["id", "timestamp", "client__company__name", "client__name", "system_id", "source_addr", "destination_addr", "country__name", "message_id", "reason"];
 
 const BATCH_SIZE = 100;
 const LOAD_MORE_THRESHOLD_PX = 200;
@@ -88,7 +89,40 @@ const RejectedSMSLog: React.FC = () => {
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
     const saved = localStorage.getItem("rejected_sms_columns");
-    try { return saved ? JSON.parse(saved) : DEFAULT_TABLE_COLUMNS; } catch (e) { return DEFAULT_TABLE_COLUMNS; }
+    try {
+      if (saved) {
+        const hiddenLegacy = new Set(["required_amount", "available_credit", "used_credit", "updatedAt"]);
+        const parsed: string[] = (JSON.parse(saved) as string[]).filter((c) => !hiddenLegacy.has(c));
+        if (!parsed.includes("client__company__name")) {
+          const clientIdx = parsed.indexOf("client__name");
+          if (clientIdx >= 0) {
+            parsed.splice(clientIdx, 0, "client__company__name");
+          } else {
+            parsed.push("client__company__name");
+          }
+        }
+        if (!parsed.includes("source_addr")) {
+          const destIdx = parsed.indexOf("destination_addr");
+          if (destIdx >= 0) {
+            parsed.splice(destIdx, 0, "source_addr");
+          } else {
+            parsed.push("source_addr");
+          }
+        }
+        if (!parsed.includes("country__name")) {
+          const destIdx = parsed.indexOf("destination_addr");
+          if (destIdx >= 0) {
+            parsed.splice(destIdx + 1, 0, "country__name");
+          } else {
+            parsed.push("country__name");
+          }
+        }
+        return parsed;
+      }
+      return DEFAULT_TABLE_COLUMNS;
+    } catch (e) {
+      return DEFAULT_TABLE_COLUMNS;
+    }
   });
 
   useEffect(() => { localStorage.setItem("rejected_sms_columns", JSON.stringify(tableColumns)); }, [tableColumns]);
@@ -101,28 +135,40 @@ const RejectedSMSLog: React.FC = () => {
 
   const allColumns: ColumnConfig[] = [
     { key: "id", label: "Log ID", type: "text", isSearchable: false },
+    { key: "client__company__name", label: "Company", tableLabel: "Company", type: "text", filterKey: "client__company__name__icontains", render: (log) => log.company_name || "-" },
     { key: "client__name", label: "Client", tableLabel: "Client", type: "text", options: clientOptions, filterKey: "client__name__icontains", render: (log) => log.client_name || "-" },
     { key: "exclude_client_name", label: "Exclude Client", type: "multi-select", options: clientOptions, filterKey: "client__name__not_contains", isSearchOnly: true },
     { key: "system_id", label: "System ID", type: "text", filterKey: "system_id__icontains" },
-    { key: "source_addr", label: "Source Addr", type: "text", filterKey: "source_addr__icontains" },
+    { key: "source_addr", label: "Sender ID", type: "text", filterKey: "source_addr__icontains" },
     { key: "destination_addr", label: "Destination", type: "text", filterKey: "destination_addr__icontains" },
+    {
+      key: "country__name",
+      label: "Country",
+      tableLabel: "Country",
+      type: "text",
+      filterKey: "country__name__icontains",
+      render: (log) =>
+        log.country_name ? (
+          <div className="inline-flex items-center gap-2">
+            {log.country_iso2 && (
+              <CountryFlag
+                iso2={log.country_iso2}
+                name={log.country_name}
+                width={20}
+                height={15}
+              />
+            )}
+            <span>{log.country_name}</span>
+          </div>
+        ) : (
+          "-"
+        ),
+    },
     { key: "message_id", label: "Message ID", type: "text", filterKey: "message_id__icontains" },
     { key: "reason", label: "Reason", type: "text", filterKey: "reason__icontains" },
-    { key: "required_amount", label: "Required Amount", type: "text", isSearchable: false },
-    { key: "available_credit", label: "Available Credit", type: "text", isSearchable: false },
-    { key: "used_credit", label: "Used Credit", type: "text", isSearchable: false },
     { key: "smpp_command_status", label: "Status Code", type: "text", isSearchable: false },
     { key: "timestamp", label: "Timestamp", tableLabel: "Timestamp", type: "date", filterKey: "timestamp__range", isSearchable: false, render: (data: any) => data.timestamp ? formatDateTime(data.timestamp) : "-" },
     { key: "timestamp__range", label: "Timestamp (From / To)", type: "date_range", filterKey: "timestamp__range", isSearchOnly: true },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -263,7 +309,7 @@ const RejectedSMSLog: React.FC = () => {
     return label.split(" (")[0].trim();
   };
 
-return (
+  return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -458,11 +504,10 @@ return (
                     key={preset.key}
                     type="button"
                     onClick={() => handlePresetClick(preset.key)}
-                    className={`px-3 py-1 text-xs font-medium rounded-lg border transition-all duration-200 focus:outline-none shadow-xs ${
-                      isActive
-                        ? "bg-primary text-white border-primary dark:bg-primary dark:border-primary"
-                        : "bg-white text-text-secondary border-gray-200 hover:border-primary hover:text-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-primary"
-                    }`}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg border transition-all duration-200 focus:outline-none shadow-xs ${isActive
+                      ? "bg-primary text-white border-primary dark:bg-primary dark:border-primary"
+                      : "bg-white text-text-secondary border-gray-200 hover:border-primary hover:text-primary dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:border-primary"
+                      }`}
                   >
                     {preset.label}
                   </button>
@@ -473,7 +518,7 @@ return (
           onReorderColumns={(fromIdx, toIdx) => {
             setTableColumns((prev) => {
               const validKeys = prev.filter(key => allColumns.some(c => c.key === key));
-            const next = [...validKeys];
+              const next = [...validKeys];
               const [moved] = next.splice(fromIdx, 1);
               next.splice(toIdx, 0, moved);
               return next;

@@ -7,9 +7,6 @@ import DataTable from "../../components/ui/DataTable";
 import FilterCard from "../../components/ui/FilterCard";
 import Input from "../../components/ui/Input";
 import DatePicker from "../../components/ui/DatePicker";
-import AdvancedFilter, {
-  type FilterColumn,
-} from "../../components/ui/AdvancedFilter";
 import { UserActionModal } from "../../components/modals/UserActionModal";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 import {
@@ -27,7 +24,7 @@ type FilterColumnType =
   | "number_range"
   | "number_gt_lt";
 
-interface ColumnConfig extends Omit<FilterColumn, "type" | "key" | "label"> {
+interface ColumnConfig {
   key: string;
   label: string;
   type: FilterColumnType;
@@ -46,8 +43,8 @@ const formatLocalDate = (date: Date) => {
 };
 
 
-const DEFAULT_SEARCH_COLUMNS = ["username", "title", "action"];
-const DEFAULT_TABLE_COLUMNS = ["username", "title", "action", "createdAt", "updatedAt",];
+const DEFAULT_SEARCH_COLUMNS = ["username", "title", "action", "createdAt"];
+const DEFAULT_TABLE_COLUMNS = ["username", "title", "action", "createdAt",];
 
 const UserAction: React.FC = () => {
   const [logs, setLogs] = useState<UserActionData[]>([]);
@@ -62,26 +59,23 @@ const UserAction: React.FC = () => {
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
   const [selectedRowLog, setSelectedRowLog] = useState<UserActionData | null>(null);
 
-  // --- Dynamic Search & Filter States ---
-  const [searchColumns, setSearchColumns] = useState<string[]>(() => {
-    const saved = localStorage.getItem("useraction_search_columns");
-    return saved ? JSON.parse(saved) : DEFAULT_SEARCH_COLUMNS;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(
-      "useraction_search_columns",
-      JSON.stringify(searchColumns),
-    );
-  }, [searchColumns]);
-
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
-  // --- Column Order State & Persistence ---
+  // --- Column Order State & Persistence (always includes all columns) ---
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
-    const saved = localStorage.getItem("useraction_table_columns");
-    return saved ? JSON.parse(saved) : DEFAULT_TABLE_COLUMNS;
+    try {
+      const saved = localStorage.getItem("useraction_table_columns");
+      if (saved) {
+        const parsed: string[] = JSON.parse(saved);
+        const valid = parsed.filter((k) => DEFAULT_TABLE_COLUMNS.includes(k));
+        const missing = DEFAULT_TABLE_COLUMNS.filter((k) => !valid.includes(k));
+        return [...valid, ...missing];
+      }
+    } catch {
+      // ignore invalid storage
+    }
+    return DEFAULT_TABLE_COLUMNS;
   });
 
   useEffect(() => {
@@ -119,43 +113,64 @@ const UserAction: React.FC = () => {
       label: "Action",
       type: "text",
       filterKey: "action__icontains",
-      render: (log) => (
-        <div className="max-w-[150px] sm:max-w-[200px] md:max-w-[300px] truncate text-sm text-text-secondary dark:text-gray-300">
-          {log.action}
-        </div>
-      ),
+      render: (log) => {
+        const text = log.action || "";
+        const MAX_VISIBLE_CHANGES = 2;
+        const match = text.match(/^(.*?\()([^()]+)(\)\.?)$/);
+
+        if (match) {
+          const [, prefix, inner, suffix] = match;
+          const items = inner.split(/,\s*(?=[^,:()]+:\s)/).filter(Boolean);
+          if (items.length > MAX_VISIBLE_CHANGES) {
+            const visible = items.slice(0, MAX_VISIBLE_CHANGES).join(", ");
+            const remaining = items.length - MAX_VISIBLE_CHANGES;
+            return (
+              <div className="flex items-center gap-1.5 max-w-[320px] sm:max-w-[440px] md:max-w-[600px] text-sm text-text-secondary dark:text-gray-300">
+                <span className="truncate">
+                  {prefix}
+                  {visible}
+                  {suffix}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewLog(log)}
+                  className="shrink-0 text-xs font-medium text-primary hover:underline cursor-pointer"
+                >
+                  +{remaining} more
+                </button>
+              </div>
+            );
+          }
+        }
+
+        return (
+          <div className="max-w-[240px] sm:max-w-[360px] md:max-w-[520px] truncate text-sm text-text-secondary dark:text-gray-300">
+            {text}
+          </div>
+        );
+      },
     },
     {
       key: "createdAt",
-      label: "Time",
-      isSearchable: false,
+      label: "Created At",
+      isSearchable: true,
 
-      tableLabel: "Time",
+      tableLabel: "Created At",
       type: "date",
       filterKey: "createdAt",
       render: (log) => (log.createdAt ? formatDateTime(log.createdAt) : "-"),
     },
     {
       key: "createdAt__gt_lt",
-      label: "Time (From / To)",
+      label: "Created At (From / To)",
       type: "date_gt_lt",
       filterKey: "createdAt",
       isSearchOnly: true,
-    },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+    }
   ];
 
-  const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
-  const visibleSearchFields = searchableColumns.filter((col) =>
-    searchColumns.includes(col.key),
+  const visibleSearchFields = allColumns.filter((col) =>
+    DEFAULT_SEARCH_COLUMNS.includes(col.key),
   );
 
   // Map columns according to custom reordered user preference
@@ -164,14 +179,6 @@ const UserAction: React.FC = () => {
     .filter((col): col is ColumnConfig => Boolean(col));
 
   const headers = ["S.N.", ...visibleTableFields.map((col) => col.tableLabel || col.label)];
-
-  const tableFilterColumns = allColumns
-    .filter((c) => !c.isSearchOnly)
-    .map((c) => ({
-      key: c.key,
-      label: c.tableLabel || c.label,
-      type: c.type as FilterColumnType,
-    }));
 
   const handleFilterChange = (key: string, value: string) => {
     setFilterValues((prev) => ({ ...prev, [key]: value }));
@@ -199,7 +206,7 @@ const UserAction: React.FC = () => {
       const activeFilters = filters || filterValues;
       const currentSearchParams: Record<string, string> = {};
 
-      searchColumns.forEach((key) => {
+      DEFAULT_SEARCH_COLUMNS.forEach((key) => {
         const value = activeFilters[key];
         if (value) {
           const columnDef = allColumns.find((c) => c.key === key);
@@ -277,7 +284,7 @@ const UserAction: React.FC = () => {
     return () => {
       if (abortControllerRef.current) abortControllerRef.current.abort();
     };
-  }, [currentPage, rowsPerPage, searchColumns, sortConfig]);
+  }, [currentPage, rowsPerPage, sortConfig]);
 
   const handleSearch = () => {
     setCurrentPage(1);
@@ -312,16 +319,16 @@ const UserAction: React.FC = () => {
   };
 
   const menuItems: ContextMenuItem[] = selectedRowLog ? [
-    { 
-      label: "View Full Action", 
-      icon: <Eye size={16} />, 
+    {
+      label: "View Full Action",
+      icon: <Eye size={16} />,
       onClick: () => {
         setViewLog(selectedRowLog);
-      } 
+      }
     },
   ] : [];
 
-const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
+  const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
   return (
     <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8" onClick={() => setContextMenuPos(null)}>
@@ -330,37 +337,6 @@ const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white mr-2">
             User Action
           </h1>
-          <div className="relative z-20">
-            <AdvancedFilter
-              columns={tableFilterColumns as any}
-              selectedColumns={tableColumns}
-              defaultColumns={DEFAULT_TABLE_COLUMNS}
-              onFilter={(cols) => setTableColumns(cols)}
-              onClear={() => setTableColumns(DEFAULT_TABLE_COLUMNS)}
-              buttonLabel="Columns"
-              enableReorder={true}
-            />
-          </div>
-          <div className="relative z-20">
-            <AdvancedFilter
-              columns={searchableColumns as any}
-              selectedColumns={searchColumns}
-              defaultColumns={DEFAULT_SEARCH_COLUMNS}
-              onFilter={(newCols) => {
-                setSearchColumns(newCols);
-                setFilterValues((prev) => {
-                  const next = { ...prev };
-                  Object.keys(next).forEach((k) => {
-                    if (!newCols.includes(k)) delete next[k];
-                  });
-                  return next;
-                });
-              }}
-              onClear={() => setSearchColumns(DEFAULT_SEARCH_COLUMNS)}
-              isLoading={isLoading}
-              buttonLabel="Search Fields"
-            />
-          </div>
         </div>
 
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
@@ -495,10 +471,10 @@ const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "
         )}
       />
 
-      <ContextMenu 
-        position={contextMenuPos} 
-        items={menuItems} 
-        onClose={() => setContextMenuPos(null)} 
+      <ContextMenu
+        position={contextMenuPos}
+        items={menuItems}
+        onClose={() => setContextMenuPos(null)}
       />
 
       <UserActionModal

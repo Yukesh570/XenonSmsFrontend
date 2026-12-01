@@ -503,3 +503,16 @@ export const formatLocalDateTime = (date: Date): string => {
   const seconds = String(date.getSeconds()).padStart(2, "0");
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
 };
+
+export const getNowDateInAppTimezone = (timeZone?: string): Date => {
+  const tz = timeZone || getAppTimezone();
+  const parts = getTimezoneParts(new Date(), tz, false);
+  return new Date(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour24,
+    parts.minute,
+    parts.second
+  );
+};
