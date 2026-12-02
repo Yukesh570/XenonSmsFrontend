@@ -546,7 +546,22 @@ const resetTreeState = () => {
     }
   };
 
+  const isAccountManager = React.useMemo(() => {
+    try {
+      const raw = localStorage.getItem("user");
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return (
+        String(parsed?.userType || "").toUpperCase() === "ACCOUNT_MANAGER" &&
+        !parsed?.is_superuser
+      );
+    } catch {
+      return false;
+    }
+  }, []);
+
   const toggleCountry = async (amName: string, companyName: string, countryName: string) => {
+    if (isAccountManager) return;
     const compositeKey = `${amName}__${companyName}__${countryName}`;
     const isCurrentlyExpanded = !!expandedCountries[compositeKey];
     setExpandedCountries((prev) => ({ ...prev, [compositeKey]: !isCurrentlyExpanded }));
@@ -1517,21 +1532,36 @@ const resetTreeState = () => {
                                                     }}
                                                     className="px-3 py-2 pl-12 whitespace-nowrap overflow-hidden border-r border-gray-200 dark:border-gray-700 sticky left-0 z-20 bg-white dark:bg-gray-800 group-hover/row:bg-gray-50 dark:group-hover/row:bg-gray-700 shadow-[1px_0_0_0_rgba(229,231,235,1)] dark:shadow-[1px_0_0_0_rgba(55,65,81,1)]"
                                                   >
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => toggleCountry(amName, companyName, countryName)}
-                                                      title={countryName}
-                                                      className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 hover:text-amber-600 focus:outline-none group/btn text-left"
-                                                    >
-                                                      <ExpandButton isExpanded={isCountryExpanded} />
-                                                      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                                                        {match?.iso2 && <CountryFlag iso2={match.iso2} />}
-                                                        <span className="text-xs font-medium truncate min-w-0 flex-1">{countryName}</span>
+                                                    {isAccountManager ? (
+                                                      <div
+                                                        title={countryName}
+                                                        className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 text-left"
+                                                      >
+                                                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                                                          {match?.iso2 && <CountryFlag iso2={match.iso2} />}
+                                                          <span className="text-xs font-medium truncate min-w-0 flex-1">{countryName}</span>
+                                                        </div>
+                                                        <span className="text-[10px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0">
+                                                          COUNTRY
+                                                        </span>
                                                       </div>
-                                                      <span className="text-[10px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0">
-                                                        COUNTRY
-                                                      </span>
-                                                    </button>
+                                                    ) : (
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => toggleCountry(amName, companyName, countryName)}
+                                                        title={countryName}
+                                                        className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 hover:text-amber-600 focus:outline-none group/btn text-left"
+                                                      >
+                                                        <ExpandButton isExpanded={isCountryExpanded} />
+                                                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                                                          {match?.iso2 && <CountryFlag iso2={match.iso2} />}
+                                                          <span className="text-xs font-medium truncate min-w-0 flex-1">{countryName}</span>
+                                                        </div>
+                                                        <span className="text-[10px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0">
+                                                          COUNTRY
+                                                        </span>
+                                                      </button>
+                                                    )}
                                                   </td>
                                                 );
                                               }
@@ -1539,8 +1569,8 @@ const resetTreeState = () => {
                                             })}
                                           </tr>
 
-                                          {/* LEVEL 3: VENDOR ROWS */}
-                                          {isCountryExpanded && (
+                                          {/* LEVEL 3: VENDOR ROWS (hidden for AMs to avoid cross-AM vendor exposure) */}
+                                          {!isAccountManager && isCountryExpanded && (
                                             isCountryLoading ? (
                                               <tr className="group/row">
                                                 <td colSpan={orderedColumnKeys.length} className="py-2 pl-16 text-xs text-gray-500 italic sticky left-0 bg-white dark:bg-gray-800">Loading vendors...</td>
