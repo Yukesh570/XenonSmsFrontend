@@ -1382,7 +1382,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             headers={["Vendor", "Route", "Total", "Delivery Rate", "Avg Latency"]}
             data={sortedVendorPerformance}
             isLoading={isVendorLoading}
-            emptyMessage="No vendor traffic yet."
             defaultColumnWidths={{ Route: 160 }}
             onSort={(colIdx) => setVendorSort((prev) => toggleTableSort(prev, colIdx))}
             sortColumnIndex={vendorSort?.columnIndex ?? null}
@@ -1431,7 +1430,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             headers={["Client", "Total", "Delivery Rate", "Avg Latency"]}
             data={sortedClientPerformance}
             isLoading={isClientLoading}
-            emptyMessage="No client traffic yet."
             onSort={(colIdx) => setClientSort((prev) => toggleTableSort(prev, colIdx))}
             sortColumnIndex={clientSort?.columnIndex ?? null}
             sortDirection={clientSort?.direction ?? null}
@@ -1476,7 +1474,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             headers={["Country", "Total", "Delivery Rate"]}
             data={sortedGeoBreakdown}
             isLoading={isGeoLoading}
-            emptyMessage="No geographic data yet — this section fills in as new traffic is routed."
             onSort={(colIdx) => setGeoSort((prev) => toggleTableSort(prev, colIdx))}
             sortColumnIndex={geoSort?.columnIndex ?? null}
             sortDirection={geoSort?.direction ?? null}
