@@ -312,8 +312,8 @@ const UserCreation: React.FC = () => {
         await deleteUserApi(deleteId, routeName);
         toast.success("User deleted successfully.");
         fetchUsers();
-      } catch (error) {
-        toast.error("Failed to delete user.");
+      } catch (error: any) {
+        toast.error(error?.response?.data?.error || error?.response?.data?.detail || "Failed to delete user.");
       }
       setDeleteId(null);
       setDeleteUsername("");
