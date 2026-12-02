@@ -447,14 +447,19 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
           <Select
             label="Match Type"
             value={formData.destinationMatchType}
-            onChange={(val) =>
-              setFormData({
-                ...formData,
-                destinationMatchType: val as "EXACT" | "PREFIX" | "REGEX",
-              })
-            }
+            onChange={(val) => {
+              const nextMatchType = val as "EXACT" | "PREFIX" | "REGEX";
+              setFormData((prev) => ({
+                ...prev,
+                destinationMatchType: nextMatchType,
+                destinationPattern:
+                  nextMatchType !== "REGEX"
+                    ? prev.destinationPattern.replace(/[^0-9]/g, "")
+                    : prev.destinationPattern,
+              }));
+            }}
             options={[
-              { value: "PREFIX", label: "Prefix Match (e.g. ^07 or 0)" },
+              { value: "PREFIX", label: "Prefix Match (e.g. 0 or 44)" },
               { value: "EXACT", label: "Exact Match" },
               { value: "REGEX", label: "Regex Pattern" },
             ]}
@@ -472,9 +477,14 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
                   ? "Exact Destination Number"
                   : "Destination Prefix"
             }
+            inputMode={formData.destinationMatchType !== "REGEX" ? "numeric" : "text"}
             value={formData.destinationPattern}
             onChange={(e) => {
-              const nextVal = e.target.value;
+              const rawVal = e.target.value;
+              const nextVal =
+                formData.destinationMatchType !== "REGEX"
+                  ? rawVal.replace(/[^0-9]/g, "")
+                  : rawVal;
               setFormData((prev) => {
                 const shouldSync =
                   prev.destinationMatchType === "PREFIX" &&
@@ -520,10 +530,19 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
                 ) {
                   nextPrefix = "+44";
                 }
+                if (nextAction === "PREFIX_REMOVE") {
+                  nextPrefix = nextPrefix.replace(/[^0-9]/g, "");
+                } else if (nextAction === "PREFIX_ADD") {
+                  nextPrefix = nextPrefix.replace(/(?!^\+)[^0-9]/g, "");
+                }
+                const nextReplacement = ["PREFIX_REPLACE", "FIXED_REPLACE"].includes(nextAction)
+                  ? prev.replacement.replace(/[^0-9]/g, "")
+                  : prev.replacement;
                 return {
                   ...prev,
                   action: nextAction,
                   prefixValue: nextPrefix,
+                  replacement: nextReplacement,
                 };
               });
             }}
@@ -541,9 +560,13 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
           {formData.action === "PREFIX_REPLACE" && (
             <Input
               label="Replacement Prefix"
+              inputMode="numeric"
               value={formData.replacement}
               onChange={(e) =>
-                setFormData({ ...formData, replacement: e.target.value })
+                setFormData({
+                  ...formData,
+                  replacement: e.target.value.replace(/[^0-9]/g, ""),
+                })
               }
               placeholder="e.g. 44"
               required
@@ -559,10 +582,16 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
                     ? "Prefix to Add"
                     : "Prefix to Remove"
                 }
+                inputMode="numeric"
                 value={formData.prefixValue}
-                onChange={(e) =>
-                  setFormData({ ...formData, prefixValue: e.target.value })
-                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const sanitized =
+                    formData.action === "PREFIX_ADD"
+                      ? val.replace(/(?!^\+)[^0-9]/g, "")
+                      : val.replace(/[^0-9]/g, "");
+                  setFormData({ ...formData, prefixValue: sanitized });
+                }}
                 placeholder={
                   formData.action === "PREFIX_ADD"
                     ? "+44"
@@ -620,9 +649,16 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
           {["FIXED_REPLACE", "REGEX_REPLACE"].includes(formData.action) && (
             <Input
               label="Replacement Value"
+              inputMode={formData.action === "FIXED_REPLACE" ? "numeric" : "text"}
               value={formData.replacement}
               onChange={(e) =>
-                setFormData({ ...formData, replacement: e.target.value })
+                setFormData({
+                  ...formData,
+                  replacement:
+                    formData.action === "FIXED_REPLACE"
+                      ? e.target.value.replace(/[^0-9]/g, "")
+                      : e.target.value,
+                })
               }
               placeholder={
                 formData.action === "REGEX_REPLACE" ? "44$1" : "447700900000"

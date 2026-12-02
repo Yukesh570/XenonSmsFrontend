@@ -520,7 +520,23 @@ const handleFilterChange = (key: string, value: string) => {
   };
 
   // Dynamic Column Setup for Reordering, Resizing & Sorting
-  const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const COLUMN_ORDER_STORAGE_KEY = "summarise_report_column_order";
+  const [columnOrder, setColumnOrder] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem(COLUMN_ORDER_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load column order from localStorage", e);
+      }
+    }
+    return [];
+  });
   const [sortConfig, setSortConfig] = useState<{
     key: string;
     direction: "asc" | "desc";
@@ -589,9 +605,23 @@ const handleFilterChange = (key: string, value: string) => {
 
   const handleReorderColumns = (fromIdx: number, toIdx: number) => {
     setColumnOrder((prev) => {
+      if (
+        fromIdx < 0 ||
+        fromIdx >= prev.length ||
+        toIdx < 0 ||
+        toIdx >= prev.length ||
+        fromIdx === toIdx
+      ) {
+        return prev;
+      }
       const next = [...prev];
       const [moved] = next.splice(fromIdx, 1);
       next.splice(toIdx, 0, moved);
+      try {
+        localStorage.setItem(COLUMN_ORDER_STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {
+        console.error("Failed to save column order to localStorage", e);
+      }
       return next;
     });
   };
@@ -879,11 +909,14 @@ const handleFilterChange = (key: string, value: string) => {
   return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       {/* Top Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <h1 className="text-2xl font-semibold text-text-primary dark:text-white mr-2">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Summarise Report
           </h1>
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            Aggregated SMS traffic volumes, delivery performance, and vendor breakdowns.
+          </p>
         </div>
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
           <Home size={16} className="text-gray-400" />
@@ -891,7 +924,7 @@ const handleFilterChange = (key: string, value: string) => {
             Home
           </NavLink>
           <span>/</span>
-          <span className="text-text-primary dark:text-white">Reports</span>
+          <span className="text-text-primary dark:text-white font-medium">Summarise Report</span>
         </div>
       </div>
 

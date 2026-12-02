@@ -4,10 +4,13 @@ import {
   BarChart3,
   ClipboardCheck,
   History,
+  RotateCcw,
   Settings2,
   ShieldCheck,
 } from "lucide-react";
+import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
+import Tabs from "../../../components/ui/Tabs";
 import { ApprovalQueueTab } from "./ApprovalQueueTab";
 import { RuleHistoryTab } from "./RuleHistoryTab";
 import { GovernanceAnalyticsTab } from "./GovernanceAnalyticsTab";
@@ -28,11 +31,11 @@ interface GovernanceHubTabProps {
 }
 
 const SUB_TABS: { id: GovernanceSubTab; label: string; icon: React.ReactNode }[] = [
-  { id: "queue", label: "Approval Queue", icon: <ClipboardCheck size={15} /> },
-  { id: "history", label: "Rule History & Diff", icon: <History size={15} /> },
-  { id: "analytics", label: "Analytics", icon: <BarChart3 size={15} /> },
-  { id: "audit", label: "Audit Log", icon: <ShieldCheck size={15} /> },
-  { id: "policy", label: "Governance Policy", icon: <Settings2 size={15} /> },
+  { id: "queue", label: "Approval Queue", icon: <ClipboardCheck size={16} /> },
+  { id: "history", label: "Rule History & Diff", icon: <History size={16} /> },
+  { id: "analytics", label: "Analytics", icon: <BarChart3 size={16} /> },
+  { id: "audit", label: "Audit Log", icon: <ShieldCheck size={16} /> },
+  { id: "policy", label: "Governance Policy", icon: <Settings2 size={16} /> },
 ];
 
 export const GovernanceHubTab: React.FC<GovernanceHubTabProps> = ({
@@ -70,46 +73,50 @@ export const GovernanceHubTab: React.FC<GovernanceHubTabProps> = ({
 
   const clientOptions = [
     { value: "", label: "All Clients / Global" },
-    ...clients.map((c) => ({ value: String(c.id), label: c.name || `Client #${c.id}` })),
+    ...clients.map((c) => ({
+      value: String(c.id),
+      label: c.name
+        ? c.companyName
+          ? `${c.name} (${c.companyName})`
+          : c.name
+        : c.companyName || `Client #${c.id}`,
+    })),
   ];
 
   return (
     <div className="space-y-4">
-      {/* Sub-navigation & Client Scope Bar */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SUB_TABS.map((t) => {
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => handleSubTabChange(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                }`}
-              >
-                {t.icon}
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <Tabs
+        tabs={SUB_TABS}
+        activeTab={subTab}
+        onChange={handleSubTabChange}
+      />
 
-        <div className="w-full lg:w-64">
-          <Select
-            value={selectedClientId ? String(selectedClientId) : ""}
-            onChange={(val) => setSelectedClientId(val ? Number(val) : null)}
-            options={clientOptions}
-            placeholder="Filter by Client Scope"
-            clearable
-          />
+      {/* Sleek, Compact Client Scope Box */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row items-end gap-4">
+          <div className="flex-1 w-full max-w-md">
+            <Select
+              label="Client"
+              placeholder="All Clients / Global"
+              value={selectedClientId ? String(selectedClientId) : ""}
+              onChange={(val) => setSelectedClientId(val ? Number(val) : null)}
+              options={clientOptions}
+              clearable
+            />
+          </div>
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSelectedClientId(null)}
+              leftIcon={<RotateCcw size={15} />}
+            >
+              Clear
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Active Sub-Tab Panel */}
       {subTab === "queue" && <ApprovalQueueTab selectedClientId={selectedClientId} />}
       {subTab === "history" && <RuleHistoryTab selectedClientId={selectedClientId} />}
       {subTab === "analytics" && (

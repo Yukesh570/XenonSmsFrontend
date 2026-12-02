@@ -123,13 +123,15 @@ export const CurrencyExchangeRateHistoryModal: React.FC<CurrencyExchangeRateHist
     switch (colKey) {
       case "version":
         return (
-          <td key={colKey} className="px-4 py-3 text-text-primary dark:text-gray-100 flex items-center gap-2 whitespace-nowrap">
-            {rate.status === "ACTIVE" && (
-              <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider">
-                LATEST
-              </span>
-            )}
-            v{rate.version || idx + 1}
+          <td key={colKey} className="px-4 py-3 text-text-primary dark:text-gray-100 whitespace-nowrap">
+            <div className="flex items-center gap-2">
+              {rate.status === "ACTIVE" && (
+                <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider shrink-0">
+                  LATEST
+                </span>
+              )}
+              <span>v{rate.version || idx + 1}</span>
+            </div>
           </td>
         );
       case "baseCurrency":

@@ -7,6 +7,7 @@ import { VendorTransformRulesTab } from "./tabs/VendorTransformRulesTab";
 import { VendorRouteTestConsoleTab } from "./tabs/VendorRouteTestConsoleTab";
 import { VendorCompatibilityTab } from "./tabs/VendorCompatibilityTab";
 import { VendorTransformTracesTab } from "./tabs/VendorTransformTracesTab";
+import Tabs from "../../../components/ui/Tabs";
 
 export type VendorTransformTab = "compatibility" | "rules" | "simulator" | "traces";
 
@@ -101,12 +102,12 @@ const VendorTransformPage: React.FC = () => {
   return (
     <div className="container mx-auto pb-8">
       {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Vendor Transformation
           </h1>
-          <p className="text-xs text-text-secondary dark:text-gray-400 mt-1">
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
             Configure vendor format adaptations, carrier compatibility constraints, and real-time route preflight simulations.
           </p>
         </div>
@@ -123,61 +124,32 @@ const VendorTransformPage: React.FC = () => {
       </div>
 
       {/* Main Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden mb-6">
-        <div className="flex border-b border-gray-200 dark:border-gray-700 px-3 sm:px-6 pt-2 gap-2 sm:gap-6 bg-white dark:bg-gray-800 overflow-x-auto">
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "rules"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("rules")}
-          >
-            <Shuffle size={16} />
-            <span>Vendor Rules</span>
-          </button>
-
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "compatibility"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("compatibility")}
-          >
-            <ShieldCheck size={16} />
-            <span>Compatibility Profiles</span>
-          </button>
-
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "simulator"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("simulator")}
-          >
-            <Cpu size={16} />
-            <span>Route Simulator</span>
-          </button>
-
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "traces"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("traces")}
-          >
-            <Activity size={16} />
-            <span>Transform Traces</span>
-          </button>
-        </div>
-      </div>
+      <Tabs
+        tabs={[
+          {
+            id: "rules",
+            label: "Vendor Rules",
+            icon: <Shuffle size={16} />,
+          },
+          {
+            id: "compatibility",
+            label: "Compatibility Profiles",
+            icon: <ShieldCheck size={16} />,
+          },
+          {
+            id: "simulator",
+            label: "Route Simulator",
+            icon: <Cpu size={16} />,
+          },
+          {
+            id: "traces",
+            label: "Transform Traces",
+            icon: <Activity size={16} />,
+          },
+        ]}
+        activeTab={activeTab}
+        onChange={(tabId) => handleTabChange(tabId as VendorTransformTab)}
+      />
 
       {/* Tab Contents */}
       {activeTab === "rules" && (

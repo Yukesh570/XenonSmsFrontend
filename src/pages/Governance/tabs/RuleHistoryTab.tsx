@@ -1,21 +1,19 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
   Code,
-  Eye,
   GitCompare,
   History,
-  RefreshCw,
   RotateCcw,
-  Search,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import TextArea from "../../../components/ui/TextArea";
+import DataTable from "../../../components/ui/DataTable";
+import FilterCard from "../../../components/ui/FilterCard";
+import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
 import {
   GOVERNED_ENTITY_OPTIONS,
@@ -32,16 +30,15 @@ import {
 import {
   FieldDiffViewer,
   StatusBadge,
-  extractApiError,
   formatDateTime,
   getEntityLabel,
+  notifyApiError,
 } from "../governanceUiHelpers";
 
 interface RuleHistoryTabProps {
   selectedClientId?: number | null;
 }
 
-// Helper to compute inline field differences between two snapshots
 function getSnapshotDiff(
   current: Record<string, any>,
   previous?: Record<string, any>
@@ -60,7 +57,6 @@ function getSnapshotDiff(
   return diffs;
 }
 
-// Human-friendly label mapping for common rule fields
 const FIELD_LABELS: Record<string, string> = {
   name: "Rule Name",
   action: "Action",
@@ -83,12 +79,17 @@ const FIELD_LABELS: Record<string, string> = {
   client: "Client ID",
 };
 
-// Formatted, human-readable snapshot card using disabled Inputs
+const formatFieldValue = (val: any): string => {
+  if (val === null || val === undefined) return "-";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (typeof val === "object") return JSON.stringify(val);
+  return String(val);
+};
+
 const CleanSnapshotCard: React.FC<{
   snapshot: Record<string, any>;
   diffs: { field: string; before: any; after: any }[];
-  isInitialVersion?: boolean;
-}> = ({ snapshot, diffs, isInitialVersion }) => {
+}> = ({ snapshot, diffs }) => {
   const [showRawJson, setShowRawJson] = useState(false);
 
   const keyEntries = Object.entries(snapshot).filter(([key, val]) => {
@@ -98,84 +99,74 @@ const CleanSnapshotCard: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* Visual Diff Highlight (What changed in this revision) */}
       {diffs.length > 0 && (
-        <div className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/10 p-3 space-y-2">
-          <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-            <GitCompare size={13} /> Field Changes in this Version
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-            {diffs.map(({ field, before, after }) => (
+        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+          <legend className="text-sm font-semibold text-primary px-2">
+            Modified Fields ({diffs.length})
+          </legend>
+          <div className="space-y-3">
+            {diffs.map((d) => (
               <div
-                key={field}
-                className="bg-white dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 p-2 space-y-1"
+                key={d.field}
+                className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end border border-gray-200 dark:border-gray-700 rounded-lg p-3 bg-gray-50/50 dark:bg-gray-800/40"
               >
-                <span className="font-semibold text-gray-700 dark:text-gray-300">
-                  {FIELD_LABELS[field] || field}:
-                </span>
-                <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className="line-through text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-1.5 py-0.5 rounded">
-                    {before === null ? "null" : String(before)}
-                  </span>
-                  <span className="text-gray-400">→</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded">
-                    {after === null ? "null" : String(after)}
-                  </span>
-                </div>
+                <Input
+                  label="Field"
+                  value={FIELD_LABELS[d.field] || d.field}
+                  disabled
+                />
+                <Input
+                  label="Previous Value"
+                  value={formatFieldValue(d.before)}
+                  disabled
+                  className="font-mono"
+                />
+                <Input
+                  label="New Value"
+                  value={formatFieldValue(d.after)}
+                  disabled
+                  className="font-mono"
+                />
               </div>
             ))}
           </div>
-        </div>
+        </fieldset>
       )}
 
-      {isInitialVersion && (
-        <div className="text-[11px] font-medium text-gray-500 italic">
-          Initial baseline snapshot recorded when governance tracking was enabled.
-        </div>
-      )}
-
-      {/* Snapshot Fields Grid using disabled Input components */}
       <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-        <legend className="text-xs font-semibold text-primary px-2">
-          Snapshot Fields
+        <legend className="text-sm font-semibold text-primary px-2">
+          Rule Configuration Snapshot
         </legend>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-          {keyEntries.map(([k, val]) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {keyEntries.map(([key, val]) => (
             <Input
-              key={k}
-              label={FIELD_LABELS[k] || k}
-              value={
-                typeof val === "boolean"
-                  ? val
-                    ? "Yes"
-                    : "No"
-                  : typeof val === "object"
-                    ? JSON.stringify(val)
-                    : String(val)
-              }
+              key={key}
+              label={FIELD_LABELS[key] || key}
+              value={formatFieldValue(val)}
               disabled
             />
           ))}
         </div>
       </fieldset>
 
-      {/* Optional Raw JSON Toggle */}
-      <div>
-        <button
+      <div className="flex flex-col items-start gap-2">
+        <Button
           type="button"
+          size="sm"
+          variant="secondary"
           onClick={() => setShowRawJson(!showRawJson)}
-          className="text-[11px] text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 flex items-center gap-1 transition-colors"
+          leftIcon={<Code size={14} />}
         >
-          <Code size={12} /> {showRawJson ? "Hide Raw JSON" : "View Raw JSON Payload"}
-        </button>
+          {showRawJson ? "Hide Raw JSON" : "View Raw JSON"}
+        </Button>
         {showRawJson && (
-          <div className="mt-2">
+          <div className="w-full">
             <TextArea
               label=""
               value={JSON.stringify(snapshot, null, 2)}
               disabled
               rows={8}
-              className="font-mono text-xs"
+              className="font-mono"
             />
           </div>
         )}
@@ -184,16 +175,31 @@ const CleanSnapshotCard: React.FC<{
   );
 };
 
+interface ColumnDef {
+  key: string;
+  label: string;
+}
+
+const DEFAULT_RULE_HISTORY_COLUMNS: ColumnDef[] = [
+  { key: "name", label: "Rule Name" },
+  { key: "entity_type", label: "Rule Type" },
+  { key: "rule_id", label: "Rule ID" },
+  { key: "client", label: "Client Scope" },
+  { key: "version", label: "Current Version" },
+  { key: "revisions", label: "Revisions" },
+  { key: "modified_by", label: "Modified By" },
+  { key: "last_modified", label: "Last Modified" },
+];
+
 export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId }) => {
   const [versionsList, setVersionsList] = useState<GovernedRuleVersionListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [listLoading, setListLoading] = useState(false);
   const [page, setPage] = useState(1);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useState(25);
   const [search, setSearch] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
 
-  // Direct / Selected Rule Inspect State
   const [inspectTarget, setInspectTarget] = useState<{
     entityType: GovernedEntityType;
     entityId: string;
@@ -204,6 +210,28 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
   const [fromVersion, setFromVersion] = useState("");
   const [toVersion, setToVersion] = useState("");
   const [rollingBackId, setRollingBackId] = useState<number | null>(null);
+
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [selectedRow, setSelectedRow] = useState<GovernedRuleVersionListDto | null>(null);
+
+  const [tableColumns, setTableColumns] = useState<ColumnDef[]>(() => {
+    try {
+      const saved = localStorage.getItem("governance_rule_history_cols_v3");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return DEFAULT_RULE_HISTORY_COLUMNS;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("governance_rule_history_cols_v3", JSON.stringify(tableColumns));
+  }, [tableColumns]);
+
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const loadVersionsList = useCallback(async () => {
     setListLoading(true);
@@ -216,11 +244,11 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
       setVersionsList(res.results || []);
       setTotalCount(res.count || 0);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load rule version activity"));
+      notifyApiError(err, "Failed to load rule version activity");
     } finally {
       setListLoading(false);
     }
-  }, [page, selectedClientId, search, entityFilter]);
+  }, [page, pageSize, selectedClientId, search, entityFilter]);
 
   useEffect(() => {
     loadVersionsList();
@@ -247,7 +275,7 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
       const data = await getGovernanceRuleHistoryApi(targetType, targetId.trim(), params);
       setHistory(data);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load version history for this rule"));
+      notifyApiError(err, "Failed to load version history for this rule");
     } finally {
       setDetailLoading(false);
     }
@@ -292,9 +320,163 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
         loadSpecificHistory(inspectTarget.entityType, inspectTarget.entityId);
       }
     } catch (err) {
-      toast.error(extractApiError(err, "Rollback request failed"));
+      notifyApiError(err, "Rollback request failed");
     } finally {
       setRollingBackId(null);
+    }
+  };
+
+  const handleSort = (columnIndex: number) => {
+    const colIndex = columnIndex - 1;
+    if (colIndex >= 0 && colIndex < tableColumns.length) {
+      const col = tableColumns[colIndex];
+      setSortConfig((prev) => {
+        if (prev && prev.key === col.key) {
+          if (prev.direction === "asc") return { key: col.key, direction: "desc" };
+          return null;
+        }
+        return { key: col.key, direction: "asc" };
+      });
+    }
+  };
+
+  const sortedList = useMemo(() => {
+    if (!sortConfig) return versionsList;
+    return [...versionsList].sort((a, b) => {
+      let aVal: unknown;
+      let bVal: unknown;
+      switch (sortConfig.key) {
+        case "name":
+          aVal = a.ruleName || a.stableEntityId;
+          bVal = b.ruleName || b.stableEntityId;
+          break;
+        case "entity_type":
+          aVal = a.entityTypeDisplay || getEntityLabel(a.entityType);
+          bVal = b.entityTypeDisplay || getEntityLabel(b.entityType);
+          break;
+        case "rule_id":
+          aVal = Number(a.stableEntityId) || a.stableEntityId;
+          bVal = Number(b.stableEntityId) || b.stableEntityId;
+          break;
+        case "client":
+          aVal = a.clientScope__name || "";
+          bVal = b.clientScope__name || "";
+          break;
+        case "version":
+          aVal = a.versionNo;
+          bVal = b.versionNo;
+          break;
+        case "revisions":
+          aVal = a.totalRevisions;
+          bVal = b.totalRevisions;
+          break;
+        case "modified_by":
+          aVal = a.activatedBy__username || "";
+          bVal = b.activatedBy__username || "";
+          break;
+        case "last_modified":
+          aVal = a.createdAt;
+          bVal = b.createdAt;
+          break;
+        default:
+          aVal = (a as any)[sortConfig.key];
+          bVal = (b as any)[sortConfig.key];
+      }
+
+      if (aVal === null || aVal === undefined) return 1;
+      if (bVal === null || bVal === undefined) return -1;
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
+      }
+      return sortConfig.direction === "asc"
+        ? String(aVal).localeCompare(String(bVal))
+        : String(bVal).localeCompare(String(aVal));
+    });
+  }, [versionsList, sortConfig]);
+
+  const handleContextMenu = (e: React.MouseEvent, ver: GovernedRuleVersionListDto) => {
+    e.preventDefault();
+    setContextMenuPos({ x: e.clientX, y: e.clientY });
+    setSelectedRow(ver);
+  };
+
+  const menuItems: ContextMenuItem[] = selectedRow
+    ? [
+        {
+          label: "View History & Diff",
+          icon: <History size={16} />,
+          onClick: () =>
+            loadSpecificHistory(selectedRow.entityType, selectedRow.stableEntityId),
+        },
+      ]
+    : [];
+
+  const headers = useMemo(() => ["S.N.", ...tableColumns.map((c) => c.label)], [tableColumns]);
+
+  const renderCell = (ver: GovernedRuleVersionListDto, colKey: string) => {
+    switch (colKey) {
+      case "name":
+        return (
+          <td
+            key={colKey}
+            className="px-4 py-3 text-sm font-semibold text-primary cursor-pointer hover:underline whitespace-nowrap"
+            onClick={() => loadSpecificHistory(ver.entityType, ver.stableEntityId)}
+          >
+            {ver.ruleName || `#${ver.stableEntityId}`}
+          </td>
+        );
+      case "entity_type":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {ver.entityTypeDisplay || getEntityLabel(ver.entityType)}
+          </td>
+        );
+      case "rule_id":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-mono text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            #{ver.stableEntityId}
+          </td>
+        );
+      case "client":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {ver.clientScope__name || "Global"}
+          </td>
+        );
+      case "version":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm whitespace-nowrap">
+            <span className="font-mono font-semibold text-text-primary dark:text-white mr-2">
+              v{ver.versionNo}
+            </span>
+            <StatusBadge status="ACTIVE" />
+          </td>
+        );
+      case "revisions":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {ver.totalRevisions ?? 1}
+          </td>
+        );
+      case "modified_by":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-primary dark:text-white whitespace-nowrap">
+            {ver.activatedBy__username || "-"}
+          </td>
+        );
+      case "last_modified":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {formatDateTime(ver.createdAt)}
+          </td>
+        );
+      default:
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {String((ver as any)[colKey] ?? "-")}
+          </td>
+        );
     }
   };
 
@@ -306,34 +488,57 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
     })),
   ];
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-
   // VIEW 1: Specific Rule Detail & Diff View
   if (inspectTarget) {
     return (
       <div className="space-y-4">
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <Button size="sm" variant="secondary" onClick={handleBackToList}>
-              <ArrowLeft size={14} className="mr-1.5" /> Back to History List
+            <Button size="sm" variant="secondary" onClick={handleBackToList} leftIcon={<ArrowLeft size={14} />}>
+              Back
             </Button>
             <div>
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <History size={16} className="text-primary" />{" "}
+              <h3 className="text-sm font-semibold text-text-primary dark:text-white">
                 {getEntityLabel(inspectTarget.entityType)} #{inspectTarget.entityId}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Timeline of revisions, field-level diffs, and rollback controls for this rule.
+              <p className="text-xs text-text-secondary dark:text-gray-400">
+                Revision history and field comparison
               </p>
             </div>
           </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => loadSpecificHistory(inspectTarget.entityType, inspectTarget.entityId)}
-          >
-            <RefreshCw size={14} className="mr-1.5" /> Refresh
-          </Button>
+
+          {history && history.versions.length >= 2 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-40">
+                <Select
+                  value={fromVersion}
+                  onChange={(v) => setFromVersion(v)}
+                  options={versionOptions}
+                  placeholder="From version"
+                />
+              </div>
+              <span className="text-xs text-text-secondary">to</span>
+              <div className="w-40">
+                <Select
+                  value={toVersion}
+                  onChange={(v) => setToVersion(v)}
+                  options={versionOptions}
+                  placeholder="To version"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!fromVersion || !toVersion}
+                leftIcon={<GitCompare size={14} />}
+                onClick={() =>
+                  loadSpecificHistory(inspectTarget.entityType, inspectTarget.entityId)
+                }
+              >
+                Compare
+              </Button>
+            </div>
+          )}
         </div>
 
         {detailLoading && (
@@ -344,57 +549,21 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
 
         {!detailLoading && history && (
           <div className="space-y-4">
-            {history.versions.length >= 2 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-                <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                  <GitCompare size={14} className="text-primary" /> Compare any two revisions:
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-36">
-                    <Select
-                      value={fromVersion}
-                      onChange={(v) => setFromVersion(v)}
-                      options={versionOptions}
-                      placeholder="From v..."
-                    />
-                  </div>
-                  <span className="text-xs text-gray-400">to</span>
-                  <div className="w-36">
-                    <Select
-                      value={toVersion}
-                      onChange={(v) => setToVersion(v)}
-                      options={versionOptions}
-                      placeholder="To v..."
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!fromVersion || !toVersion}
-                    onClick={() =>
-                      loadSpecificHistory(inspectTarget.entityType, inspectTarget.entityId)
-                    }
-                  >
-                    Compare
-                  </Button>
-                </div>
-              </div>
-            )}
-
             {history.comparison && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-primary/40 p-4 space-y-2 shadow-sm">
-                <div className="text-xs font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                  <GitCompare size={14} className="text-primary" />
-                  Diff: v{history.comparison.fromVersion} → v{history.comparison.toVersion}
-                </div>
-                <FieldDiffViewer diff={history.comparison.diff} />
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
+                <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                  <legend className="text-sm font-semibold text-primary px-2">
+                    Comparison: v{history.comparison.fromVersion} → v{history.comparison.toVersion}
+                  </legend>
+                  <FieldDiffViewer diff={history.comparison.diff} />
+                </fieldset>
               </div>
             )}
 
             <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
               {history.versions.length === 0 ? (
-                <div className="py-10 text-center text-xs text-gray-500">
-                  No immutable versions recorded yet for this rule.
+                <div className="py-10 text-center text-sm text-text-secondary">
+                  No versions recorded for this rule.
                 </div>
               ) : (
                 <div className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -405,39 +574,38 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
                       ver.immutableSnapshot,
                       prevVer?.immutableSnapshot
                     );
-                    const isInitial = idx === history.versions.length - 1;
 
                     return (
-                      <div key={ver.id} className="p-4 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 dark:border-gray-700/60 pb-2.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-sm text-gray-900 dark:text-white">
+                      <div key={ver.id} className="p-4 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700 pb-3">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-mono font-bold text-sm text-text-primary dark:text-white">
                               v{ver.versionNo}
                             </span>
                             {isLatest && <StatusBadge status="ACTIVE" />}
                             {ver.isRollback && (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
                                 Rollback
                               </span>
                             )}
-                            <span className="text-[11px] font-mono text-gray-400">
-                              SHA-256: {ver.snapshotHash.slice(0, 16)}…
+                            <span className="text-xs font-mono text-text-secondary dark:text-gray-400">
+                              Hash: {ver.snapshotHash.slice(0, 16)}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-gray-500">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xs text-text-secondary dark:text-gray-400">
                               Activated {formatDateTime(ver.activatedAt || ver.createdAt)}
                               {ver.activatedBy__username ? ` by ${ver.activatedBy__username}` : ""}
                             </span>
                             {!isLatest && (
                               <Button
-                                size="xs"
+                                size="sm"
                                 variant="secondary"
                                 disabled={rollingBackId === ver.id}
                                 onClick={() => handleRollbackToVersion(ver)}
+                                leftIcon={<RotateCcw size={13} />}
                               >
-                                <RotateCcw size={12} className="mr-1" />
-                                {rollingBackId === ver.id ? "Submitting..." : "Roll Back Here"}
+                                {rollingBackId === ver.id ? "Submitting..." : "Roll Back"}
                               </Button>
                             )}
                           </div>
@@ -446,7 +614,6 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
                         <CleanSnapshotCard
                           snapshot={ver.immutableSnapshot}
                           diffs={diffs}
-                          isInitialVersion={isInitial}
                         />
                       </div>
                     );
@@ -462,191 +629,104 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
 
   // VIEW 2: Default All Rule Versions Activity Feed
   return (
-    <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-              <History size={16} className="text-primary" /> Rule Version History & Governance Registry
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Rule-by-rule governance inventory. Click "View History & Diff" to inspect its complete version timeline, side-by-side diffs, and rollback controls.
-            </p>
-          </div>
-          <Button size="sm" variant="secondary" onClick={loadVersionsList}>
-            <RefreshCw size={14} />
-          </Button>
-        </div>
+    <div className="space-y-4" onClick={() => setContextMenuPos(null)}>
+      <FilterCard
+        onSearch={() => {
+          if (entityIdInput.trim()) {
+            loadSpecificHistory(
+              (entityFilter as GovernedEntityType) || "MESSAGE_FILTER_RULE",
+              entityIdInput
+            );
+          } else {
+            setPage(1);
+            loadVersionsList();
+          }
+        }}
+        onClear={() => {
+          setSearch("");
+          setEntityFilter("");
+          setEntityIdInput("");
+          setPage(1);
+        }}
+      >
+        <Input
+          label="Search"
+          placeholder="Search rule name, hash, user..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Select
+          label="Rule Type"
+          value={entityFilter}
+          onChange={(val) => {
+            setEntityFilter(val || "");
+            setPage(1);
+          }}
+          options={[{ value: "", label: "All Rule Types" }, ...GOVERNED_ENTITY_OPTIONS]}
+          placeholder="Select Rule Type"
+        />
+        <Input
+          label="Rule ID"
+          placeholder="Jump to ID (e.g. 1)"
+          value={entityIdInput}
+          onChange={(e) => setEntityIdInput(e.target.value)}
+        />
+      </FilterCard>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="sm:col-span-2">
-            <Input
-              placeholder="Search rule name, rule ID, hash, or user..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <div>
-            <Select
-              value={entityFilter}
-              onChange={(val) => {
-                setEntityFilter(val);
-                setPage(1);
-              }}
-              options={[{ value: "", label: "All Rule Types" }, ...GOVERNED_ENTITY_OPTIONS]}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Input
-              placeholder="Jump to ID (e.g. 1)"
-              value={entityIdInput}
-              onChange={(e) => setEntityIdInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && entityIdInput.trim()) {
-                  loadSpecificHistory(
-                    (entityFilter as GovernedEntityType) || "MESSAGE_FILTER_RULE",
-                    entityIdInput
-                  );
-                }
-              }}
-            />
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={!entityIdInput.trim()}
-              onClick={() =>
-                loadSpecificHistory(
-                  (entityFilter as GovernedEntityType) || "MESSAGE_FILTER_RULE",
-                  entityIdInput
-                )
-              }
-            >
-              <Search size={14} />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
-        {listLoading ? (
-          <div className="py-12 flex justify-center">
-            <LoadingSpinner />
-          </div>
-        ) : versionsList.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-500 dark:text-gray-400">
-            No governed rules found matching current filters.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-gray-50 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 font-semibold border-b border-gray-200 dark:border-gray-700">
-                <tr>
-                  <th className="py-3 px-4">Rule Name</th>
-                  <th className="py-3 px-4">Rule Type</th>
-                  <th className="py-3 px-4">Rule ID</th>
-                  <th className="py-3 px-4">Client Scope</th>
-                  <th className="py-3 px-4">Current Version</th>
-                  <th className="py-3 px-4">Total Revisions</th>
-                  <th className="py-3 px-4">Last Modified</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {versionsList.map((ver) => (
-                  <tr
-                    key={ver.id}
-                    className="hover:bg-gray-50/70 dark:hover:bg-gray-700/40 transition-colors"
-                  >
-                    <td className="py-3 px-4 font-semibold text-gray-900 dark:text-white">
-                      {ver.ruleName || `#${ver.stableEntityId}`}
-                    </td>
-                    <td className="py-3 px-4 text-gray-600 dark:text-gray-300">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
-                        {ver.entityTypeDisplay || getEntityLabel(ver.entityType)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-gray-500">#{ver.stableEntityId}</td>
-                    <td className="py-3 px-4 text-gray-700 dark:text-gray-300">
-                      {ver.clientScope__name ? (
-                        <span className="font-medium text-gray-900 dark:text-white">
-                          {ver.clientScope__name}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400 italic">Global</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                      <span>v{ver.versionNo}</span>
-                      <StatusBadge status="ACTIVE" />
-                      {ver.isRollback && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
-                          Rollback
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-gray-600 dark:text-gray-300">
-                      <span className="font-medium text-gray-900 dark:text-white">
-                        {ver.totalRevisions || ver.versionNo}
-                      </span>{" "}
-                      <span className="text-gray-400">
-                        {(ver.totalRevisions || ver.versionNo) === 1 ? "revision" : "revisions"}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-gray-500 whitespace-nowrap">
-                      <div>{formatDateTime(ver.activatedAt || ver.createdAt)}</div>
-                      <div className="text-[11px] text-gray-400">
-                        by {ver.activatedBy__username || ver.approvedBy__username || "System"}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        onClick={() => loadSpecificHistory(ver.entityType, ver.stableEntityId)}
-                      >
-                        <Eye size={12} className="mr-1" /> View History & Diff
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <DataTable
+        serverSide={true}
+        data={sortedList}
+        totalItems={totalCount}
+        currentPage={page}
+        rowsPerPage={pageSize}
+        onPageChange={setPage}
+        onRowsPerPageChange={(n) => {
+          setPageSize(n);
+          setPage(1);
+        }}
+        density="compact"
+        isLoading={listLoading}
+        headers={headers}
+        storageKey="governance_rule_history_widths_v3"
+        resizableColumns={true}
+        onSort={handleSort}
+        sortColumnIndex={
+          sortConfig
+            ? tableColumns.findIndex((c) => c.key === sortConfig.key) + 1
+            : null
+        }
+        sortDirection={sortConfig?.direction || null}
+        onReorderColumns={(fromIdx, toIdx) => {
+          setTableColumns((prev) => {
+            const next = [...prev];
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(toIdx, 0, moved);
+            return next;
+          });
+        }}
+        renderRow={(ver, index) => (
+          <tr
+            key={ver.id}
+            onContextMenu={(e) => handleContextMenu(e, ver)}
+            onDoubleClick={() => loadSpecificHistory(ver.entityType, ver.stableEntityId)}
+            className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
+          >
+            <td className="px-4 py-3 text-sm text-text-primary dark:text-white whitespace-nowrap">
+              {(page - 1) * pageSize + index + 1}
+            </td>
+            {tableColumns.map((col) => renderCell(ver, col.key))}
+          </tr>
         )}
+      />
 
-        {totalCount > pageSize && (
-          <div className="p-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs text-gray-500">
-            <div>
-              Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)} of{" "}
-              {totalCount} versions
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft size={14} />
-              </Button>
-              <span className="px-2 font-medium">
-                Page {page} of {totalPages}
-              </span>
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                <ChevronRight size={14} />
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      <ContextMenu
+        position={contextMenuPos}
+        items={menuItems}
+        onClose={() => setContextMenuPos(null)}
+      />
     </div>
   );
 };

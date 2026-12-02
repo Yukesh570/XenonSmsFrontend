@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
+import Tabs from "../../../components/ui/Tabs";
 import { BulkCsvModalButton } from "../../../components/modals/Governance";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -420,41 +421,28 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
       {selectedClientId && (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
           {/* Tabs Header */}
-          <div className="flex border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 pt-2 gap-6 bg-white dark:bg-gray-800 overflow-x-auto">
-            <button
-              type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "policy"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-                }`}
-              onClick={() => setActiveTab("policy")}
-            >
-              <Settings size={15} />
-              <span>Policy Settings</span>
-            </button>
-            <button
-              type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "rules"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-                }`}
-              onClick={() => setActiveTab("rules")}
-            >
-              <List size={15} />
-              <span>Translation Rules</span>
-            </button>
-            <button
-              type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "test"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-                }`}
-              onClick={() => setActiveTab("test")}
-            >
-              <TestTube size={15} />
-              <span>Dry-Run Simulation</span>
-            </button>
-          </div>
+          <Tabs
+            variant="line"
+            tabs={[
+              {
+                id: "policy",
+                label: "Policy Settings",
+                icon: <Settings size={16} />,
+              },
+              {
+                id: "rules",
+                label: "Translation Rules",
+                icon: <List size={16} />,
+              },
+              {
+                id: "test",
+                label: "Dry-Run Simulation",
+                icon: <TestTube size={16} />,
+              },
+            ]}
+            activeTab={activeTab}
+            onChange={(tabId) => setActiveTab(tabId as any)}
+          />
 
           <div className="p-4 sm:p-6">
             {/* POLICY TAB */}

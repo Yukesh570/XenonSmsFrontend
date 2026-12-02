@@ -13,6 +13,7 @@ import { AuthorizationTab } from "./tabs/AuthorizationTab";
 import { TranslationTab } from "./tabs/TranslationTab";
 import { SenderPoolsTab } from "./tabs/SenderPoolsTab";
 import { ReplacementListsTab } from "./tabs/ReplacementListsTab";
+import Tabs from "../../components/ui/Tabs";
 
 export type SenderIdMainTab =
   | "authorization"
@@ -146,65 +147,32 @@ const SenderIdManagementModule: React.FC = () => {
       </div>
 
       {/* Main Hub Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden mb-4">
-        <div className="flex border-b border-gray-200 dark:border-gray-700 px-3 sm:px-6 pt-2 gap-2 sm:gap-6 bg-white dark:bg-gray-800 overflow-x-auto">
-          {/* Phase 1: Sender Authorization */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "authorization"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("authorization")}
-          >
-            <Shield size={16} />
-            <span>Authorization & Compliance</span>
-          </button>
-
-          {/* Phase 2: Sender ID Translation */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "translation"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("translation")}
-          >
-            <RotateCcw size={16} />
-            <span>Translation & Rewriting</span>
-          </button>
-
-          {/* Phase 3: Sender Pools */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "pools"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("pools")}
-          >
-            <Layers size={16} />
-            <span>Sender Pools</span>
-          </button>
-
-          {/* Phase 3: Replacement Lists */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-              activeTab === "replacementLists"
-                ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-            }`}
-            onClick={() => handleTabChange("replacementLists")}
-          >
-            <Database size={16} />
-            <span>Replacement Lists</span>
-          </button>
-        </div>
-      </div>
+      <Tabs
+        tabs={[
+          {
+            id: "authorization",
+            label: "Authorization & Compliance",
+            icon: <Shield size={16} />,
+          },
+          {
+            id: "translation",
+            label: "Translation & Rewriting",
+            icon: <RotateCcw size={16} />,
+          },
+          {
+            id: "pools",
+            label: "Sender Pools",
+            icon: <Layers size={16} />,
+          },
+          {
+            id: "replacementLists",
+            label: "Replacement Lists",
+            icon: <Database size={16} />,
+          },
+        ]}
+        activeTab={activeTab}
+        onChange={(tabId) => handleTabChange(tabId as SenderIdMainTab)}
+      />
 
       {/* Tab Contents */}
       {activeTab === "authorization" && (

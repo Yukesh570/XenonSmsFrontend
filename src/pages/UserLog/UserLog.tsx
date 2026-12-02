@@ -249,17 +249,22 @@ const UserLog: React.FC = () => {
 
 return (
     <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
-          User Log & Profile
-        </h1>
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
+            User Log & Profile
+          </h1>
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            View user session logs, active logins, and profile details.
+          </p>
+        </div>
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
           <Home size={16} className="text-gray-400" />
           <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">
             Home
           </NavLink>
           <span>/</span>
-          <span className="text-text-primary dark:text-white">User Log</span>
+          <span className="text-text-primary dark:text-white font-medium">User Log</span>
         </div>
       </div>
 

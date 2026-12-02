@@ -1,12 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CheckCircle2,
   Download,
-  Eye,
-  EyeOff,
   FileSpreadsheet,
   Play,
-  RefreshCw,
   Send,
   Upload,
 } from "lucide-react";
@@ -15,6 +11,7 @@ import Button from "../../ui/Button";
 import Input from "../../ui/Input";
 import Select from "../../ui/Select";
 import Modal from "../../ui/Modal";
+import ModalDataTable from "../../ui/ModalDataTable";
 import LoadingSpinner from "../../ui/LoadingSpinner";
 import {
   applyBulkImportJobApi,
@@ -30,11 +27,10 @@ import {
   type GovernedEntityType,
 } from "../../../api/governanceApi/governanceApi";
 import {
-  RiskBadge,
   StatusBadge,
-  extractApiError,
   formatDateTime,
   getEntityLabel,
+  notifyApiError,
   triggerBlobDownload,
 } from "../../../pages/Governance/governanceUiHelpers";
 
@@ -63,12 +59,11 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Recent jobs scoped to this entityType (and client if selected)
   const [jobs, setJobs] = useState<BulkImportJobDto[]>([]);
   const [loadingJobs, setLoadingJobs] = useState(false);
 
-  // Active dry-run preview job + rows
   const [activeJob, setActiveJob] = useState<BulkImportJobDto | null>(null);
   const [activeRows, setActiveRows] = useState<BulkImportRowDto[]>([]);
   const [loadingRows, setLoadingRows] = useState(false);
@@ -84,7 +79,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       const res = await getBulkImportJobsApi(params);
       setJobs(res.results || []);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load bulk CSV history"));
+      notifyApiError(err, "Failed to load bulk CSV history");
     } finally {
       setLoadingJobs(false);
     }
@@ -153,7 +148,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       setActiveJob(detail.job);
       setActiveRows(detail.rows?.results || []);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load dry-run preview"));
+      notifyApiError(err, "Failed to load dry-run preview");
     } finally {
       setLoadingRows(false);
     }
@@ -168,7 +163,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       const suffix = targetEntity ? `_${targetEntity.toLowerCase()}` : "";
       triggerBlobDownload(blob, `${entityType.toLowerCase()}${suffix}_template.csv`);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to download CSV template"));
+      notifyApiError(err, "Failed to download CSV template");
     }
   };
 
@@ -182,7 +177,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       const suffix = targetEntity ? `_${targetEntity.toLowerCase()}` : "";
       triggerBlobDownload(blob, `${entityType.toLowerCase()}${suffix}_export.csv`);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to export live CSV"));
+      notifyApiError(err, "Failed to export live CSV");
     }
   };
 
@@ -204,11 +199,12 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       const job = await uploadBulkImportCsvApi(fd);
       toast.info(`Uploaded ${job.uploadedFileName} — validating rows in background...`);
       setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setActiveJob(job);
       setActiveRows([]);
       loadJobs();
     } catch (err) {
-      toast.error(extractApiError(err, "Bulk upload failed"));
+      notifyApiError(err, "Bulk upload failed");
     } finally {
       setUploading(false);
     }
@@ -222,7 +218,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       toast.success("Bulk batch submitted for governance approval");
       loadJobs();
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to submit batch"));
+      notifyApiError(err, "Failed to submit batch");
     } finally {
       setActionBusy(false);
     }
@@ -236,7 +232,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       toast.info("Batch queued for background apply...");
       loadJobs();
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to apply batch"));
+      notifyApiError(err, "Failed to apply batch");
     } finally {
       setActionBusy(false);
     }
@@ -247,7 +243,7 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       const blob = await downloadBulkErrorsCsvApi(jobId);
       triggerBlobDownload(blob, `bulk_import_${jobId}_errors.csv`);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to download error CSV"));
+      notifyApiError(err, "Failed to download error CSV");
     }
   };
 
@@ -256,6 +252,16 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
     setActiveJob(null);
     setActiveRows([]);
     setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const toggleJobPreview = (job: BulkImportJobDto) => {
+    if (activeJob?.id === job.id) {
+      setActiveJob(null);
+      setActiveRows([]);
+    } else {
+      loadJobDetail(job.id);
+    }
   };
 
   return (
@@ -283,65 +289,94 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
               Template & Upload
             </legend>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5 text-xs">
-                <div className="font-semibold text-gray-900 dark:text-white">
-                  {entityLabel}
-                  {clientScopeId ? (
-                    <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary">
-                      Client #{clientScopeId}
-                    </span>
-                  ) : (
-                    <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                      Global / All Clients
-                    </span>
-                  )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5 text-sm">
+                <div className="font-semibold text-text-primary dark:text-white flex items-center gap-2">
+                  <span>{entityLabel}</span>
+                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-700 text-text-secondary dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                    {clientScopeId ? `Client #${clientScopeId}` : "Global"}
+                  </span>
                 </div>
-                <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                  Download a template or export current live rules, edit in Excel/CSV, then upload for dry-run validation.
+                <div className="text-xs text-text-secondary dark:text-gray-400">
+                  Download template, export rules, or upload a file for validation.
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" size="xs" variant="secondary" onClick={handleDownloadTemplate}>
-                  <Download size={13} className="mr-1" /> Template CSV
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleDownloadTemplate}
+                  leftIcon={<Download size={14} />}
+                >
+                  Template CSV
                 </Button>
-                <Button type="button" size="xs" variant="secondary" onClick={handleExportLive}>
-                  <Download size={13} className="mr-1" /> Export Live CSV
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleExportLive}
+                  leftIcon={<Download size={14} />}
+                >
+                  Export Live CSV
                 </Button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-              <Select
-                label="Execution Mode"
-                value={executionMode}
-                onChange={(val) => setExecutionMode(val as "ALL_OR_NOTHING" | "PARTIAL")}
-                options={[
-                  { value: "ALL_OR_NOTHING", label: "All-or-Nothing (Strict Atomic)" },
-                  { value: "PARTIAL", label: "Partial (Apply Valid Rows, Export Errors)" },
-                ]}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              <div>
+                <Select
+                  label="Execution Mode"
+                  value={executionMode}
+                  onChange={(val) => setExecutionMode(val as "ALL_OR_NOTHING" | "PARTIAL")}
+                  options={[
+                    { value: "ALL_OR_NOTHING", label: "All-or-Nothing (Strict Atomic)" },
+                    { value: "PARTIAL", label: "Partial (Apply Valid Rows)" },
+                  ]}
+                  clearable={false}
+                />
+              </div>
 
-              <div className="flex items-center gap-2">
-                <label className="flex-1 cursor-pointer rounded-lg border border-dashed border-gray-300 dark:border-gray-600 px-3 py-2 text-xs text-gray-700 dark:text-gray-200 hover:border-primary truncate">
+              <div className="md:col-span-2 flex flex-col">
+                <label className="mb-1.5 block text-xs font-medium text-text-secondary dark:text-gray-400 truncate">
+                  CSV / XLSX File
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="flex-1 h-[34px] flex items-center gap-2 px-3 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 hover:border-primary text-xs sm:text-sm text-text-secondary dark:text-gray-300 transition-colors truncate text-left disabled:opacity-50"
+                  >
+                    <Upload size={14} className="shrink-0 text-gray-400" />
+                    <span className="truncate">
+                      {selectedFile ? (
+                        <span className="font-medium text-text-primary dark:text-white">
+                          {selectedFile.name}
+                        </span>
+                      ) : (
+                        "Choose .csv or .xlsx file..."
+                      )}
+                    </span>
+                  </button>
                   <input
+                    ref={fileInputRef}
                     type="file"
                     accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     className="hidden"
                     onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   />
-                  {selectedFile ? selectedFile.name : "Choose .csv or .xlsx file..."}
-                </label>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="primary"
-                  disabled={!selectedFile || uploading}
-                  onClick={handleUploadDryRun}
-                >
-                  <Upload size={14} className="mr-1" />
-                  {uploading ? "Uploading..." : "Upload & Submit"}
-                </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={!selectedFile || uploading}
+                    onClick={handleUploadDryRun}
+                    leftIcon={<Upload size={14} />}
+                  >
+                    {uploading ? "Uploading..." : "Upload & Submit"}
+                  </Button>
+                </div>
               </div>
             </div>
           </fieldset>
@@ -352,107 +387,91 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
               Recent {entityLabel} Imports
             </legend>
 
-            <div className="flex justify-end">
-              <Button type="button" size="xs" variant="secondary" onClick={loadJobs}>
-                <RefreshCw size={12} className="mr-1" /> Refresh
-              </Button>
-            </div>
-
-            {loadingJobs ? (
-              <div className="py-6 flex justify-center">
-                <LoadingSpinner />
-              </div>
-            ) : jobs.length === 0 ? (
-              <div className="py-6 text-center text-xs text-gray-500">
-                No recent bulk CSV imports for {entityLabel}.
-              </div>
-            ) : (
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-[11px]">
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
-                    {jobs.map((job) => {
-                      const isViewing = activeJob?.id === job.id;
-                      return (
-                        <tr
-                          key={job.id}
-                          className={
-                            isViewing
-                              ? "bg-primary/5 dark:bg-primary/10"
-                              : "hover:bg-gray-50 dark:hover:bg-gray-700/30"
-                          }
-                        >
-                          <td className="px-3 py-2 font-mono font-semibold">#{job.id}</td>
-                          <td className="px-3 py-2 truncate max-w-[180px]">
-                            {job.uploadedFileName}
-                          </td>
-                          <td className="px-3 py-2 font-mono">
-                            {job.validRowCount}/{job.rowCount} ok
-                          </td>
-                          <td className="px-3 py-2">
-                            <StatusBadge status={job.status} />
-                          </td>
-                          <td className="px-3 py-2 text-gray-500">
-                            {formatDateTime(job.createdAt)}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant={isViewing ? "primary" : "secondary"}
-                              onClick={() => {
-                                if (isViewing) {
-                                  setActiveJob(null);
-                                  setActiveRows([]);
-                                } else {
-                                  loadJobDetail(job.id);
-                                }
-                              }}
-                            >
-                              {isViewing ? (
-                                <>
-                                  <EyeOff size={12} className="mr-1" /> Close
-                                </>
-                              ) : (
-                                <>
-                                  <Eye size={12} className="mr-1" /> Open
-                                </>
-                              )}
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <ModalDataTable
+              data={jobs}
+              headers={["S.N.", "Job ID", "File Name", "Valid Rows", "Status", "Created At"]}
+              isLoading={loadingJobs}
+              hideTopBar={true}
+              density="compact"
+              tableMaxHeight="210px"
+              emptyMessage={`No recent bulk imports for ${entityLabel}.`}
+              renderRow={(job, index) => {
+                const isViewing = activeJob?.id === job.id;
+                return (
+                  <tr
+                    key={job.id}
+                    onDoubleClick={() => toggleJobPreview(job)}
+                    className={`border-b border-gray-200 dark:border-gray-700 transition-colors cursor-pointer ${
+                      isViewing
+                        ? "bg-primary/5 dark:bg-primary/10"
+                        : "hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                    }`}
+                  >
+                    <td className="px-4 py-2.5 text-sm text-text-primary dark:text-white whitespace-nowrap">
+                      {index + 1}
+                    </td>
+                    <td
+                      className="px-4 py-2.5 text-sm font-mono font-semibold text-primary hover:underline whitespace-nowrap"
+                      onClick={() => toggleJobPreview(job)}
+                    >
+                      #{job.id}
+                    </td>
+                    <td
+                      className="px-4 py-2.5 text-sm font-medium text-primary hover:underline whitespace-nowrap truncate max-w-[220px]"
+                      onClick={() => toggleJobPreview(job)}
+                      title={job.uploadedFileName}
+                    >
+                      {job.uploadedFileName}
+                    </td>
+                    <td className="px-4 py-2.5 text-sm font-mono text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                      {job.validRowCount}/{job.rowCount}
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <StatusBadge status={job.status} />
+                    </td>
+                    <td className="px-4 py-2.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                      {formatDateTime(job.createdAt)}
+                    </td>
+                  </tr>
+                );
+              }}
+            />
           </fieldset>
 
-          {/* Active Job Detail / Preview (below Recent Imports) */}
+          {/* Active Job Detail / Preview */}
           {activeJob && (
-            <fieldset className="border border-primary/40 rounded-lg p-4 space-y-4">
+            <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 space-y-4">
               <legend className="text-sm font-semibold text-primary px-2">
                 Preview: Job #{activeJob.id} ({activeJob.uploadedFileName})
               </legend>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={activeJob.status} />
-                  <RiskBadge risk={activeJob.riskLevel} />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveJob(null);
-                    setActiveRows([]);
-                  }}
-                  className="text-xs text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-                >
-                  Close Preview
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <Input
+                  label="Status"
+                  value={activeJob.status.replace(/_/g, " ")}
+                  disabled
+                />
+                <Input
+                  label="Risk Level"
+                  value={activeJob.riskLevel || "-"}
+                  disabled
+                />
+                <Input
+                  label="Approval Ticket"
+                  value={
+                    activeJob.changeRequest
+                      ? `#${activeJob.changeRequest} (${activeJob.changeRequestStatus || ""})`
+                      : "Not submitted"
+                  }
+                  disabled
+                  className="font-mono"
+                />
+                <Input
+                  label="Errors"
+                  value={String(activeJob.errorRowCount)}
+                  disabled
+                  className="font-mono"
+                />
                 <Input
                   label="Creates"
                   value={String(activeJob.dryRunSummary?.counts?.CREATE ?? 0)}
@@ -471,24 +490,6 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
                   disabled
                   className="font-mono"
                 />
-                <Input
-                  label="Errors"
-                  value={String(activeJob.errorRowCount)}
-                  disabled
-                  className={
-                    activeJob.errorRowCount > 0 ? "font-mono text-red-600 font-semibold" : "font-mono"
-                  }
-                />
-                <Input
-                  label="Approval Ticket"
-                  value={
-                    activeJob.changeRequest
-                      ? `#${activeJob.changeRequest} (${activeJob.changeRequestStatus || ""})`
-                      : "Not submitted"
-                  }
-                  disabled
-                  className="font-mono"
-                />
               </div>
 
               {(activeJob.status === "DRY_RUN_READY" ||
@@ -499,16 +500,17 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
                   {activeJob.status === "DRY_RUN_READY" && (
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant="primary"
                       disabled={
                         actionBusy ||
                         (activeJob.executionMode === "ALL_OR_NOTHING" &&
                           activeJob.errorRowCount > 0)
                       }
+                      leftIcon={<Send size={13} />}
                       onClick={() => handleSubmitJob(activeJob.id)}
                     >
-                      <Send size={12} className="mr-1" /> Submit for Approval
+                      Submit for Approval
                     </Button>
                   )}
 
@@ -516,35 +518,37 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
                     activeJob.status === "APPROVED") && (
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant="primary"
                       disabled={actionBusy}
+                      leftIcon={<Play size={13} />}
                       onClick={() => handleApplyJob(activeJob.id)}
                     >
-                      <Play size={12} className="mr-1" /> Apply Approved Batch
+                      Apply Approved Batch
                     </Button>
                   )}
 
                   {activeJob.errorRowCount > 0 && (
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant="secondary"
+                      leftIcon={<Download size={13} />}
                       onClick={() => handleDownloadErrors(activeJob.id)}
                     >
-                      <Download size={12} className="mr-1" /> Download Error CSV
+                      Download Error CSV
                     </Button>
                   )}
                 </div>
               )}
 
               {["UPLOADED", "VALIDATING", "APPLYING"].includes(activeJob.status) && (
-                <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-2 text-xs text-blue-800 dark:text-blue-200">
+                <div className="flex items-center gap-2 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs text-text-secondary dark:text-gray-300">
                   <LoadingSpinner size="sm" />
                   <span>
                     {activeJob.status === "APPLYING"
-                      ? "Applying approved batch in background worker... this view updates automatically."
-                      : "Validating rows & building diff preview in background worker..."}
+                      ? "Applying approved batch in background worker..."
+                      : "Validating rows & building diff preview..."}
                   </span>
                 </div>
               )}
@@ -556,56 +560,66 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
                   </div>
                 )}
 
-              {loadingRows ? (
-                <div className="py-6 flex justify-center">
-                  <LoadingSpinner />
-                </div>
-              ) : (
-                <div className="max-h-56 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
-                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-[11px]">
-                    <thead className="bg-gray-50 dark:bg-gray-900/60 sticky top-0 text-gray-600 dark:text-gray-300">
-                      <tr>
-                        <th className="px-2.5 py-1.5 text-left">Row</th>
-                        <th className="px-2.5 py-1.5 text-left">Action</th>
-                        <th className="px-2.5 py-1.5 text-left">Target ID</th>
-                        <th className="px-2.5 py-1.5 text-left">Validation / Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
-                      {activeRows.map((row) => (
-                        <tr key={row.id}>
-                          <td className="px-2.5 py-1.5 font-mono">#{row.rowNo}</td>
-                          <td className="px-2.5 py-1.5 font-semibold">{row.diffType}</td>
-                          <td className="px-2.5 py-1.5 font-mono">
-                            {row.targetEntityId || "NEW"}
-                          </td>
-                          <td className="px-2.5 py-1.5">
-                            {row.validationErrors?.length > 0 ? (
-                              <span className="text-red-600 dark:text-red-400">
-                                {row.validationErrors.join("; ")}
-                              </span>
-                            ) : row.applyError ? (
-                              <span className="text-red-600 dark:text-red-400">
-                                {row.applyError}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center text-emerald-600">
-                                <CheckCircle2 size={12} className="mr-1" />{" "}
-                                {row.applyStatus || "Valid"}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <ModalDataTable
+                data={activeRows}
+                headers={["S.N.", "Row", "Action", "Target ID", "Validation / Status"]}
+                isLoading={loadingRows}
+                hideTopBar={true}
+                density="compact"
+                tableMaxHeight="220px"
+                emptyMessage="No staged rows found for this job."
+                renderRow={(row, index) => (
+                  <tr
+                    key={row.id}
+                    className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+                  >
+                    <td className="px-4 py-2.5 text-sm text-text-primary dark:text-white whitespace-nowrap">
+                      {index + 1}
+                    </td>
+                    <td className="px-4 py-2.5 text-sm font-mono text-text-secondary whitespace-nowrap">
+                      #{row.rowNo}
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <StatusBadge status={row.diffType} />
+                    </td>
+                    <td className="px-4 py-2.5 text-sm font-mono text-text-secondary whitespace-nowrap">
+                      {row.targetEntityId ? `#${row.targetEntityId}` : "NEW"}
+                    </td>
+                    <td className="px-4 py-2.5 text-sm whitespace-nowrap">
+                      {row.validationErrors?.length > 0 ? (
+                        <span className="text-red-600 dark:text-red-400">
+                          {row.validationErrors.join("; ")}
+                        </span>
+                      ) : row.applyError ? (
+                        <span className="text-red-600 dark:text-red-400">
+                          {row.applyError}
+                        </span>
+                      ) : (
+                        <StatusBadge status={row.applyStatus || "VALID"} customText={row.applyStatus || "Valid"} />
+                      )}
+                    </td>
+                  </tr>
+                )}
+              />
+
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setActiveJob(null);
+                    setActiveRows([]);
+                  }}
+                >
+                  Close Preview
+                </Button>
+              </div>
             </fieldset>
           )}
 
           {/* Footer Actions */}
-          <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
             <Button type="button" variant="secondary" onClick={handleCloseModal}>
               Close
             </Button>

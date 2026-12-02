@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, RefreshCw, ShieldCheck } from "lucide-react";
-import { toast } from "react-toastify";
-import Button from "../../../components/ui/Button";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Eye } from "lucide-react";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
-import LoadingSpinner from "../../../components/ui/LoadingSpinner";
+import DataTable from "../../../components/ui/DataTable";
+import FilterCard from "../../../components/ui/FilterCard";
+import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
 import { AuditEventDetailModal } from "../../../components/modals/Governance";
 import {
   GOVERNED_ENTITY_OPTIONS,
@@ -13,26 +13,66 @@ import {
 } from "../../../api/governanceApi/governanceApi";
 import {
   StatusBadge,
-  extractApiError,
   formatDateTime,
   getEntityLabel,
+  notifyApiError,
 } from "../governanceUiHelpers";
 
 interface AuditLogTabProps {
   selectedClientId: number | null;
 }
 
+interface ColumnDef {
+  key: string;
+  label: string;
+}
+
+const DEFAULT_AUDIT_COLUMNS: ColumnDef[] = [
+  { key: "timestamp", label: "Timestamp" },
+  { key: "actor", label: "Actor" },
+  { key: "role", label: "Role" },
+  { key: "source_ip", label: "Source IP" },
+  { key: "action", label: "Action" },
+  { key: "rule_type", label: "Rule Type" },
+  { key: "target_id", label: "Target ID" },
+  { key: "decision", label: "Decision" },
+  { key: "hashes", label: "Hashes" },
+  { key: "reason", label: "Reason" },
+];
+
 export const AuditLogTab: React.FC<AuditLogTabProps> = ({ selectedClientId }) => {
   const [events, setEvents] = useState<GovernanceAuditEventDto[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useState(25);
 
   const [search, setSearch] = useState("");
   const [entityFilter, setEntityFilter] = useState("");
   const [decisionFilter, setDecisionFilter] = useState("");
   const [inspectEvent, setInspectEvent] = useState<GovernanceAuditEventDto | null>(null);
+
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [selectedRow, setSelectedRow] = useState<GovernanceAuditEventDto | null>(null);
+
+  const [tableColumns, setTableColumns] = useState<ColumnDef[]>(() => {
+    try {
+      const saved = localStorage.getItem("governance_audit_log_cols_v3");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return DEFAULT_AUDIT_COLUMNS;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("governance_audit_log_cols_v3", JSON.stringify(tableColumns));
+  }, [tableColumns]);
+
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -46,159 +86,290 @@ export const AuditLogTab: React.FC<AuditLogTabProps> = ({ selectedClientId }) =>
       setEvents(res.results || []);
       setCount(res.count || 0);
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load audit events"));
+      notifyApiError(err, "Failed to load audit events");
     } finally {
       setLoading(false);
     }
-  }, [page, selectedClientId, search, entityFilter, decisionFilter]);
+  }, [page, pageSize, selectedClientId, search, entityFilter, decisionFilter]);
 
   useEffect(() => {
     loadEvents();
   }, [loadEvents]);
 
-  const totalPages = Math.max(1, Math.ceil(count / pageSize));
+  const handleClearFilters = () => {
+    setSearch("");
+    setEntityFilter("");
+    setDecisionFilter("");
+    setPage(1);
+  };
+
+  const handleSort = (columnIndex: number) => {
+    const colIndex = columnIndex - 1;
+    if (colIndex >= 0 && colIndex < tableColumns.length) {
+      const col = tableColumns[colIndex];
+      setSortConfig((prev) => {
+        if (prev && prev.key === col.key) {
+          if (prev.direction === "asc") return { key: col.key, direction: "desc" };
+          return null;
+        }
+        return { key: col.key, direction: "asc" };
+      });
+    }
+  };
+
+  const sortedEvents = useMemo(() => {
+    if (!sortConfig) return events;
+    return [...events].sort((a, b) => {
+      let aVal: unknown;
+      let bVal: unknown;
+      switch (sortConfig.key) {
+        case "timestamp":
+          aVal = a.timestamp;
+          bVal = b.timestamp;
+          break;
+        case "actor":
+          aVal = a.actorUsername || "system";
+          bVal = b.actorUsername || "system";
+          break;
+        case "role":
+          aVal = a.actorRole || "";
+          bVal = b.actorRole || "";
+          break;
+        case "source_ip":
+          aVal = a.sourceIP || "";
+          bVal = b.sourceIP || "";
+          break;
+        case "action":
+          aVal = a.action;
+          bVal = b.action;
+          break;
+        case "rule_type":
+          aVal = getEntityLabel(a.entityType);
+          bVal = getEntityLabel(b.entityType);
+          break;
+        case "target_id":
+          aVal = a.targetId || "";
+          bVal = b.targetId || "";
+          break;
+        case "decision":
+          aVal = a.decision;
+          bVal = b.decision;
+          break;
+        case "reason":
+          aVal = a.reason || "";
+          bVal = b.reason || "";
+          break;
+        default:
+          aVal = (a as any)[sortConfig.key];
+          bVal = (b as any)[sortConfig.key];
+      }
+
+      if (aVal === null || aVal === undefined) return 1;
+      if (bVal === null || bVal === undefined) return -1;
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
+      }
+      return sortConfig.direction === "asc"
+        ? String(aVal).localeCompare(String(bVal))
+        : String(bVal).localeCompare(String(aVal));
+    });
+  }, [events, sortConfig]);
+
+  const handleContextMenu = (e: React.MouseEvent, ev: GovernanceAuditEventDto) => {
+    e.preventDefault();
+    setContextMenuPos({ x: e.clientX, y: e.clientY });
+    setSelectedRow(ev);
+  };
+
+  const menuItems: ContextMenuItem[] = selectedRow
+    ? [
+        {
+          label: "View Audit Details",
+          icon: <Eye size={16} />,
+          onClick: () => setInspectEvent(selectedRow),
+        },
+      ]
+    : [];
+
+  const headers = useMemo(() => ["S.N.", ...tableColumns.map((c) => c.label)], [tableColumns]);
+
+  const renderCell = (ev: GovernanceAuditEventDto, colKey: string) => {
+    switch (colKey) {
+      case "timestamp":
+        return (
+          <td
+            key={colKey}
+            className="px-4 py-3 text-sm font-semibold text-primary cursor-pointer hover:underline whitespace-nowrap"
+            onClick={() => setInspectEvent(ev)}
+          >
+            {formatDateTime(ev.timestamp)}
+          </td>
+        );
+      case "actor":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-medium text-text-primary dark:text-white whitespace-nowrap">
+            {ev.actorUsername || "system"}
+          </td>
+        );
+      case "role":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {ev.actorRole || "-"}
+          </td>
+        );
+      case "source_ip":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-mono text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {ev.sourceIP || "-"}
+          </td>
+        );
+      case "action":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-mono font-medium text-text-primary dark:text-white whitespace-nowrap">
+            {ev.action}
+          </td>
+        );
+      case "rule_type":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {getEntityLabel(ev.entityType)}
+          </td>
+        );
+      case "target_id":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-mono text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            #{ev.targetId || "N/A"}
+          </td>
+        );
+      case "decision":
+        return (
+          <td key={colKey} className="px-4 py-3 whitespace-nowrap">
+            <StatusBadge status={ev.decision} />
+          </td>
+        );
+      case "hashes":
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm font-mono text-text-secondary dark:text-gray-400 whitespace-nowrap">
+            {ev.oldHash ? ev.oldHash.slice(0, 8) : "—"} →{" "}
+            {ev.newHash ? ev.newHash.slice(0, 8) : "—"}
+          </td>
+        );
+      case "reason":
+        return (
+          <td
+            key={colKey}
+            className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 max-w-xs truncate whitespace-nowrap"
+            title={ev.reason || ""}
+          >
+            {ev.reason || "—"}
+          </td>
+        );
+      default:
+        return (
+          <td key={colKey} className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">
+            {String((ev as any)[colKey] ?? "-")}
+          </td>
+        );
+    }
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-              <ShieldCheck size={16} className="text-primary" /> Immutable Governance Audit Log
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Append-only compliance ledger with automatic OTP, secret, and token redaction.
-            </p>
-          </div>
-          <Button size="sm" variant="secondary" onClick={loadEvents}>
-            <RefreshCw size={14} />
-          </Button>
-        </div>
+    <div className="space-y-4" onClick={() => setContextMenuPos(null)}>
+      <FilterCard
+        onSearch={() => {
+          setPage(1);
+          loadEvents();
+        }}
+        onClear={handleClearFilters}
+      >
+        <Input
+          label="Search"
+          placeholder="Search actor, action, target..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Select
+          label="Rule Type"
+          value={entityFilter}
+          onChange={(val) => {
+            setEntityFilter(val || "");
+            setPage(1);
+          }}
+          options={[{ value: "", label: "All Rule Types" }, ...GOVERNED_ENTITY_OPTIONS]}
+          placeholder="Select Rule Type"
+        />
+        <Select
+          label="Decision"
+          value={decisionFilter}
+          onChange={(val) => {
+            setDecisionFilter(val || "");
+            setPage(1);
+          }}
+          options={[
+            { value: "", label: "All Decisions" },
+            { value: "ALLOW", label: "Allow" },
+            { value: "DENY", label: "Deny" },
+            { value: "INFO", label: "Info" },
+          ]}
+          placeholder="Select Decision"
+        />
+      </FilterCard>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Input
-            placeholder="Search actor, action, target ID, reason..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
-          <Select
-            value={entityFilter}
-            onChange={(val) => {
-              setEntityFilter(val);
-              setPage(1);
-            }}
-            options={[{ value: "", label: "All Rule Types" }, ...GOVERNED_ENTITY_OPTIONS]}
-          />
-          <Select
-            value={decisionFilter}
-            onChange={(val) => {
-              setDecisionFilter(val);
-              setPage(1);
-            }}
-            options={[
-              { value: "", label: "All Decisions" },
-              { value: "ALLOW", label: "Allow" },
-              { value: "DENY", label: "Deny" },
-              { value: "INFO", label: "Info" },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-        {loading ? (
-          <div className="py-12 flex justify-center">
-            <LoadingSpinner />
-          </div>
-        ) : events.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-500">
-            No audit events recorded for the current filter.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
-              <thead className="bg-gray-50 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 uppercase">
-                <tr>
-                  <th className="px-3 py-2 text-left">Timestamp</th>
-                  <th className="px-3 py-2 text-left">Actor</th>
-                  <th className="px-3 py-2 text-left">Action</th>
-                  <th className="px-3 py-2 text-left">Target</th>
-                  <th className="px-3 py-2 text-left">Decision</th>
-                  <th className="px-3 py-2 text-left">Hashes</th>
-                  <th className="px-3 py-2 text-left">Reason</th>
-                  <th className="px-3 py-2 text-right">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
-                {events.map((ev) => (
-                  <tr key={ev.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                    <td className="px-3 py-2 whitespace-nowrap text-gray-500">
-                      {formatDateTime(ev.timestamp)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="font-medium text-gray-900 dark:text-white">
-                        {ev.actorUsername || "system"}
-                      </div>
-                      <div className="text-[10px] text-gray-500">
-                        {ev.actorRole} {ev.sourceIP ? `· ${ev.sourceIP}` : ""}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 font-mono font-semibold text-gray-800 dark:text-gray-200">
-                      {ev.action}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div>{getEntityLabel(ev.entityType)}</div>
-                      <div className="text-[10px] font-mono text-gray-500">#{ev.targetId}</div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <StatusBadge status={ev.decision} />
-                    </td>
-                    <td className="px-3 py-2 font-mono text-[10px] text-gray-500">
-                      {ev.oldHash ? ev.oldHash.slice(0, 8) : "-"} →{" "}
-                      {ev.newHash ? ev.newHash.slice(0, 8) : "-"}
-                    </td>
-                    <td className="px-3 py-2 max-w-xs truncate text-gray-600 dark:text-gray-300">
-                      {ev.reason || "-"}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Button size="xs" variant="secondary" onClick={() => setInspectEvent(ev)}>
-                        <Eye size={13} />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <DataTable
+        serverSide={true}
+        data={sortedEvents}
+        totalItems={count}
+        currentPage={page}
+        rowsPerPage={pageSize}
+        onPageChange={setPage}
+        onRowsPerPageChange={(n) => {
+          setPageSize(n);
+          setPage(1);
+        }}
+        density="compact"
+        isLoading={loading}
+        headers={headers}
+        storageKey="governance_audit_log_widths_v3"
+        resizableColumns={true}
+        onSort={handleSort}
+        sortColumnIndex={
+          sortConfig
+            ? tableColumns.findIndex((c) => c.key === sortConfig.key) + 1
+            : null
+        }
+        sortDirection={sortConfig?.direction || null}
+        onReorderColumns={(fromIdx, toIdx) => {
+          setTableColumns((prev) => {
+            const next = [...prev];
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(toIdx, 0, moved);
+            return next;
+          });
+        }}
+        renderRow={(ev, index) => (
+          <tr
+            key={ev.id}
+            onContextMenu={(e) => handleContextMenu(e, ev)}
+            onDoubleClick={() => setInspectEvent(ev)}
+            className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
+          >
+            <td className="px-4 py-3 text-sm text-text-primary dark:text-white whitespace-nowrap">
+              {(page - 1) * pageSize + index + 1}
+            </td>
+            {tableColumns.map((col) => renderCell(ev, col.key))}
+          </tr>
         )}
+      />
 
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500">
-          <span>
-            Page {page} of {totalPages} ({count} events)
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft size={14} />
-            </Button>
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              <ChevronRight size={14} />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <ContextMenu
+        position={contextMenuPos}
+        items={menuItems}
+        onClose={() => setContextMenuPos(null)}
+      />
 
       <AuditEventDetailModal
         isOpen={Boolean(inspectEvent)}

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { Check, Play, RotateCcw, Send, X } from "lucide-react";
 import { toast } from "react-toastify";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
@@ -21,9 +20,9 @@ import {
 import {
   FieldDiffViewer,
   StatusBadge,
-  extractApiError,
   formatDateTime,
   getEntityLabel,
+  notifyApiError,
 } from "../../../pages/Governance/governanceUiHelpers";
 
 interface ChangeRequestDetailModalProps {
@@ -102,7 +101,7 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
         onUpdated(null);
       }
     } catch (err) {
-      toast.error(extractApiError(err, "Action failed"));
+      notifyApiError(err, "Action failed");
     } finally {
       setActionBusy(false);
     }
@@ -308,16 +307,16 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
               </p>
             ) : (
               <div className="max-h-64 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-[11px]">
-                  <thead className="bg-gray-50 dark:bg-gray-900/60 sticky top-0 text-gray-600 dark:text-gray-300">
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
+                  <thead className="bg-gray-50 dark:bg-gray-900/60 sticky top-0 text-text-secondary dark:text-gray-300 font-semibold">
                     <tr>
-                      <th className="px-2.5 py-2 text-left">Row</th>
-                      <th className="px-2.5 py-2 text-left">Action</th>
-                      <th className="px-2.5 py-2 text-left">Target</th>
-                      <th className="px-2.5 py-2 text-left">Rule Fields</th>
+                      <th className="px-3 py-2 text-left">Row</th>
+                      <th className="px-3 py-2 text-left">Action</th>
+                      <th className="px-3 py-2 text-left">Target</th>
+                      <th className="px-3 py-2 text-left">Rule Fields</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {bulkRows.map((row) => {
                       const data =
                         row.parsedData && Object.keys(row.parsedData).length > 0
@@ -327,41 +326,29 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
                         ([, v]) => v !== null && v !== undefined && v !== ""
                       );
                       return (
-                        <tr key={row.id} className="align-top">
-                          <td className="px-2.5 py-2 font-mono text-gray-500">
+                        <tr key={row.id} className="align-top hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                          <td className="px-3 py-2 font-mono text-text-secondary">
                             #{row.rowNo}
                           </td>
-                          <td className="px-2.5 py-2">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                row.diffType === "CREATE"
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                  : row.diffType === "UPDATE"
-                                    ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                                    : row.diffType === "ERROR"
-                                      ? "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
-                                      : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
-                              }`}
-                            >
-                              {row.diffType}
-                            </span>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            <StatusBadge status={row.diffType} />
                           </td>
-                          <td className="px-2.5 py-2 font-mono text-gray-700 dark:text-gray-300">
+                          <td className="px-3 py-2 font-mono text-text-primary dark:text-gray-300 whitespace-nowrap">
                             {row.targetEntityId ? `#${row.targetEntityId}` : "NEW"}
                           </td>
-                          <td className="px-2.5 py-2">
+                          <td className="px-3 py-2">
                             {row.validationErrors?.length > 0 && (
                               <div className="text-red-600 dark:text-red-400 font-medium mb-1">
                                 {row.validationErrors.join("; ")}
                               </div>
                             )}
-                            <div className="flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-1.5">
                               {entries.map(([k, v]) => (
                                 <span
                                   key={k}
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-[10px] text-gray-800 dark:text-gray-200"
+                                  className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-xs text-text-primary dark:text-gray-200"
                                 >
-                                  <span className="text-gray-500 mr-1">{k}:</span>
+                                  <span className="text-text-secondary dark:text-gray-400 mr-1">{k}:</span>
                                   <span className="font-semibold">{String(v)}</span>
                                 </span>
                               ))}
@@ -390,21 +377,21 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
             <legend className="text-sm font-semibold text-primary px-2">
               Approval Signatures
             </legend>
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-sm">
               {changeRequest.approvals.map((a) => (
                 <div
                   key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2"
                 >
                   <div>
-                    <span className="font-semibold text-gray-900 dark:text-white">
+                    <span className="font-semibold text-text-primary dark:text-white">
                       Stage {a.stageNo}: {a.approver__username || "User"} ({a.approverRole})
                     </span>
-                    {a.reason && <span className="text-gray-500 ml-2">— {a.reason}</span>}
+                    {a.reason && <span className="text-text-secondary dark:text-gray-400 ml-2">— {a.reason}</span>}
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={a.decision} />
-                    <span className="text-gray-400">{formatDateTime(a.approvalTime)}</span>
+                    <span className="text-xs text-text-secondary dark:text-gray-400">{formatDateTime(a.approvalTime)}</span>
                   </div>
                 </div>
               ))}
@@ -429,123 +416,116 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
         )}
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-gray-100 dark:border-gray-700">
-          <div className="flex flex-wrap items-center gap-2">
-            {changeRequest.status === "DRAFT" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                disabled={actionBusy}
-                onClick={() =>
-                  runAction(
-                    () => submitGovernanceChangeRequestApi(changeRequest.id),
-                    "Submitted for approval"
-                  )
-                }
-              >
-                <Send size={13} className="mr-1" /> Submit for Approval
-              </Button>
-            )}
-
-            {changeRequest.status === "PENDING_APPROVAL" && (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="primary"
-                  disabled={actionBusy}
-                  onClick={() =>
-                    runAction(
-                      () => approveGovernanceChangeRequestApi(changeRequest.id, decisionReason),
-                      "Change approved and activated live on production"
-                    )
-                  }
-                >
-                  <Check size={13} className="mr-1" /> Approve
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="danger"
-                  disabled={actionBusy}
-                  onClick={() => {
-                    if (!decisionReason.trim()) {
-                      toast.error("Please enter a rejection reason");
-                      return;
-                    }
-                    runAction(
-                      () => rejectGovernanceChangeRequestApi(changeRequest.id, decisionReason),
-                      "Change request rejected"
-                    );
-                  }}
-                >
-                  <X size={13} className="mr-1" /> Reject
-                </Button>
-              </>
-            )}
-
-            {["APPROVED", "SCHEDULED"].includes(changeRequest.status) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                disabled={actionBusy}
-                onClick={() =>
-                  runAction(
-                    () => activateGovernanceChangeRequestApi(changeRequest.id),
-                    "Change activated on live configuration"
-                  )
-                }
-              >
-                <Play size={13} className="mr-1" /> Activate Now
-              </Button>
-            )}
-
-            {changeRequest.status === "ACTIVE" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={actionBusy}
-                onClick={() =>
-                  runAction(
-                    () =>
-                      rollbackGovernanceChangeRequestApi(changeRequest.id, {
-                        comments: decisionReason || "Initiated from Approval Queue",
-                        autoSubmit: true,
-                      }),
-                    "Rollback request created & submitted"
-                  )
-                }
-              >
-                <RotateCcw size={13} className="mr-1" /> Create Rollback Request
-              </Button>
-            )}
-
-            {["DRAFT", "PENDING_APPROVAL", "APPROVED", "SCHEDULED"].includes(
-              changeRequest.status
-            ) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={actionBusy}
-                onClick={() =>
-                  runAction(
-                    () => cancelGovernanceChangeRequestApi(changeRequest.id, decisionReason),
-                    "Change request cancelled"
-                  )
-                }
-              >
-                Cancel Request
-              </Button>
-            )}
-          </div>
-
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={onClose}>
             Close
           </Button>
+
+          {["DRAFT", "PENDING_APPROVAL", "APPROVED", "SCHEDULED"].includes(
+            changeRequest.status
+          ) && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={actionBusy}
+              onClick={() =>
+                runAction(
+                  () => cancelGovernanceChangeRequestApi(changeRequest.id, decisionReason),
+                  "Change request cancelled"
+                )
+              }
+            >
+              Cancel Request
+            </Button>
+          )}
+
+          {changeRequest.status === "ACTIVE" && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={actionBusy}
+              onClick={() =>
+                runAction(
+                  () =>
+                    rollbackGovernanceChangeRequestApi(changeRequest.id, {
+                      comments: decisionReason || "Initiated from Approval Queue",
+                      autoSubmit: true,
+                    }),
+                  "Rollback request created & submitted"
+                )
+              }
+            >
+              Create Rollback Request
+            </Button>
+          )}
+
+          {changeRequest.status === "PENDING_APPROVAL" && (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                className="text-red-600 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-800/60 dark:hover:bg-red-900/20"
+                disabled={actionBusy}
+                onClick={() => {
+                  if (!decisionReason.trim()) {
+                    toast.error("Please enter a rejection reason");
+                    return;
+                  }
+                  runAction(
+                    () => rejectGovernanceChangeRequestApi(changeRequest.id, decisionReason),
+                    "Change request rejected"
+                  );
+                }}
+              >
+                Reject
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={actionBusy}
+                onClick={() =>
+                  runAction(
+                    () => approveGovernanceChangeRequestApi(changeRequest.id, decisionReason),
+                    "Change approved and activated live on production"
+                  )
+                }
+              >
+                Approve
+              </Button>
+            </>
+          )}
+
+          {changeRequest.status === "DRAFT" && (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={actionBusy}
+              onClick={() =>
+                runAction(
+                  () => submitGovernanceChangeRequestApi(changeRequest.id),
+                  "Submitted for approval"
+                )
+              }
+            >
+              Submit for Approval
+            </Button>
+          )}
+
+          {["APPROVED", "SCHEDULED"].includes(changeRequest.status) && (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={actionBusy}
+              onClick={() =>
+                runAction(
+                  () => activateGovernanceChangeRequestApi(changeRequest.id),
+                  "Change activated on live configuration"
+                )
+              }
+            >
+              Activate Now
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

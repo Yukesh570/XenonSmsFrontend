@@ -25,6 +25,7 @@ import {
   type ReliabilityOverviewResponse,
 } from "../../api/reportApi/r4MonitoringApi";
 import Button from "../../components/ui/Button";
+import Tabs from "../../components/ui/Tabs";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { formatDateTime, getAppTimezone } from "../../helper/dateFormatter";
 
@@ -290,11 +291,11 @@ const ServerInfo: React.FC = () => {
   const healthRedisUp = healthData?.redis === "UP";
 
   return (
-    <div className="container mx-auto pb-4 space-y-2.5 sm:space-y-3">
+    <div className="container mx-auto pb-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-base sm:text-lg font-bold text-text-primary dark:text-white">
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Server Telemetry & Diagnostics
           </h1>
           <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
@@ -315,7 +316,7 @@ const ServerInfo: React.FC = () => {
       </div>
 
       {/* Real-time Fast Health Check Strip (/server/health/) */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+      <div className="mb-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h4 className="text-xs sm:text-sm font-semibold text-text-primary dark:text-white">Live Dependency Heartbeat</h4>
           <p className="text-[11px] text-text-secondary dark:text-gray-400">Direct zero-query TCP/Socket verification</p>
@@ -340,56 +341,38 @@ const ServerInfo: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="border-b border-gray-200 dark:border-gray-700">
-        <nav className="flex gap-4 sm:gap-6">
-          <button
-            onClick={() => setActiveTab("telemetry")}
-            className={`pb-2 font-medium text-xs sm:text-sm border-b-2 flex items-center gap-1.5 transition-colors ${activeTab === "telemetry"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-white"
-              }`}
-          >
-            <Activity size={15} />
-            Hardware & Infrastructure
-          </button>
-          <button
-            onClick={() => setActiveTab("database")}
-            className={`pb-2 font-medium text-xs sm:text-sm border-b-2 flex items-center gap-1.5 transition-colors ${activeTab === "database"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-white"
-              }`}
-          >
-            <Database size={15} />
-            Database Deep Dive
-          </button>
-          <button
-            onClick={() => setActiveTab("reconciliation")}
-            className={`pb-2 font-medium text-xs sm:text-sm border-b-2 flex items-center gap-1.5 transition-colors ${activeTab === "reconciliation"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-white"
-              }`}
-          >
-            <ShieldCheck size={15} />
-            System Reconciliation
-            {reconData?.status === "ok" && (
-              <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 text-[10px] font-semibold rounded-full border border-emerald-300 dark:border-emerald-800">
+      <Tabs
+        tabs={[
+          {
+            id: "telemetry",
+            label: "Hardware & Infrastructure",
+            icon: <Activity size={16} />,
+          },
+          {
+            id: "database",
+            label: "Database Deep Dive",
+            icon: <Database size={16} />,
+          },
+          {
+            id: "reconciliation",
+            label: "System Reconciliation",
+            icon: <ShieldCheck size={16} />,
+            badge: reconData?.status === "ok" ? (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 text-[10px] font-semibold rounded-full border border-emerald-300 dark:border-emerald-800">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live
               </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab("reliability")}
-            className={`pb-2 font-medium text-xs sm:text-sm border-b-2 flex items-center gap-1.5 transition-colors ${activeTab === "reliability"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary dark:text-gray-400 hover:text-text-primary dark:hover:text-white"
-              }`}
-          >
-            <Radio size={15} />
-            Reliability Overview
-          </button>
-        </nav>
-      </div>
+            ) : undefined,
+          },
+          {
+            id: "reliability",
+            label: "Reliability Overview",
+            icon: <Radio size={16} />,
+          },
+        ]}
+        activeTab={activeTab}
+        onChange={(id) => setActiveTab(id as any)}
+      />
 
       {/* TAB 1: HARDWARE & INFRASTRUCTURE */}
       {activeTab === "telemetry" && (

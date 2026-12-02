@@ -15,6 +15,7 @@ import { MessageTextRulesTab } from "./tabs/MessageTextRulesTab";
 import { MessageTextListsTab } from "./tabs/MessageTextListsTab";
 import { MessageFilterPolicyTab } from "./tabs/MessageFilterPolicyTab";
 import { TestConsoleTab } from "./tabs/TestConsoleTab";
+import Tabs from "../../components/ui/Tabs";
 
 export type MessageFilterTab =
   | "destinationRules"
@@ -151,74 +152,37 @@ const MessageFilterManagementModule: React.FC = () => {
       </div>
 
       {/* Main Filter Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden mb-4">
-        <div className="flex border-b border-gray-200 dark:border-gray-700 px-3 sm:px-6 pt-2 gap-2 sm:gap-6 bg-white dark:bg-gray-800 overflow-x-auto">
-          {/* Destination Rules */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "destinationRules"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            onClick={() => handleTabChange("destinationRules")}
-          >
-            <PhoneCall size={16} />
-            <span>Destination Rules</span>
-          </button>
-
-          {/* Message Text Rules */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "messageTextRules"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            onClick={() => handleTabChange("messageTextRules")}
-          >
-            <FileText size={16} />
-            <span>Message Text Rules</span>
-          </button>
-
-          {/* Message Text Lists */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "messageTextLists"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            onClick={() => handleTabChange("messageTextLists")}
-          >
-            <List size={16} />
-            <span>Text Replacement Lists</span>
-          </button>
-
-          {/* Policy & Cache */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "policy"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            onClick={() => handleTabChange("policy")}
-          >
-            <Sliders size={16} />
-            <span>Filter Policy & Cache</span>
-          </button>
-
-          {/* Content Simulator */}
-          <button
-            type="button"
-            className={`flex items-center gap-2 pb-3 px-2 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${activeTab === "testConsole"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            onClick={() => handleTabChange("testConsole")}
-          >
-            <PlayCircle size={16} />
-            <span>Content Simulator</span>
-          </button>
-        </div>
-      </div>
+      <Tabs
+        tabs={[
+          {
+            id: "destinationRules",
+            label: "Destination Rules",
+            icon: <PhoneCall size={16} />,
+          },
+          {
+            id: "messageTextRules",
+            label: "Message Text Rules",
+            icon: <FileText size={16} />,
+          },
+          {
+            id: "messageTextLists",
+            label: "Text Replacement Lists",
+            icon: <List size={16} />,
+          },
+          {
+            id: "policy",
+            label: "Filter Policy & Cache",
+            icon: <Sliders size={16} />,
+          },
+          {
+            id: "testConsole",
+            label: "Content Simulator",
+            icon: <PlayCircle size={16} />,
+          },
+        ]}
+        activeTab={activeTab}
+        onChange={(tabId) => handleTabChange(tabId as MessageFilterTab)}
+      />
 
       {/* Tab Contents */}
       {activeTab === "destinationRules" && (

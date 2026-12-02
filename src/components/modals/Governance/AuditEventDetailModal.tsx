@@ -37,7 +37,7 @@ export const AuditEventDetailModal: React.FC<AuditEventDetailModalProps> = ({
               label="Event ID"
               value={event.eventId || "-"}
               disabled
-              className="font-mono text-xs"
+              className="font-mono"
             />
             <Input label="Action" value={event.action || "-"} disabled />
             <Input label="Decision" value={event.decision || "-"} disabled />
@@ -82,19 +82,19 @@ export const AuditEventDetailModal: React.FC<AuditEventDetailModalProps> = ({
               label="Previous Hash"
               value={event.oldHash || "-"}
               disabled
-              className="font-mono text-xs"
+              className="font-mono"
             />
             <Input
               label="New Hash"
               value={event.newHash || "-"}
               disabled
-              className="font-mono text-xs"
+              className="font-mono"
             />
             <Input
               label="Correlation ID"
               value={event.correlationId || "-"}
               disabled
-              className="font-mono text-xs"
+              className="font-mono"
             />
           </div>
         </fieldset>

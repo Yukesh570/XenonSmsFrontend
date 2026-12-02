@@ -10,6 +10,7 @@ import {
   DollarSign,
 } from "lucide-react";
 import Button from "../../components/ui/Button";
+import Tabs from "../../components/ui/Tabs";
 import type { WorkspaceTab, CustomWidgetDefinition, CustomWidgetSize, DatePreset } from "./customWidgetTypes";
 import { DEFAULT_WORKSPACE_TABS } from "./customWidgetTypes";
 import { CustomWidgetCard } from "./CustomWidgetCard";
@@ -271,12 +272,12 @@ export const CustomDashboard: React.FC = () => {
   return (
     <div className="container mx-auto pb-6">
       {/* Page Header */}
-      <div className="mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-text-primary dark:text-white">
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Custom Data Workspace
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
             Build custom rule-based widgets with your own entity grouping, metric thresholds, and visualizations.
           </p>
         </div>
@@ -346,63 +347,27 @@ export const CustomDashboard: React.FC = () => {
       </div>
 
       {/* Workspace Tabs Bar */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm mb-4">
-        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-3 sm:px-4 pt-1 gap-2 overflow-x-auto">
-          <div className="flex items-center gap-1 sm:gap-2">
-            {tabs.map((tab) => {
-              const isActive = tab.id === activeTabId;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTabId(tab.id)}
-                  className={`group flex items-center gap-2 pb-2.5 pt-2 px-3 text-xs sm:text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                    isActive
-                      ? "border-primary text-primary"
-                      : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-                  }`}
-                >
-                  <Layers size={14} className={isActive ? "text-primary" : "text-gray-400 dark:text-gray-500"} />
-                  <span className="truncate max-w-[160px]">{tab.name}</span>
-                  <span
-                    className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {tab.widgets.length}
-                  </span>
-
-                  {tabs.length > 1 && (
-                    <span
-                      role="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteTab(tab.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity ml-0.5 text-sm leading-none text-gray-400 hover:text-red-500"
-                      title="Delete Tab"
-                    >
-                      ×
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Add Tab Button */}
+      <Tabs
+        tabs={tabs.map((tab) => ({
+          id: tab.id,
+          label: tab.name,
+          icon: <Layers size={16} />,
+          badge: tab.widgets.length,
+          onClose: tabs.length > 1 ? () => handleDeleteTab(tab.id) : undefined,
+        }))}
+        activeTab={activeTabId}
+        onChange={(id) => setActiveTabId(id)}
+        rightContent={
           <button
             type="button"
             onClick={() => setIsAddTabOpen(true)}
-            className="flex items-center gap-1.5 pb-2.5 pt-2 px-2.5 text-xs sm:text-sm font-medium text-text-secondary dark:text-gray-400 hover:text-primary dark:hover:text-primary transition-colors border-b-2 border-transparent -mb-px whitespace-nowrap shrink-0"
+            className="h-full flex items-center gap-1.5 px-2.5 text-sm font-semibold text-text-secondary dark:text-gray-400 hover:text-primary dark:hover:text-primary transition-colors border-b-2 border-transparent -mb-px whitespace-nowrap shrink-0"
           >
-            <Plus size={14} />
+            <Plus size={16} />
             <span>Add Tab</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main Workspace Body */}
       <div>

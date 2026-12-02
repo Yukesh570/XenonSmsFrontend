@@ -386,7 +386,7 @@ const userIdentifier = selectedRowUser
 
   return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white mr-2">
             User Creation

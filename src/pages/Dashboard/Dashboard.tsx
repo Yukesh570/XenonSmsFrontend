@@ -948,12 +948,12 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
   return (
     <div className="container mx-auto pb-6">
       {/* Header */}
-      <div className="mb-3.5 sm:mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-text-primary dark:text-white">
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Dashboard Overview
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
             Live system metrics and SMS traffic analytics.{" "}
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
               {activeRangeLabel}

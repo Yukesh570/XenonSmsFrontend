@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import Button from "../../../../components/ui/Button";
+import Tabs from "../../../../components/ui/Tabs";
 import { BulkCsvModalButton } from "../../../../components/modals/Governance";
 import Input from "../../../../components/ui/Input";
 import Select from "../../../../components/ui/Select";
@@ -808,32 +809,24 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
       {selectedClientId && (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
           {/* Sub Tabs */}
-          <div className="flex border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 pt-2 gap-6 bg-white dark:bg-gray-800">
-            <button
-              type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                innerTab === "rules"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-              onClick={() => setInnerTab("rules")}
-            >
-              <List size={15} />
-              <span>Vendor Rules ({rules.length})</span>
-            </button>
-            <button
-              type="button"
-              className={`flex items-center gap-2 pb-3 text-sm font-semibold transition-all border-b-2 -mb-px whitespace-nowrap ${
-                innerTab === "policy"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-              onClick={() => setInnerTab("policy")}
-            >
-              <Settings size={15} />
-              <span>Policy & Cache</span>
-            </button>
-          </div>
+          <Tabs
+            variant="line"
+            tabs={[
+              {
+                id: "rules",
+                label: "Vendor Rules",
+                icon: <List size={16} />,
+                badge: rules.length,
+              },
+              {
+                id: "policy",
+                label: "Policy & Cache",
+                icon: <Settings size={16} />,
+              },
+            ]}
+            activeTab={innerTab}
+            onChange={(tabId) => setInnerTab(tabId as any)}
+          />
 
           {/* TAB 1: RULES TABLE */}
           {innerTab === "rules" && (

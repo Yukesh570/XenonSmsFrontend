@@ -116,19 +116,22 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
           <legend className="text-sm font-semibold text-primary px-2">
             Transmission & Timestamps
           </legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <Input label="Encoding" value={viewLog.encoding || "-"} disabled />
             <Input label="Character Count" value={String(viewLog.characterCount ?? (viewLog as any).character_count ?? "-")} disabled />
-            <div className="md:col-span-2">
-              <Input label="Failure Reason" value={viewLog.failure_reason || "-"} disabled />
-            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             <Input label="Request Time" value={formatDateTime(viewLog.request_time)} disabled />
             <Input label="Queued At" value={formatDateTime(viewLog.message_queued_at)} disabled />
             <Input label="Delivered At" value={formatDateTime(viewLog.message_delivered_at)} disabled />
             <Input label="Failed At" value={formatDateTime(viewLog.message_failed_at)} disabled />
           </div>
+          <TextArea
+            label="Failure Reason"
+            value={viewLog.failure_reason || "-"}
+            disabled
+            rows={3}
+          />
         </fieldset>
 
         {/* Transformation Lifecycle */}

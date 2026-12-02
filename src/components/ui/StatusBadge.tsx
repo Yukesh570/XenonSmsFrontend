@@ -53,6 +53,31 @@ export const STATUS_COLORS: Record<string, { bg: string; text: string; border: s
   // --- R4 Evidence & Financial Review statuses ---
   FINAL_UNMATCHED: { bg: "#FEE2E2", text: "#991B1B", border: "#DC2626", label: "Final Unmatched" },
   FINANCIAL_REVIEW_PENDING: { bg: "#FEF3C7", text: "#92400E", border: "#F59E0B", label: "Pending Review" },
+
+  // --- Governance & Operations statuses ---
+  PENDING_APPROVAL: { bg: "#FEF3C7", text: "#92400E", border: "#F59E0B", label: "Pending Approval" },
+  APPROVED: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Approved" },
+  SCHEDULED: { bg: "#E0E7FF", text: "#3730A3", border: "#4F46E5", label: "Scheduled" },
+  APPLIED: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Applied" },
+  COMPLETED: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Completed" },
+  DRY_RUN_READY: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Dry Run Ready" },
+  PARTIAL_COMPLETED: { bg: "#FFEDD5", text: "#9A3412", border: "#EA580C", label: "Partial Completed" },
+  UPLOADED: { bg: "#F3F4F6", text: "#374151", border: "#6B7280", label: "Uploaded" },
+  VALIDATING: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Validating" },
+  APPLYING: { bg: "#E0E7FF", text: "#3730A3", border: "#4F46E5", label: "Applying" },
+  CANCELLED: { bg: "#F3F4F6", text: "#374151", border: "#6B7280", label: "Cancelled" },
+  SUPERSEDED: { bg: "#E2E8F0", text: "#334155", border: "#475569", label: "Superseded" },
+  ALLOW: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Allow" },
+  DENY: { bg: "#FEE2E2", text: "#991B1B", border: "#DC2626", label: "Deny" },
+  INFO: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Info" },
+  LOW: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Low" },
+  HIGH: { bg: "#FFEDD5", text: "#9A3412", border: "#EA580C", label: "High" },
+  ROLLBACK: { bg: "#F3E8FF", text: "#6B21A8", border: "#9333EA", label: "Rollback" },
+  CREATE: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Create" },
+  UPDATE: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Update" },
+  DEACTIVATE: { bg: "#FEF3C7", text: "#92400E", border: "#F59E0B", label: "Deactivate" },
+  ERROR: { bg: "#FEE2E2", text: "#991B1B", border: "#DC2626", label: "Error" },
+  VALID: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Valid" },
 };
 
 interface StatusBadgeProps {

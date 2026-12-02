@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
+import ToggleSwitch from "../../../components/ui/ToggleSwitch";
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
 import {
   createGovernancePolicyApi,
@@ -11,7 +12,7 @@ import {
   updateGovernancePolicyApi,
   type GovernancePolicyDto,
 } from "../../../api/governanceApi/governanceApi";
-import { extractApiError } from "../governanceUiHelpers";
+import { notifyApiError } from "../governanceUiHelpers";
 
 interface GovernancePolicyTabProps {
   selectedClientId: number | null;
@@ -62,7 +63,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
         setAuditRetentionDays("365");
       }
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to load governance policy"));
+      notifyApiError(err, "Failed to load governance policy");
     } finally {
       setLoading(false);
     }
@@ -92,7 +93,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
       toast.success("Governance policy saved");
       loadPolicy();
     } catch (err) {
-      toast.error(extractApiError(err, "Failed to save governance policy"));
+      notifyApiError(err, "Failed to save governance policy");
     } finally {
       setSaving(false);
     }
@@ -102,18 +103,18 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
     <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700 pb-3">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-text-primary dark:text-white flex items-center gap-2">
             <Settings2 size={16} className="text-primary" />
             {selectedClientId
               ? `Client Governance Policy (Client #${selectedClientId})`
-              : "Global Default Governance Policy"}
+              : "Global Governance Policy"}
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Configure approval enforcement mode, 4-eyes separation of duties, CSV guardrails, and audit retention.
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            Configure approval enforcement mode, separation of duties, import limits, and audit retention.
           </p>
         </div>
-        <Button size="sm" variant="primary" disabled={saving || loading} onClick={handleSave}>
-          <Save size={14} className="mr-1" /> {saving ? "Saving..." : "Save Policy"}
+        <Button size="sm" variant="primary" disabled={saving || loading} onClick={handleSave} leftIcon={<Save size={14} />}>
+          {saving ? "Saving..." : "Save Policy"}
         </Button>
       </div>
 
@@ -167,26 +168,36 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap gap-6 pt-4 text-xs">
-              <label className="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200 cursor-pointer">
-                <input
-                  type="checkbox"
+            <div className="divide-y divide-gray-200 dark:divide-gray-700 mt-4 pt-2 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between py-3">
+                <div className="space-y-0.5 pr-4">
+                  <span className="text-sm font-medium text-text-primary dark:text-white">
+                    Enforce Separation of Duties
+                  </span>
+                  <p className="text-xs text-text-secondary dark:text-gray-400">
+                    Requester cannot approve their own change request.
+                  </p>
+                </div>
+                <ToggleSwitch
                   checked={separationOfDuties}
-                  onChange={(e) => setSeparationOfDuties(e.target.checked)}
-                  className="rounded border-gray-300 text-primary focus:ring-primary"
+                  onChange={setSeparationOfDuties}
                 />
-                Enforce 4-Eyes Separation of Duties (requester cannot approve own change)
-              </label>
+              </div>
 
-              <label className="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="flex items-center justify-between py-3 pb-1">
+                <div className="space-y-0.5 pr-4">
+                  <span className="text-sm font-medium text-text-primary dark:text-white">
+                    Allow Partial Bulk Import
+                  </span>
+                  <p className="text-xs text-text-secondary dark:text-gray-400">
+                    Apply valid rows instead of rejecting the entire batch on errors.
+                  </p>
+                </div>
+                <ToggleSwitch
                   checked={bulkAllowPartialDefault}
-                  onChange={(e) => setBulkAllowPartialDefault(e.target.checked)}
-                  className="rounded border-gray-300 text-primary focus:ring-primary"
+                  onChange={setBulkAllowPartialDefault}
                 />
-                Allow Partial Bulk Import by Default (otherwise All-or-Nothing)
-              </label>
+              </div>
             </div>
           </fieldset>
         </div>

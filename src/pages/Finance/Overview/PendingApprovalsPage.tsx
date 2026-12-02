@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
+import { Home } from "lucide-react";
 import { toast } from "react-toastify";
 import { getPendingTransactionsApi, verifyTransactionApi } from "../../../api/financeApi/accountTransactionApi";
 import DataTable from "../../../components/ui/DataTable";
@@ -54,8 +56,25 @@ const PendingApprovalsPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">Pending Approvals</h1>
+    <div className="container mx-auto pb-6">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
+            Pending Approvals
+          </h1>
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            Manage and review pending payment approval requests.
+          </p>
+        </div>
+        <div className="flex items-center space-x-2 text-sm text-text-secondary">
+          <Home size={16} className="text-gray-400" />
+          <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">
+            Home
+          </NavLink>
+          <span>/</span>
+          <span className="text-text-primary dark:text-white font-medium">Pending Approvals</span>
+        </div>
+      </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
         <DataTable

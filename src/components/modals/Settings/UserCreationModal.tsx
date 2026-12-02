@@ -53,6 +53,8 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setShowPassword(false);
+      setShowConfirmPassword(false);
       if (editingUser) {
         setFormData({
           username: editingUser.username || "",
@@ -75,9 +77,8 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
     }
   }, [isOpen, editingUser]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const handleFieldChange = (field: keyof UserCreationData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSelectChange = (name: keyof UserCreationData, value: string) => {
@@ -168,38 +169,53 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
       }
       className="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5 px-1" noValidate>
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 px-1"
+        autoComplete="off"
+        noValidate
+      >
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">
             Account Information
           </legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
+              id="user-creation-username"
               label="Username"
-              name="username"
+              name="user_creation_username"
               value={formData.username}
-              onChange={handleChange}
+              onChange={(e) => handleFieldChange("username", e.target.value)}
               placeholder="e.g. john_doe"
+              autoComplete="new-password"
+              data-lpignore="true"
+              data-1p-ignore="true"
               required
               disabled={isViewMode}
             />
             <Input
+              id="user-creation-email"
               label="Email Address"
-              name="email"
+              name="user_creation_email"
               type="email"
               value={formData.email}
-              onChange={handleChange}
+              onChange={(e) => handleFieldChange("email", e.target.value)}
               placeholder="user@example.com"
+              autoComplete="new-password"
+              data-lpignore="true"
+              data-1p-ignore="true"
               required
               disabled={isViewMode}
             />
             <Input
+              id="user-creation-phone"
               label="Phone Number"
-              name="phone"
+              name="user_creation_phone"
               type="tel"
               value={formData.phone || ""}
-              onChange={handleChange}
+              onChange={(e) => handleFieldChange("phone", e.target.value)}
               placeholder="e.g. 98xxxxxxxx"
+              autoComplete="off"
               disabled={isViewMode}
             />
             <Select
@@ -219,12 +235,16 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
             </legend>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
+                id="user-creation-password"
                 label="Password"
-                name="password"
+                name="user_creation_password"
                 type={showPassword ? "text" : "password"}
                 value={formData.password || ""}
-                onChange={handleChange}
+                onChange={(e) => handleFieldChange("password", e.target.value)}
                 placeholder="Enter password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 required={!editingUser}
                 rightIcon={
                   <button
@@ -237,12 +257,18 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
                 }
               />
               <Input
+                id="user-creation-confirm-password"
                 label="Confirm Password"
-                name="confirm_password"
+                name="user_creation_confirm_password"
                 type={showConfirmPassword ? "text" : "password"}
                 value={formData.confirm_password || ""}
-                onChange={handleChange}
+                onChange={(e) =>
+                  handleFieldChange("confirm_password", e.target.value)
+                }
                 placeholder="Confirm password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 required={!editingUser}
                 rightIcon={
                   <button

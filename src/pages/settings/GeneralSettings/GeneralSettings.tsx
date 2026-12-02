@@ -9,8 +9,11 @@ import {
   Check, 
   ZoomIn, 
   Eye, 
-  EyeOff 
+  EyeOff,
+  Building2,
+  Code
 } from "lucide-react";
+import Tabs from "../../../components/ui/Tabs";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import Cropper from 'react-easy-crop';
@@ -267,55 +270,32 @@ const GeneralSettings: React.FC = () => {
 
   return (
     <div className="container mx-auto">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-text-primary dark:text-white">General Settings</h1>
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">General Settings</h1>
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            Configure system branding, base currency, timezones, and SMS encoding rules.
+          </p>
+        </div>
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
           <Home size={16} className="text-gray-400" />
           <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">Home</NavLink>
-          <span>/</span><span className="text-text-primary dark:text-white">Settings</span>
+          <span>/</span><span className="text-text-primary dark:text-white font-medium">Settings</span>
         </div>
       </div>
 
-      <div className={`mx-auto p-6 bg-white rounded-xl shadow-card dark:bg-gray-800 transition-all duration-300 ${activeTab === 'encoding' ? 'max-w-6xl' : 'max-w-3xl'}`}>
-        
-        <div className="flex justify-center mb-8">
-          <div className="bg-gray-100 dark:bg-gray-900 p-1 rounded-full inline-flex relative border border-gray-200 dark:border-gray-700 w-full sm:w-auto">
-            <div 
-              className="absolute top-1 bottom-1 w-[calc(33.333%-4px)] bg-white dark:bg-gray-700 shadow-sm rounded-full transition-transform duration-300 ease-in-out"
-              style={{
-                transform:
-                  activeTab === 'setup'
-                    ? 'translateX(0)'
-                    : activeTab === 'image'
-                    ? 'translateX(100%)'
-                    : 'translateX(200%)',
-                left: '4px'
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => setActiveTab('setup')}
-              className={`relative z-10 flex-1 sm:flex-none px-4 sm:px-8 py-2.5 text-sm font-medium rounded-full transition-colors ${activeTab === 'setup' ? 'text-primary dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}
-            >
-              Company Setup
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('image')}
-              className={`relative z-10 flex-1 sm:flex-none px-4 sm:px-8 py-2.5 text-sm font-medium rounded-full transition-colors ${activeTab === 'image' ? 'text-primary dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}
-            >
-              Image Section
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('encoding')}
-              className={`relative z-10 flex-1 sm:flex-none px-4 sm:px-8 py-2.5 text-sm font-medium rounded-full transition-colors ${activeTab === 'encoding' ? 'text-primary dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}
-            >
-              SMS Encoding & NLI
-            </button>
-          </div>
-        </div>
-
+      <div className={`mx-auto bg-white rounded-xl shadow-card dark:bg-gray-800 transition-all duration-300 overflow-hidden ${activeTab === 'encoding' ? 'max-w-6xl' : 'max-w-3xl'}`}>
+        <Tabs
+          variant="line"
+          tabs={[
+            { id: "setup", label: "Company Setup", icon: <Building2 size={16} /> },
+            { id: "image", label: "Image Section", icon: <ImageIcon size={16} /> },
+            { id: "encoding", label: "SMS Encoding & NLI", icon: <Code size={16} /> },
+          ]}
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as any)}
+        />
+        <div className="p-6">
         {isLoading ? (
           <LoadingSpinner size="lg" text="Loading Configuration..." className="p-10" />
         ) : (
@@ -416,6 +396,7 @@ const GeneralSettings: React.FC = () => {
             )}
           </div>
         )}
+        </div>
 
         {isCropping && (
           <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">

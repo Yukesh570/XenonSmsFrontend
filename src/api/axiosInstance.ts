@@ -45,6 +45,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let originalToastSuccess: typeof toast.success | null = null;
+let originalToastError: typeof toast.error | null = null;
+let restoreToastTimer: ReturnType<typeof setTimeout> | null = null;
+
 // 2. Response Interceptor
 api.interceptors.response.use(
   (response) => {
@@ -52,8 +56,38 @@ api.interceptors.response.use(
       const id = response.data.changeRequestId ?? response.data.change_request_id;
       const reqId = id ? ` (#${id})` : "";
       toast.info(`Sent to Approval Queue${reqId} — pending approval.`, {
+        toastId: id ? `governance-intercept-${id}` : "governance-intercept",
         autoClose: 4000,
       });
+
+      // Suppress redundant immediate success/error toasts from callers when governance intercepted the mutation
+      try {
+        if (!originalToastSuccess) {
+          originalToastSuccess = toast.success;
+          (toast as any).success = (() => "") as unknown as typeof toast.success;
+        }
+        if (!originalToastError) {
+          originalToastError = toast.error;
+          (toast as any).error = (() => "") as unknown as typeof toast.error;
+        }
+        if (restoreToastTimer) clearTimeout(restoreToastTimer);
+        restoreToastTimer = setTimeout(() => {
+          try {
+            if (originalToastSuccess) {
+              (toast as any).success = originalToastSuccess;
+              originalToastSuccess = null;
+            }
+            if (originalToastError) {
+              (toast as any).error = originalToastError;
+              originalToastError = null;
+            }
+          } finally {
+            restoreToastTimer = null;
+          }
+        }, 0);
+      } catch {
+        // Ignore if toast object is immutable
+      }
     }
     return response;
   },
@@ -145,10 +179,12 @@ api.interceptors.response.use(
 
     // Handle genuine 403 Forbidden (Only permission errors, NOT token expired)
     if (!isLoginRequest && error.response.status === 403 && !isTokenExpired) {
-      toast.error(
-        error.response?.data?.detail || "You do not have permission to access this resource.",
-        { toastId: "permission-denied" }
-      );
+      const permissionMsg =
+        error.response?.data?.detail ||
+        error.response?.data?.error ||
+        "You do not have permission to access this resource.";
+      toast.error(permissionMsg, { toastId: "permission-denied" });
+      (error as any).__permissionToastShown = true;
     }
 
     return Promise.reject(error);

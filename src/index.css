@@ -86,6 +86,14 @@ input[type="number"] {
 }
 
 /* Slim scrollbar specifically for PageTabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .tab-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;

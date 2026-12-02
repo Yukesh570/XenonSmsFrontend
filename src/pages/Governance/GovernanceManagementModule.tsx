@@ -62,7 +62,7 @@ const GovernanceManagementModule: React.FC = () => {
             Governance & Operations
           </h1>
           <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
-            Approval workflows, immutable version history, operational analytics, audit logs, and governance policies.
+            Manage change request approvals, rule version history, audit logs, and governance policies.
           </p>
         </div>
         <div className="flex items-center space-x-2 text-sm text-text-secondary">

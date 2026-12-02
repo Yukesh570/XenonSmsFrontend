@@ -121,20 +121,26 @@ export const MessageReportModal: React.FC<MessageReportModalProps> = ({
           <legend className="text-sm font-semibold text-primary px-2">
             Transmission & Timestamps
           </legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <Input label="Encoding" value={viewLog.encoding || "-"} disabled />
             <Input label="Segment" value={String(viewLog.segmentNumber || "-")} disabled />
             <Input label="Character Count" value={String(viewLog.characterCount || "-")} disabled />
-            <Input label="Failure Reason" value={viewLog.failure_reason || "-"} disabled />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
             <Input label="Created At" value={formatDateTime(viewLog.createdAt)} disabled />
             <Input label="Queued At" value={formatDateTime(viewLog.queued_at)} disabled />
             <Input label="Submitted At" value={formatDateTime(viewLog.submitted_at)} disabled />
             <Input label="Delivered At" value={formatDateTime(viewLog.delivered_at)} disabled />
             <Input label="Failed At" value={formatDateTime(viewLog.failed_at)} disabled />
           </div>
+
+          <TextArea
+            label="Failure Reason"
+            value={viewLog.failure_reason || "-"}
+            disabled
+            rows={3}
+          />
         </fieldset>
 
         {/* Transformation Lifecycle */}

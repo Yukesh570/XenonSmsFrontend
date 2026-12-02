@@ -138,17 +138,22 @@ const handleSearch = async (e?: React.FormEvent) => {
   return (
     <div className="container mx-auto pb-10">
       {/* Page Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
-          Prefix Lookup
-        </h1>
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
+            Prefix Lookup
+          </h1>
+          <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+            Lookup MCC and MNC carrier operator prefix associations.
+          </p>
+        </div>
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
           <Home size={16} className="text-gray-400" />
           <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">
             Home
           </NavLink>
           <span>/</span>
-          <span className="text-text-primary dark:text-white">Prefix Lookup</span>
+          <span className="text-text-primary dark:text-white font-medium">Prefix Lookup</span>
         </div>
       </div>
 
