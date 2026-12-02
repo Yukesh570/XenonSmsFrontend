@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import type { navUserData } from "../api/navUserRelationApi/navUserRelationApi";
 import { getUserSideBarApi } from "../api/navUserRelationApi/navUserRelationApi";
 import type { PaginatedResponse } from "../api/emailTemplateApi/emailTemplateApi";
@@ -39,33 +39,45 @@ export const NavItemProvider = ({
     useState<PaginatedResponse<navUserData>>(initialData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false); // ⚡️ FIX: Initialize error state
+  const hasLoadedRef = useRef(false);
 
   // Function to fetch data from API
   const refreshNavItems = async () => {
-    setLoading(true);
-    setError(false);
+    const isInitialLoad = !hasLoadedRef.current;
+    if (isInitialLoad) {
+      setLoading(true);
+      setError(false);
+    }
     try {
       const data = await getUserSideBarApi();
       console.log("Fetched nav items:", data);
+      hasLoadedRef.current = true;
       setNavItems(data);
+      setError(false);
     } catch (error: any) {
       console.error("Error fetching nav items:", error);
       // Do not trigger "Connection Failed" screen for auth/token errors (401/403)
       // axiosInstance will handle token refresh or redirect to /login
-      const status = error?.response?.status;
-      if (status !== 401 && status !== 403) {
-        setError(true);
+      if (isInitialLoad) {
+        const status = error?.response?.status;
+        if (status !== 401 && status !== 403) {
+          setError(true);
+        }
       }
     } finally {
-      setLoading(false);
+      if (isInitialLoad) {
+        setLoading(false);
+      }
     }
   };
 
   // Helper to wipe data
   const clearNavItems = () => {
     console.log("Clearing Nav Items (Logout)");
+    hasLoadedRef.current = false;
     setNavItems(initialData);
     setError(false);
+    setLoading(true);
   };
 
   // 3. THE LOGIC FIX:

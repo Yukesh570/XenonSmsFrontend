@@ -8,6 +8,7 @@ import { StatusBadge } from "../../ui/StatusBadge";
 import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 import { DeleteModal } from "../DeleteModal";
 import { MessageTextItemModal } from "./MessageTextItemModal";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import type {
   MessageTextReplacementList,
   MessageTextReplacementListItem,
@@ -39,6 +40,7 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
   activeList,
   onUpdateListCount,
 }) => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [items, setItems] = useState<MessageTextReplacementListItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
 
@@ -148,17 +150,19 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
   }, [filteredAndSortedItems, itemCurrentPage, itemRowsPerPage]);
 
   const handleOpenAddItem = () => {
+    if (!canCreate) return;
     setEditingItem(null);
     setShowItemModal(true);
   };
 
   const handleOpenEditItem = (item: MessageTextReplacementListItem) => {
+    if (!canUpdate) return;
     setEditingItem(item);
     setShowItemModal(true);
   };
 
   const handleDeleteItem = async () => {
-    if (!deletingItem?.id || !activeList?.id) return;
+    if (!canDelete || !deletingItem?.id || !activeList?.id) return;
     setIsDeletingItem(true);
     try {
       await deleteMessageTextReplacementListItemApi(
@@ -178,7 +182,7 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
   };
 
   const handleToggleItemStatus = async (item: MessageTextReplacementListItem) => {
-    if (!activeList?.id || !item.id) return;
+    if (!canUpdate || !activeList?.id || !item.id) return;
     const nextStatus = item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
     try {
       await updateMessageTextReplacementListItemApi(
@@ -206,31 +210,39 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
 
   const itemContextMenuItems: ContextMenuItem[] = selectedRowItem
     ? [
-        {
-          label: "Edit Entry",
-          icon: <Edit size={16} />,
-          onClick: () => {
-            handleOpenEditItem(selectedRowItem);
-            setItemContextMenuPos(null);
-          },
-        },
-        {
-          label: selectedRowItem.status === "ACTIVE" ? "Deactivate" : "Activate",
-          icon: <Shuffle size={16} />,
-          onClick: () => {
-            handleToggleItemStatus(selectedRowItem);
-            setItemContextMenuPos(null);
-          },
-        },
-        {
-          label: "Delete Entry",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => {
-            setDeletingItem(selectedRowItem);
-            setItemContextMenuPos(null);
-          },
-        },
+        ...(canUpdate
+          ? [
+              {
+                label: "Edit Entry",
+                icon: <Edit size={16} />,
+                onClick: () => {
+                  handleOpenEditItem(selectedRowItem);
+                  setItemContextMenuPos(null);
+                },
+              },
+              {
+                label: selectedRowItem.status === "ACTIVE" ? "Deactivate" : "Activate",
+                icon: <Shuffle size={16} />,
+                onClick: () => {
+                  handleToggleItemStatus(selectedRowItem);
+                  setItemContextMenuPos(null);
+                },
+              },
+            ]
+          : []),
+        ...(canDelete
+          ? [
+              {
+                label: "Delete Entry",
+                icon: <Trash size={16} />,
+                variant: "danger" as const,
+                onClick: () => {
+                  setDeletingItem(selectedRowItem);
+                  setItemContextMenuPos(null);
+                },
+              },
+            ]
+          : []),
       ]
     : [];
 
@@ -343,15 +355,17 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
             storageKey="message_text_entries_modal_table"
             emptyMessage="No items in this list yet. Click 'Add Entry' to create one."
             headerActions={
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={handleOpenAddItem}
-                leftIcon={<Plus size={15} />}
-              >
-                Add Entry
-              </Button>
+              canCreate ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={handleOpenAddItem}
+                  leftIcon={<Plus size={15} />}
+                >
+                  Add Entry
+                </Button>
+              ) : undefined
             }
             renderRow={(item: MessageTextReplacementListItem, index: number) => (
               <tr

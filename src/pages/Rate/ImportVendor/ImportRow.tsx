@@ -22,6 +22,7 @@ import ContextMenu, {
 } from "../../../components/ui/ContextMenu";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface Option {
   label: string;
@@ -72,6 +73,7 @@ const DEFAULT_TABLE_COLUMNS = [
 ];
 
 const ImportRow: React.FC = () => {
+  const { canUpdate } = usePagePermissions();
   const [data, setData] = useState<ImportRowData[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -464,6 +466,10 @@ const ImportRow: React.FC = () => {
   };
 
   const handleEdit = (item: ImportRowData) => {
+    if (!canUpdate) {
+      handleView(item);
+      return;
+    }
     setEditingData(item);
     setIsViewMode(false);
     setIsModalOpen(true);
@@ -490,11 +496,15 @@ const ImportRow: React.FC = () => {
           icon: <Eye size={16} />,
           onClick: () => handleView(selectedRowData),
         },
-        {
-          label: "Edit Status",
-          icon: <Edit size={16} />,
-          onClick: () => handleEdit(selectedRowData),
-        },
+        ...(canUpdate
+          ? [
+              {
+                label: "Edit Status",
+                icon: <Edit size={16} />,
+                onClick: () => handleEdit(selectedRowData),
+              },
+            ]
+          : []),
       ]
     : [];
 

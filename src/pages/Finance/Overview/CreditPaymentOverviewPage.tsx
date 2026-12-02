@@ -20,6 +20,7 @@ import DataTable from "../../../components/ui/DataTable";
 import FilterCard from "../../../components/ui/FilterCard";
 import Select, { type SelectOption } from "../../../components/ui/Select";
 import StatCard from "../../../components/ui/StatCard";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import {
   Home,
   CreditCard,
@@ -54,6 +55,8 @@ const DEFAULT_COLUMN_KEYS = [
 ];
 
 const CreditPaymentOverviewPage: React.FC = () => {
+  const { canCreate, canUpdate } = usePagePermissions();
+  const canTransact = canCreate || canUpdate;
   const [companies, setCompanies] = useState<AccountOverviewRow[]>([]);
   const [summary, setSummary] = useState<AccountOverviewSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -267,70 +270,84 @@ const CreditPaymentOverviewPage: React.FC = () => {
 
     if (viewMode === "vendor") {
       if (isPrepaid) {
-        items.push({
-          label: "Vendor Top-Up",
-          icon: <ArrowUpRight size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsVendorTopUpOpen(true);
-          },
-        });
+        if (canTransact) {
+          items.push({
+            label: "Vendor Top-Up",
+            icon: <ArrowUpRight size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsVendorTopUpOpen(true);
+            },
+          });
+        }
       } else {
-        items.push({
-          label: "Vendor Payment",
-          icon: <CreditCard size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsVendorPaymentOpen(true);
-          },
-        });
-        items.push({
-          label: "Change Vendor Limit",
-          icon: <SlidersHorizontal size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsVendorLimitOpen(true);
-          },
-        });
+        if (canTransact) {
+          items.push({
+            label: "Vendor Payment",
+            icon: <CreditCard size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsVendorPaymentOpen(true);
+            },
+          });
+        }
+        if (canUpdate) {
+          items.push({
+            label: "Change Vendor Limit",
+            icon: <SlidersHorizontal size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsVendorLimitOpen(true);
+            },
+          });
+        }
       }
     } else {
       if (isPrepaid) {
-        items.push({
-          label: "Client Top-Up",
-          icon: <ArrowUpRight size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsTopUpOpen(true);
-          },
-        });
+        if (canTransact) {
+          items.push({
+            label: "Client Top-Up",
+            icon: <ArrowUpRight size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsTopUpOpen(true);
+            },
+          });
+        }
       } else {
-        items.push({
-          label: "Receive Payment",
-          icon: <CreditCard size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsPaymentOpen(true);
-          },
-        });
-        items.push({
-          label: "Change Client Limit",
-          icon: <SlidersHorizontal size={16} />,
-          onClick: () => {
-            setContextMenuPos(null);
-            setIsLimitOpen(true);
-          },
-        });
+        if (canTransact) {
+          items.push({
+            label: "Receive Payment",
+            icon: <CreditCard size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsPaymentOpen(true);
+            },
+          });
+        }
+        if (canUpdate) {
+          items.push({
+            label: "Change Client Limit",
+            icon: <SlidersHorizontal size={16} />,
+            onClick: () => {
+              setContextMenuPos(null);
+              setIsLimitOpen(true);
+            },
+          });
+        }
       }
     }
 
-    items.push({
-      label: "Manual Adjustment",
-      icon: <SlidersHorizontal size={16} />,
-      onClick: () => {
-        setContextMenuPos(null);
-        setIsAdjustmentOpen(true);
-      },
-    });
+    if (canTransact) {
+      items.push({
+        label: "Manual Adjustment",
+        icon: <SlidersHorizontal size={16} />,
+        onClick: () => {
+          setContextMenuPos(null);
+          setIsAdjustmentOpen(true);
+        },
+      });
+    }
 
     items.push({
       label: "View History",

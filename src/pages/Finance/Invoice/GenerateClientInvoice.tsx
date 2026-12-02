@@ -15,6 +15,7 @@ import Select from "../../../components/ui/Select";
 import DatePicker from "../../../components/ui/DatePicker";
 import { InvoicePreviewModal } from "../../../components/modals/Finance/InvoicePreviewModal";
 import { getNowDateInAppTimezone } from "../../../helper/dateFormatter";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface Option {
   label: string;
@@ -30,6 +31,7 @@ const formatLocalDate = (date: Date | null) => {
 };
 
 const GenerateClientInvoice: React.FC = () => {
+  const { canCreate } = usePagePermissions();
   const navigate = useNavigate();
   const { navItems } = useContext(NavItemsContext);
 
@@ -166,6 +168,10 @@ useEffect(() => {
   };
 
   const handleGenerate = async () => {
+    if (!canCreate) {
+      toast.error("Action locked: No permission to generate invoices.");
+      return;
+    }
     const payload = getPayload();
     if (!payload) {
       toast.error("Please fill in Company and all Date fields to generate.");
@@ -270,7 +276,7 @@ useEffect(() => {
             <Button
               type="submit"
               variant="primary"
-              disabled={isSubmitting || isPreviewing}
+              disabled={isSubmitting || isPreviewing || !canCreate}
             >
               {isSubmitting ? "Generating..." : "Generate"}
             </Button>

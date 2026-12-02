@@ -12,6 +12,7 @@ import Modal from "../../../components/ui/Modal";
 import { DeleteModal } from "../../../components/modals/DeleteModal";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import {
   getReplacementListsApi,
   createReplacementListApi,
@@ -44,6 +45,7 @@ const DEFAULT_SEARCH_COLUMNS = ["name", "selectionMode", "status"];
 const DEFAULT_TABLE_COLUMNS = ["id", "name", "selectionMode", "items", "status"];
 
 export const ReplacementListsTab: React.FC = () => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [lists, setLists] = useState<ReplacementList[]>([]);
   const [items, setItems] = useState<ReplacementListItem[]>([]);
   const [selectedList, setSelectedList] = useState<ReplacementList | null>(null);
@@ -192,12 +194,14 @@ export const ReplacementListsTab: React.FC = () => {
   };
 
   const handleOpenAddList = () => {
+    if (!canCreate) return;
     setEditingListId(null);
     setNewList({ name: "", selectionMode: "SEQUENTIAL", status: "ACTIVE" });
     setShowListForm(true);
   };
 
   const handleOpenEditList = (list: ReplacementList) => {
+    if (!canUpdate) return;
     setEditingListId(list.id!);
     setNewList({
       name: list.name,
@@ -214,6 +218,10 @@ export const ReplacementListsTab: React.FC = () => {
 
   const handleSaveList = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (editingListId ? !canUpdate : !canCreate) {
+      toast.error("Action locked: No permission to save replacement list.");
+      return;
+    }
     if (!newList.name?.trim()) {
       toast.error("List name is required");
       return;
@@ -240,7 +248,7 @@ export const ReplacementListsTab: React.FC = () => {
   };
 
   const handleDeleteList = async () => {
-    if (!deleteListId) return;
+    if (!canDelete || !deleteListId) return;
     setIsDeletingList(true);
     try {
       await deleteReplacementListApi(deleteListId);
@@ -424,17 +432,25 @@ export const ReplacementListsTab: React.FC = () => {
           icon: <List size={16} />,
           onClick: () => handleOpenManageItems(selectedRowList),
         },
-        {
-          label: "Edit Replacement List",
-          icon: <Edit size={16} />,
-          onClick: () => handleOpenEditList(selectedRowList),
-        },
-        {
-          label: "Delete Replacement List",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => setDeleteListId(selectedRowList.id!),
-        },
+        ...(canUpdate
+          ? [
+              {
+                label: "Edit Replacement List",
+                icon: <Edit size={16} />,
+                onClick: () => handleOpenEditList(selectedRowList),
+              },
+            ]
+          : []),
+        ...(canDelete
+          ? [
+              {
+                label: "Delete Replacement List",
+                icon: <Trash size={16} />,
+                variant: "danger" as const,
+                onClick: () => setDeleteListId(selectedRowList.id!),
+              },
+            ]
+          : []),
       ]
     : [];
 
@@ -492,19 +508,24 @@ export const ReplacementListsTab: React.FC = () => {
     setSelectedRowItem(item);
   };
 
-  const itemContextMenuItems: ContextMenuItem[] = selectedRowItem
-    ? [
-        {
-          label: "Delete Item",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => setDeleteItem(selectedRowItem),
-        },
-      ]
-    : [];
+  const itemContextMenuItems: ContextMenuItem[] =
+    selectedRowItem && canDelete
+      ? [
+          {
+            label: "Delete Item",
+            icon: <Trash size={16} />,
+            variant: "danger",
+            onClick: () => setDeleteItem(selectedRowItem),
+          },
+        ]
+      : [];
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreate) {
+      toast.error("Action locked: No permission to add replacement items.");
+      return;
+    }
     if (!selectedList?.id || !newItem.value?.trim()) {
       toast.error("Item value is required");
       return;
@@ -529,7 +550,7 @@ export const ReplacementListsTab: React.FC = () => {
   };
 
   const handleDeleteItem = async () => {
-    if (!deleteItem?.id || !selectedList?.id) return;
+    if (!canDelete || !deleteItem?.id || !selectedList?.id) return;
     setIsDeletingItem(true);
     try {
       await deleteReplacementListItemApi(deleteItem.id);
@@ -583,16 +604,18 @@ export const ReplacementListsTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <Button
-            type="button"
-            variant="primary"
-            onClick={handleOpenAddList}
-            leftIcon={<Plus size={16} />}
-          >
-            Add Replacement List
-          </Button>
-        </div>
+        {canCreate && (
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleOpenAddList}
+              leftIcon={<Plus size={16} />}
+            >
+              Add Replacement List
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Dynamic FilterCard */}
@@ -803,15 +826,17 @@ export const ReplacementListsTab: React.FC = () => {
             onReorderColumns={handleReorderItemColumns}
             resizableColumns={true}
             headerActions={
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setShowItemForm(true)}
-                leftIcon={<Plus size={15} />}
-              >
-                Add Value
-              </Button>
+              canCreate ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowItemForm(true)}
+                  leftIcon={<Plus size={15} />}
+                >
+                  Add Value
+                </Button>
+              ) : undefined
             }
             renderRow={(item: ReplacementListItem, index: number) => (
               <tr

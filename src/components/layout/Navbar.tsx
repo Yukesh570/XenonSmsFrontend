@@ -52,6 +52,26 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
     useContext(ThemeContext);
   const { navItems } = useContext(NavItemsContext);
 
+  const currentUserInfo = useMemo(() => {
+    let storedUser: { username?: string; email?: string; userType?: string; name?: string } | null = null;
+    try {
+      const raw = localStorage.getItem("user");
+      storedUser = raw ? JSON.parse(raw) : null;
+    } catch {
+      storedUser = null;
+    }
+
+    const username =
+      payload?.username ||
+      storedUser?.username ||
+      storedUser?.name ||
+      "";
+    const userType = payload?.userType || storedUser?.userType || "";
+    const email = storedUser?.email || "";
+
+    return { username, userType, email };
+  }, [payload]);
+
   const [notificationData, setNotificationData] = useState<LocalNotificationData[]>(
     [],
   );
@@ -138,16 +158,21 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
 
   // Close search dropdown and shrink to icon on click outside
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+    const handleClickOutside = (e: Event) => {
+      const target = e.target as Node | null;
+      if (target && searchRef.current && !searchRef.current.contains(target)) {
         setIsSearchOpen(false);
         if (!searchTerm) {
           setIsSearchExpanded(false);
         }
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside, true);
+    document.addEventListener("mousedown", handleClickOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside, true);
+      document.removeEventListener("mousedown", handleClickOutside, true);
+    };
   }, [searchTerm]);
 
   const handleSelectPage = (path: string) => {
@@ -520,14 +545,14 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
           {/* User Dropdown */}
           <HeadlessMenu as="div" className="relative">
             <div>
-              <HeadlessMenu.Button as={Button} variant="ghost" className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
-                  <User size={18} />
+              <HeadlessMenu.Button as={Button} variant="ghost" className="flex items-center gap-2 px-2">
+                <div className="h-8 w-8 rounded-full bg-primary-light dark:bg-gray-700 flex items-center justify-center text-primary dark:text-gray-200 shrink-0">
+                  <User size={17} />
                 </div>
-                <span className="text-gray-900 dark:text-white transition-colors duration-300 hidden sm:block">
-                  {payload?.userType}
+                <span className="hidden sm:block text-sm font-medium text-gray-900 dark:text-white max-w-[140px] truncate">
+                  {currentUserInfo.username || currentUserInfo.userType || "User"}
                 </span>
-                <ChevronDown className="ml-1 h-5 w-5 text-gray-900 dark:text-white" />
+                <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300 shrink-0" />
               </HeadlessMenu.Button>
             </div>
 
@@ -540,7 +565,27 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
               leaveFrom="transform opacity-100 scale-100"
               leaveTo="transform opacity-0 scale-95"
             >
-              <HeadlessMenu.Items className="absolute right-0 z-[100] mt-2 w-56 origin-top-right divide-y divide-gray-100 dark:divide-gray-600 rounded-md bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100 dark:border-gray-700">
+              <HeadlessMenu.Items className="absolute right-0 z-[100] mt-2 w-60 origin-top-right divide-y divide-gray-100 dark:divide-gray-700 overflow-hidden rounded-lg bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none border border-gray-100 dark:border-gray-700">
+                <div className="px-3 py-2.5 bg-gray-50/70 dark:bg-gray-900/40">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                    Signed in as
+                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                      {currentUserInfo.username || currentUserInfo.userType || "User"}
+                    </p>
+                    {currentUserInfo.userType && (
+                      <span className="shrink-0 rounded-full bg-primary-light dark:bg-gray-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary dark:text-gray-200">
+                        {currentUserInfo.userType}
+                      </span>
+                    )}
+                  </div>
+                  {currentUserInfo.email && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                      {currentUserInfo.email}
+                    </p>
+                  )}
+                </div>
                 <div className="px-1 py-1">
                   <HeadlessMenu.Item>
                     {({ active }) => (

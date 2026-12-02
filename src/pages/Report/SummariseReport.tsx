@@ -339,7 +339,7 @@ const handleFilterChange = (key: string, value: string) => {
       }
     } catch (error: any) {
       if (error.name !== "AbortError") {
-        toast.error("Failed to fetch summarise report.");
+        toast.error("Failed to fetch summary report.");
         setSummaryData([]);
       }
     } finally {
@@ -405,7 +405,7 @@ const handleFilterChange = (key: string, value: string) => {
       link.href = url;
       link.setAttribute(
         "download",
-        `summarise_report_${formatLocalDateTime(new Date())}.xlsx`,
+        `summary_report_${formatLocalDateTime(new Date())}.xlsx`,
       );
       document.body.appendChild(link);
       link.click();
@@ -912,7 +912,7 @@ const handleFilterChange = (key: string, value: string) => {
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
-            Summarise Report
+            Summary Report
           </h1>
           <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
             Aggregated SMS traffic volumes, delivery performance, and vendor breakdowns.
@@ -924,7 +924,7 @@ const handleFilterChange = (key: string, value: string) => {
             Home
           </NavLink>
           <span>/</span>
-          <span className="text-text-primary dark:text-white font-medium">Summarise Report</span>
+          <span className="text-text-primary dark:text-white font-medium">Summary Report</span>
         </div>
       </div>
 

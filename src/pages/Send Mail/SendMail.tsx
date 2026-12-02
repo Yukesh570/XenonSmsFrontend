@@ -16,6 +16,7 @@ import "../../quillDark.css";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import Select from "../../components/ui/Select";
+import { usePagePermissions } from "../../hooks/usePagePermissions";
 interface Option {
   label: string;
   value: string;
@@ -48,6 +49,7 @@ const quillFormats = [
 ];
 
 const SendMailPage: React.FC = () => {
+  const { canCreate } = usePagePermissions();
   const [recipientList, setRecipientList] = useState("");
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
@@ -154,6 +156,10 @@ const SendMailPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreate) {
+      toast.error("Action locked: No permission to send mail.");
+      return;
+    }
 
     if (!selectedEmailHost) {
       toast.error("Please select an Email Host (Sender).");
@@ -306,7 +312,7 @@ return (
               variant="primary"
               className="w-full md:w-auto text-lg py-3 px-6"
               leftIcon={<Send size={20} />}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canCreate}
             >
               {isSubmitting ? "Sending" : "Send Mail"}
             </Button>

@@ -23,6 +23,7 @@ import { CountryFlag } from "../../../components/ui/CountryFlag";
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import ToggleSwitch from "../../../components/ui/ToggleSwitch";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import type {
   SenderIdTranslationPolicy,
   SenderIdTranslationRule,
@@ -67,6 +68,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   clients,
   countries,
 }) => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [activeTab, setActiveTab] = useState<"policy" | "rules" | "test">("policy");
   const [policy, setPolicy] = useState<SenderIdTranslationPolicy | null>(null);
   const [rules, setRules] = useState<SenderIdTranslationRule[]>([]);
@@ -234,6 +236,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   };
 
   const handleTogglePolicy = async () => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to update policy.");
+      return;
+    }
     if (!selectedClientId) return;
     const newStatus = !isPolicyActive;
     try {
@@ -258,6 +264,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   const handleAddRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClientId) return;
+    if (editingRuleId ? !canUpdate : !canCreate) {
+      toast.error("Action locked: No permission to save rule.");
+      return;
+    }
 
     if (!newRule.action) {
       toast.error("Action is required");
@@ -324,6 +334,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   };
 
   const handleEditRule = (rule: SenderIdTranslationRule) => {
+    if (!canUpdate) return;
     setEditingRuleId(rule.id!);
     setNewRule({
       ...rule,
@@ -341,6 +352,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
   };
 
   const handleDeleteRule = async () => {
+    if (!canDelete) {
+      toast.error("Action locked: No permission to delete rule.");
+      return;
+    }
     if (!deleteRuleId || !selectedClientId) return;
     setIsDeletingRule(true);
     try {
@@ -464,10 +479,11 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                       type="button"
                       role="switch"
                       aria-checked={isPolicyActive}
+                      disabled={!canUpdate}
                       onClick={handleTogglePolicy}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                         isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
-                      }`}
+                      } ${!canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                     >
                       <span
                         className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
@@ -506,34 +522,38 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                   onReorderColumns={handleReorderColumns}
                   resizableColumns={true}
                   headerActions={
-                    <div className="flex items-center gap-2">
-                      <BulkCsvModalButton
-                        entityType="SENDER_TRANSLATION_RULE"
-                        clientScopeId={selectedClientId}
-                        size="sm"
-                        onApplied={() => selectedClientId && loadData(selectedClientId)}
-                      />
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        onClick={() => {
-                          setEditingRuleId(null);
-                          setNewRule({
-                            action: "FIXED_REPLACE",
-                            matchType: "EXACT",
-                            stopProcessing: true,
-                            isActive: true,
-                            validFrom: null,
-                            validTo: null,
-                          });
-                          setShowAddForm(true);
-                        }}
-                        leftIcon={<Plus size={15} />}
-                      >
-                        Add Translation Rule
-                      </Button>
-                    </div>
+                    (canCreate || canUpdate) ? (
+                      <div className="flex items-center gap-2">
+                        <BulkCsvModalButton
+                          entityType="SENDER_TRANSLATION_RULE"
+                          clientScopeId={selectedClientId}
+                          size="sm"
+                          onApplied={() => selectedClientId && loadData(selectedClientId)}
+                        />
+                        {canCreate && (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              setEditingRuleId(null);
+                              setNewRule({
+                                action: "FIXED_REPLACE",
+                                matchType: "EXACT",
+                                stopProcessing: true,
+                                isActive: true,
+                                validFrom: null,
+                                validTo: null,
+                              });
+                              setShowAddForm(true);
+                            }}
+                            leftIcon={<Plus size={15} />}
+                          >
+                            Add Translation Rule
+                          </Button>
+                        )}
+                      </div>
+                    ) : undefined
                   }
                   renderRow={(rule: SenderIdTranslationRule, index: number) => (
                     <tr
@@ -656,18 +676,26 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                   items={
                     selectedRowRule
                       ? [
-                        {
-                          label: "Edit Translation Rule",
-                          icon: <Edit size={16} />,
-                          onClick: () => handleEditRule(selectedRowRule),
-                        },
-                        {
-                          label: "Delete Translation Rule",
-                          icon: <Trash size={16} />,
-                          variant: "danger",
-                          onClick: () => setDeleteRuleId(selectedRowRule.id!),
-                        },
-                      ]
+                          ...(canUpdate
+                            ? [
+                                {
+                                  label: "Edit Translation Rule",
+                                  icon: <Edit size={16} />,
+                                  onClick: () => handleEditRule(selectedRowRule),
+                                },
+                              ]
+                            : []),
+                          ...(canDelete
+                            ? [
+                                {
+                                  label: "Delete Translation Rule",
+                                  icon: <Trash size={16} />,
+                                  variant: "danger" as const,
+                                  onClick: () => setDeleteRuleId(selectedRowRule.id!),
+                                },
+                              ]
+                            : []),
+                        ]
                       : []
                   }
                   onClose={() => setContextMenuPos(null)}

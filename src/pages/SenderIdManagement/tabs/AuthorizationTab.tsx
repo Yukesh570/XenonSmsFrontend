@@ -28,6 +28,7 @@ import { CountryFlag } from "../../../components/ui/CountryFlag";
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 import { formatDateTime } from "../../../helper/dateFormatter";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 import {
   getSenderPolicyApi,
@@ -87,6 +88,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   clients,
   countries,
 }) => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [activeTab, setActiveTab] = useState<"policy" | "rules" | "test" | "audit">("policy");
 
   // --- Policy State ---
@@ -325,6 +327,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   };
 
   const handlePolicyToggle = async () => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to update policy.");
+      return;
+    }
     if (!selectedClientId) return;
     const nextActive = !isPolicyActive;
     const targetMode = nextActive
@@ -391,6 +397,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   };
 
   const handleModeChange = async (newMode: "WHITELIST_ONLY" | "BLACKLIST_ONLY") => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to update evaluation mode.");
+      return;
+    }
     if (!selectedClientId || newMode === currentMode) return;
     setIsSavingPolicy(true);
     try {
@@ -452,6 +462,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   const handleSaveRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClientId || !editingRule?.senderId) return;
+    if (editingRule.id ? !canUpdate : !canCreate) {
+      toast.error("Action locked: No permission to save rule.");
+      return;
+    }
     setIsSavingRule(true);
     try {
       if (editingRule.id) {
@@ -472,6 +486,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDelete) {
+      toast.error("Action locked: No permission to delete rule.");
+      return;
+    }
     if (!selectedClientId || !deleteRuleTarget?.id) return;
     setIsDeletingRule(true);
     try {
@@ -631,11 +649,11 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                         type="button"
                         role="switch"
                         aria-checked={isPolicyActive}
-                        disabled={isSavingPolicy}
+                        disabled={isSavingPolicy || !canUpdate}
                         onClick={handlePolicyToggle}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                           isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
-                        } ${isSavingPolicy ? "opacity-60 cursor-not-allowed" : ""}`}
+                        } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         <span
                           className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
@@ -659,12 +677,12 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div
-                            onClick={() => !isSavingPolicy && handleModeChange("WHITELIST_ONLY")}
-                            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                            onClick={() => !isSavingPolicy && canUpdate && handleModeChange("WHITELIST_ONLY")}
+                            className={`p-4 rounded-xl border transition-all ${
                               currentMode === "WHITELIST_ONLY"
                                 ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
                                 : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
-                            } ${isSavingPolicy ? "opacity-60 cursor-not-allowed" : ""}`}
+                            } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -672,7 +690,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                                 name="evalMode"
                                 checked={currentMode === "WHITELIST_ONLY"}
                                 onChange={() => handleModeChange("WHITELIST_ONLY")}
-                                disabled={isSavingPolicy}
+                                disabled={isSavingPolicy || !canUpdate}
                                 className="text-primary focus:ring-primary h-4 w-4"
                               />
                               <span className="text-sm font-semibold text-text-primary dark:text-white">
@@ -685,12 +703,12 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                           </div>
 
                           <div
-                            onClick={() => !isSavingPolicy && handleModeChange("BLACKLIST_ONLY")}
-                            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                            onClick={() => !isSavingPolicy && canUpdate && handleModeChange("BLACKLIST_ONLY")}
+                            className={`p-4 rounded-xl border transition-all ${
                               currentMode === "BLACKLIST_ONLY"
                                 ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
                                 : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
-                            } ${isSavingPolicy ? "opacity-60 cursor-not-allowed" : ""}`}
+                            } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -698,7 +716,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                                 name="evalMode"
                                 checked={currentMode === "BLACKLIST_ONLY"}
                                 onChange={() => handleModeChange("BLACKLIST_ONLY")}
-                                disabled={isSavingPolicy}
+                                disabled={isSavingPolicy || !canUpdate}
                                 className="text-primary focus:ring-primary h-4 w-4"
                               />
                               <span className="text-sm font-semibold text-text-primary dark:text-white">
@@ -743,26 +761,30 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                   onReorderColumns={handleReorderRulesColumns}
                   resizableColumns={true}
                   headerActions={
-                    <div className="flex items-center gap-2">
-                      <BulkCsvModalButton
-                        entityType="SENDER_AUTH_RULE"
-                        clientScopeId={selectedClientId}
-                        size="sm"
-                        onApplied={fetchRules}
-                      />
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        onClick={() => {
-                          setEditingRule({ senderId: "", action: "ALLOW", isActive: true });
-                          setIsRuleFormOpen(true);
-                        }}
-                        leftIcon={<Plus size={15} />}
-                      >
-                        Add Rule
-                      </Button>
-                    </div>
+                    (canCreate || canUpdate) ? (
+                      <div className="flex items-center gap-2">
+                        <BulkCsvModalButton
+                          entityType="SENDER_AUTH_RULE"
+                          clientScopeId={selectedClientId}
+                          size="sm"
+                          onApplied={fetchRules}
+                        />
+                        {canCreate && (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              setEditingRule({ senderId: "", action: "ALLOW", isActive: true });
+                              setIsRuleFormOpen(true);
+                            }}
+                            leftIcon={<Plus size={15} />}
+                          >
+                            Add Rule
+                          </Button>
+                        )}
+                      </div>
+                    ) : undefined
                   }
                   renderRow={(rule: SenderIdRuleData, index: number) => {
                     const rowNumber = (rulesPage - 1) * rulesRowsPerPage + index + 1;
@@ -858,20 +880,28 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                               setIsRuleDetailOpen(true);
                             },
                           },
-                          {
-                            label: "Edit Rule",
-                            icon: <Edit size={16} />,
-                            onClick: () => {
-                              setEditingRule(selectedRowRule);
-                              setIsRuleFormOpen(true);
-                            },
-                          },
-                          {
-                            label: "Delete Rule",
-                            icon: <Trash size={16} />,
-                            variant: "danger",
-                            onClick: () => setDeleteRuleTarget(selectedRowRule),
-                          },
+                          ...(canUpdate
+                            ? [
+                                {
+                                  label: "Edit Rule",
+                                  icon: <Edit size={16} />,
+                                  onClick: () => {
+                                    setEditingRule(selectedRowRule);
+                                    setIsRuleFormOpen(true);
+                                  },
+                                },
+                              ]
+                            : []),
+                          ...(canDelete
+                            ? [
+                                {
+                                  label: "Delete Rule",
+                                  icon: <Trash size={16} />,
+                                  variant: "danger" as const,
+                                  onClick: () => setDeleteRuleTarget(selectedRowRule),
+                                },
+                              ]
+                            : []),
                         ]
                       : []
                   }
@@ -1328,18 +1358,20 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
               >
                 Close
               </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setIsRuleDetailOpen(false);
-                  setEditingRule(selectedRowRule);
-                  setIsRuleFormOpen(true);
-                }}
-              >
-                Edit Rule
-              </Button>
+              {canUpdate && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setIsRuleDetailOpen(false);
+                    setEditingRule(selectedRowRule);
+                    setIsRuleFormOpen(true);
+                  }}
+                >
+                  Edit Rule
+                </Button>
+              )}
             </div>
           </div>
         )}

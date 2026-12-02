@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   MessageSquare,
   Activity,
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import StatCard from "../../components/ui/StatCard";
+import DataTable from "../../components/ui/DataTable";
 import { CountryFlag } from "../../components/ui/CountryFlag";
 import {
   AreaChart,
@@ -81,6 +82,37 @@ const DLR_COLORS: Record<string, string> = {
 interface DashboardProps {
   isActive?: boolean;
 }
+
+type TableSort = { columnIndex: number; direction: "asc" | "desc" } | null;
+
+const toggleTableSort = (prev: TableSort, columnIndex: number): TableSort => {
+  if (!prev || prev.columnIndex !== columnIndex) {
+    return { columnIndex, direction: "asc" };
+  }
+  return prev.direction === "asc" ? { columnIndex, direction: "desc" } : null;
+};
+
+const sortByColumn = <T,>(
+  rows: T[],
+  sort: TableSort,
+  getters: ((row: T) => string | number | null | undefined)[]
+): T[] => {
+  if (!sort) return rows;
+  const getter = getters[sort.columnIndex];
+  if (!getter) return rows;
+  return [...rows].sort((a, b) => {
+    const av = getter(a);
+    const bv = getter(b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    const cmp =
+      typeof av === "number" && typeof bv === "number"
+        ? av - bv
+        : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" });
+    return sort.direction === "asc" ? cmp : -cmp;
+  });
+};
 
 const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
   const isActiveRef = React.useRef(isActive);
@@ -166,12 +198,48 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
   const [isFailureReasonCountsLoading, setIsFailureReasonCountsLoading] = useState(true);
   const [vendorPerformance, setVendorPerformance] = useState<VendorPerformanceData[]>([]);
   const [isVendorLoading, setIsVendorLoading] = useState(true);
+  const [vendorSort, setVendorSort] = useState<TableSort>(null);
   const [clientPerformance, setClientPerformance] = useState<ClientPerformanceData[]>([]);
   const [isClientLoading, setIsClientLoading] = useState(true);
+  const [clientSort, setClientSort] = useState<TableSort>(null);
   const [geoBreakdown, setGeoBreakdown] = useState<GeoBreakdownData[]>([]);
   const [isGeoLoading, setIsGeoLoading] = useState(true);
+  const [geoSort, setGeoSort] = useState<TableSort>(null);
   const [latencyStats, setLatencyStats] = useState<LatencyStatsData | null>(null);
   const [isLatencyLoading, setIsLatencyLoading] = useState(true);
+
+  const sortedVendorPerformance = useMemo(
+    () =>
+      sortByColumn(vendorPerformance, vendorSort, [
+        (v) => v.vendor,
+        (v) => v.route,
+        (v) => v.total,
+        (v) => v.deliveryRate,
+        (v) => v.avgLatencySeconds,
+      ]),
+    [vendorPerformance, vendorSort]
+  );
+
+  const sortedClientPerformance = useMemo(
+    () =>
+      sortByColumn(clientPerformance, clientSort, [
+        (c) => c.client,
+        (c) => c.total,
+        (c) => c.deliveryRate,
+        (c) => c.avgLatencySeconds,
+      ]),
+    [clientPerformance, clientSort]
+  );
+
+  const sortedGeoBreakdown = useMemo(
+    () =>
+      sortByColumn(geoBreakdown, geoSort, [
+        (g) => g.country,
+        (g) => g.total,
+        (g) => g.deliveryRate,
+      ]),
+    [geoBreakdown, geoSort]
+  );
 
   // ─── Date range ──────────────────────────────────────────────────────────────
 
@@ -1251,7 +1319,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
               : "-"
           }
           icon={<Banknote size={21} />}
-          trendText="Received from clients"
         />
         <StatCard
           title="Total Cost"
@@ -1261,7 +1328,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
               : "-"
           }
           icon={<Banknote size={21} />}
-          trendText="Paid to vendors"
         />
         <StatCard
           title="Gross Margin"
@@ -1271,7 +1337,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
               : "-"
           }
           icon={<TrendingUp size={21} />}
-          trendText="Revenue minus cost"
         />
         <StatCard
           title="Margin %"
@@ -1281,7 +1346,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
               : "-"
           }
           icon={<Activity size={21} />}
-          trendText="Gross margin percentage"
         />
       </div>
 
@@ -1297,164 +1361,142 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
       {/* Performance Section: Vendor & Route Performance, Client Performance, Geographic Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3 mb-2.5 sm:mb-3">
         {/* Vendor & Route Performance */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col">
           <div className="px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-700">
             <h3 className="text-sm sm:text-base font-semibold text-text-primary dark:text-white flex items-center gap-1.5">
               <Server size={16} className="text-primary" />
               Vendor & Route Performance
             </h3>
           </div>
-          <div className="overflow-x-auto overflow-y-auto max-h-[240px] custom-scrollbar">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                <tr className="border-b border-gray-100 dark:border-gray-700">
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Vendor</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Route</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Total</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Delivery Rate</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Avg Latency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isVendorLoading ? (
-                  <tr>
-                    <td colSpan={5} className="py-6 text-center text-xs text-text-secondary dark:text-gray-500">
-                      Loading vendor performance…
-                    </td>
-                  </tr>
-                ) : vendorPerformance.length > 0 ? (
-                  vendorPerformance.map((v, i) => (
-                    <tr
-                      key={`${v.vendor}-${v.route}-${i}`}
-                      className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-                    >
-                      <td className="px-3 py-1.5 text-xs font-medium text-text-primary dark:text-white">{v.vendor}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{v.route}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{v.total.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{v.deliveryRate}%</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">
-                        {formatLatency(v.avgLatencySeconds)}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="py-6 text-center">
-                      <Server size={28} className="mx-auto mb-2 text-gray-300 dark:text-gray-600" />
-                      <p className="text-text-secondary dark:text-gray-400 text-xs">No vendor traffic yet.</p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            embedded={true}
+            fillHeight={true}
+            compactColumns={true}
+            hideTopBar={true}
+            density="compact"
+            tableMaxHeight={240}
+            storageKey="dashboard_vendor_performance_v1"
+            headers={["Vendor", "Route", "Total", "Delivery Rate", "Avg Latency"]}
+            data={sortedVendorPerformance}
+            isLoading={isVendorLoading}
+            emptyMessage="No vendor traffic yet."
+            defaultColumnWidths={{ Route: 160 }}
+            onSort={(colIdx) => setVendorSort((prev) => toggleTableSort(prev, colIdx))}
+            sortColumnIndex={vendorSort?.columnIndex ?? null}
+            sortDirection={vendorSort?.direction ?? null}
+            renderRow={(v, i) => (
+              <tr
+                key={`${v.vendor}-${v.route}-${i}`}
+                className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+              >
+                <td className="px-3 py-2 text-xs font-medium text-text-primary dark:text-white text-left" title={v.vendor}>
+                  {v.vendor}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-left" title={v.route}>
+                  {v.route}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {v.total.toLocaleString()}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {v.deliveryRate}%
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {formatLatency(v.avgLatencySeconds)}
+                </td>
+              </tr>
+            )}
+          />
         </div>
 
         {/* Client Performance */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col">
           <div className="px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-700">
             <h3 className="text-sm sm:text-base font-semibold text-text-primary dark:text-white flex items-center gap-1.5">
               <Users size={16} className="text-primary" />
               Client Performance
             </h3>
           </div>
-          <div className="overflow-x-auto overflow-y-auto max-h-[240px] custom-scrollbar">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                <tr className="border-b border-gray-100 dark:border-gray-700">
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Client</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Total</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Delivery Rate</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Avg Latency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isClientLoading ? (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center text-xs text-text-secondary dark:text-gray-500">
-                      Loading client performance…
-                    </td>
-                  </tr>
-                ) : clientPerformance.length > 0 ? (
-                  clientPerformance.map((c, i) => (
-                    <tr
-                      key={`${c.client}-${i}`}
-                      className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-                    >
-                      <td className="px-3 py-1.5 text-xs font-medium text-text-primary dark:text-white">{c.client}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{c.total.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{c.deliveryRate}%</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">
-                        {formatLatency(c.avgLatencySeconds)}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="py-6 text-center">
-                      <Users size={28} className="mx-auto mb-2 text-gray-300 dark:text-gray-600" />
-                      <p className="text-text-secondary dark:text-gray-400 text-xs">No client traffic yet.</p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            embedded={true}
+            fillHeight={true}
+            compactColumns={true}
+            hideTopBar={true}
+            density="compact"
+            tableMaxHeight={240}
+            storageKey="dashboard_client_performance_v1"
+            headers={["Client", "Total", "Delivery Rate", "Avg Latency"]}
+            data={sortedClientPerformance}
+            isLoading={isClientLoading}
+            emptyMessage="No client traffic yet."
+            onSort={(colIdx) => setClientSort((prev) => toggleTableSort(prev, colIdx))}
+            sortColumnIndex={clientSort?.columnIndex ?? null}
+            sortDirection={clientSort?.direction ?? null}
+            renderRow={(c, i) => (
+              <tr
+                key={`${c.client}-${i}`}
+                className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+              >
+                <td className="px-3 py-2 text-xs font-medium text-text-primary dark:text-white text-left" title={c.client}>
+                  {c.client}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {c.total.toLocaleString()}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {c.deliveryRate}%
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {formatLatency(c.avgLatencySeconds)}
+                </td>
+              </tr>
+            )}
+          />
         </div>
 
         {/* Geographic Breakdown */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col">
           <div className="px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-700">
             <h3 className="text-sm sm:text-base font-semibold text-text-primary dark:text-white flex items-center gap-1.5">
               <Globe size={16} className="text-primary" />
               Geographic Breakdown
             </h3>
           </div>
-          <div className="overflow-x-auto overflow-y-auto max-h-[240px] custom-scrollbar">
-            <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                <tr className="border-b border-gray-100 dark:border-gray-700">
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Country</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Total</th>
-                  <th className="px-3 py-2 text-xs font-semibold text-text-secondary dark:text-gray-400 uppercase tracking-wider">Delivery Rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isGeoLoading ? (
-                  <tr>
-                    <td colSpan={3} className="py-6 text-center text-xs text-text-secondary dark:text-gray-500">
-                      Loading geographic data…
-                    </td>
-                  </tr>
-                ) : geoBreakdown.length > 0 ? (
-                  geoBreakdown.map((g, i) => (
-                    <tr
-                      key={`${g.iso2}-${i}`}
-                      className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-                    >
-                      <td className="px-3 py-1.5 text-xs font-medium text-text-primary dark:text-white">
-                        <div className="flex items-center gap-1.5">
-                          {g.iso2 && <CountryFlag iso2={g.iso2} />}
-                          {g.country}
-                        </div>
-                      </td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{g.total.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 text-xs text-text-secondary dark:text-gray-300">{g.deliveryRate}%</td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={3} className="py-6 text-center">
-                      <Globe size={28} className="mx-auto mb-2 text-gray-300 dark:text-gray-600" />
-                      <p className="text-text-secondary dark:text-gray-400 text-xs">
-                        No geographic data yet — this section fills in as new traffic is routed.
-                      </p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            embedded={true}
+            fillHeight={true}
+            compactColumns={true}
+            hideTopBar={true}
+            density="compact"
+            tableMaxHeight={240}
+            storageKey="dashboard_geo_breakdown_v1"
+            headers={["Country", "Total", "Delivery Rate"]}
+            data={sortedGeoBreakdown}
+            isLoading={isGeoLoading}
+            emptyMessage="No geographic data yet — this section fills in as new traffic is routed."
+            onSort={(colIdx) => setGeoSort((prev) => toggleTableSort(prev, colIdx))}
+            sortColumnIndex={geoSort?.columnIndex ?? null}
+            sortDirection={geoSort?.direction ?? null}
+            renderRow={(g, i) => (
+              <tr
+                key={`${g.iso2}-${i}`}
+                className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+              >
+                <td className="px-3 py-2 text-xs font-medium text-text-primary dark:text-white text-left" title={g.country}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {g.iso2 && <CountryFlag iso2={g.iso2} />}
+                    <span className="truncate">{g.country}</span>
+                  </div>
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {g.total.toLocaleString()}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {g.deliveryRate}%
+                </td>
+              </tr>
+            )}
+          />
         </div>
       </div>
 
@@ -1465,7 +1507,15 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             <AlertTriangle size={16} className="text-primary" />
             Failure Breakdown ({activeRangeLabel})
           </h3>
-          <div className="h-[200px] sm:h-[210px] w-full">
+          <div
+            className="w-full"
+            style={{
+              height:
+                !isFailureLoading && failureBreakdown.length > 0
+                  ? Math.max(210, failureBreakdown.length * 40 + 36)
+                  : 210,
+            }}
+          >
             {isFailureLoading ? (
               <div className="h-full flex items-center justify-center text-xs sm:text-sm text-text-secondary dark:text-gray-500">
                 Loading failure data…
@@ -1518,6 +1568,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
                   />
                   <Bar
                     dataKey="count"
+                    barSize={24}
                     radius={[0, 4, 4, 0]}
                     minPointSize={5}
                     onClick={(data: any) => {

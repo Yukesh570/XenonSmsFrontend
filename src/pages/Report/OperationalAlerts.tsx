@@ -19,6 +19,7 @@ import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMe
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { OperationalAlertModal } from "../../components/modals/Report/OperationalAlertModal";
+import { usePagePermissions } from "../../hooks/usePagePermissions";
 
 const STATUS_OPTIONS = [
   { value: "OPEN", label: "Open" },
@@ -69,6 +70,7 @@ const DEFAULT_TABLE_COLUMNS = [
 ];
 
 const OperationalAlerts: React.FC = () => {
+  const { canUpdate } = usePagePermissions();
   const [statusFilter, setStatusFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState("");
   const [rows, setRows] = useState<OperationalAlertRow[]>([]);
@@ -260,6 +262,10 @@ const OperationalAlerts: React.FC = () => {
     : [];
 
   const handleAcknowledge = async () => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to acknowledge alerts.");
+      return;
+    }
     if (!viewRow) return;
     setIsAcknowledging(true);
     try {
@@ -497,6 +503,7 @@ const OperationalAlerts: React.FC = () => {
         setAckAssignTo={setAckAssignTo}
         isAcknowledging={isAcknowledging}
         onAcknowledge={handleAcknowledge}
+        canAcknowledge={canUpdate}
       />
     </div>
   );

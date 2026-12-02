@@ -25,6 +25,7 @@ import type { CustomWidgetDefinition, CustomWidgetSize, MetricType, CustomWidget
 import { METRIC_LABELS, ENTITY_LABELS } from "./customWidgetTypes";
 import { getSummariseSummaryApi, getFailureReasonsApi } from "../../api/reportApi/summariseReportApi";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import DataTable from "../../components/ui/DataTable";
 import { getDaysAgoInAppTimezone } from "../../helper/dateFormatter";
 
 interface CustomWidgetCardProps {
@@ -578,6 +579,85 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
 
   const effectiveHeight = isResizing ? liveDimensions?.height : widget.customHeight;
 
+  const [tableSort, setTableSort] = useState<{ columnIndex: number; direction: "asc" | "desc" } | null>(null);
+
+  const isTpsMetric = ["tps", "peak_tps", "peak_tps_utilization", "avg_tps_utilization", "tps_utilization"].includes(
+    widget.primaryMetric
+  );
+  const isFailureReasonEntity = widget.entity === "failure_reason";
+  const hasHighlightStatus = Boolean(
+    widget.condition && widget.condition.operator !== "none" && widget.condition.mode === "highlight"
+  );
+
+  const tableHeaders = useMemo(() => {
+    const entityHeader =
+      widget.entity === "vendor"
+        ? "Vendor / Trunk"
+        : widget.entity === "client"
+        ? "Client Account"
+        : widget.entity === "country"
+        ? "Destination"
+        : widget.entity === "overview"
+        ? "Scope / Aggregate"
+        : "Failure Reason";
+
+    const metricHeaders = isFailureReasonEntity
+      ? ["Failed Messages", "Share (%)"]
+      : isTpsMetric
+      ? ["Volume", "Avg TPS", "Peak TPS", "Config Limit", "Peak Load", "DLR %"]
+      : ["Volume", "Delivered", "Failed", "DLR %", "Margin ($)"];
+
+    return ["#", entityHeader, ...metricHeaders, ...(hasHighlightStatus ? ["Status"] : [])];
+  }, [widget.entity, isFailureReasonEntity, isTpsMetric, hasHighlightStatus]);
+
+  const sortedTableData = useMemo(() => {
+    if (!tableSort || widget.visualization !== "table") return processedData;
+
+    const getSortValue = (row: any, colIdx: number): string | number => {
+      if (colIdx === 1) return cleanDisplayName(row.name);
+      if (hasHighlightStatus && colIdx === tableHeaders.length - 1) {
+        return row._isMatch ? 1 : 0;
+      }
+      if (isFailureReasonEntity) {
+        const failedCount = Number(row.failed || row.attempts || 0);
+        if (colIdx === 2) return failedCount;
+        if (colIdx === 3) return totalSum > 0 ? (failedCount / totalSum) * 100 : 0;
+        return 0;
+      }
+      if (colIdx === 2) return Number(row.attempts || 0);
+      if (isTpsMetric) {
+        if (colIdx === 3) return Number(row.avg_tps || 0);
+        if (colIdx === 4) return Number(row.peak_tps || 0);
+        if (colIdx === 5) return Number(row.configured_tps || 0);
+        if (colIdx === 6) return row.configured_tps ? Number(row.tps_utilization || 0) : -1;
+        if (colIdx === 7) return Number(row.dlr_percent || 0);
+      } else {
+        if (colIdx === 3) return Number(row.delivered || 0);
+        if (colIdx === 4) return Number(row.failed || 0);
+        if (colIdx === 5) return Number(row.dlr_percent || 0);
+        if (colIdx === 6) return Number(row.profit_margin || 0);
+      }
+      return 0;
+    };
+
+    return [...processedData].sort((a, b) => {
+      const av = getSortValue(a, tableSort.columnIndex);
+      const bv = getSortValue(b, tableSort.columnIndex);
+      const cmp =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" });
+      return tableSort.direction === "asc" ? cmp : -cmp;
+    });
+  }, [processedData, tableSort, widget.visualization, isFailureReasonEntity, isTpsMetric, hasHighlightStatus, tableHeaders.length, totalSum]);
+
+  const handleTableSort = useCallback((colIdx: number) => {
+    setTableSort((prev) => {
+      if (!prev || prev.columnIndex !== colIdx) return { columnIndex: colIdx, direction: "asc" };
+      return prev.direction === "asc" ? { columnIndex: colIdx, direction: "desc" } : null;
+    });
+  }, []);
+
   const metricMeta = METRIC_DESCRIPTIONS[widget.primaryMetric] || {
     summary: "Tracks custom switch traffic metrics.",
     formula: "",
@@ -735,7 +815,13 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
       </div>
 
       {/* Widget Body */}
-      <div className="p-3.5 sm:p-4 flex-1 min-h-[200px] flex flex-col justify-center">
+      <div
+        className={`flex-1 flex flex-col ${
+          widget.visualization === "table" && !loading && !error && processedData.length > 0
+            ? "p-0 min-h-[200px]"
+            : "p-3.5 sm:p-4 min-h-[200px] justify-center"
+        }`}
+      >
         {loading && (
           <div className="flex flex-col items-center justify-center py-10 text-gray-400 dark:text-gray-500 gap-2">
             <RefreshCw size={24} className="animate-spin text-primary" />
@@ -1227,181 +1313,134 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
 
             {/* TABLE VISUALIZATION */}
             {widget.visualization === "table" && processedData.length > 0 && (
-              <div
-                className="overflow-x-auto overflow-y-auto custom-scrollbar flex-1"
-                style={{
-                  maxHeight: effectiveHeight ? `${Math.max(180, effectiveHeight - 95)}px` : "260px",
-                }}
-              >
-                <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10">
-                    <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider w-8 whitespace-nowrap">#</th>
-                      <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                        {widget.entity === "vendor"
-                          ? "Vendor / Trunk"
-                          : widget.entity === "client"
-                          ? "Client Account"
-                          : widget.entity === "country"
-                          ? "Destination"
-                          : widget.entity === "overview"
-                          ? "Scope / Aggregate"
-                          : "Failure Reason"}
-                      </th>
-                      {widget.entity === "failure_reason" ? (
+              <DataTable
+                embedded={true}
+                fillHeight={true}
+                compactColumns={true}
+                data={sortedTableData}
+                headers={tableHeaders}
+                hideTopBar={true}
+                density="compact"
+                tableMaxHeight={effectiveHeight ? Math.max(160, effectiveHeight - 68) : 340}
+                storageKey={`custom_widget_table_${widget.id}`}
+                defaultColumnWidths={isFailureReasonEntity ? { "Failure Reason": 260 } : undefined}
+                onSort={handleTableSort}
+                sortColumnIndex={tableSort?.columnIndex ?? null}
+                sortDirection={tableSort?.direction ?? null}
+                renderRow={(row, idx) => {
+                  const isAlert = Boolean(row._isMatch && widget.condition?.mode === "highlight");
+                  const dlr = Number(row.dlr_percent || 0);
+                  const failedCount = Number(row.failed || row.attempts || 0);
+                  const failureShare = totalSum > 0 ? (failedCount / totalSum) * 100 : 0;
+
+                  return (
+                    <tr
+                      key={idx}
+                      className={`transition-colors border-b border-gray-100 dark:border-gray-700/60 ${
+                        isAlert
+                          ? "!bg-rose-50/70 dark:!bg-rose-950/30 text-rose-900 dark:text-rose-200"
+                          : "hover:bg-gray-50 dark:hover:bg-gray-700/50 text-text-secondary dark:text-gray-300"
+                      }`}
+                    >
+                      <td className="px-3 py-2 text-text-secondary dark:text-gray-400 text-xs text-center tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td
+                        className="px-3 py-2 font-medium text-text-primary dark:text-white text-xs text-left"
+                        title={row.name}
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{cleanDisplayName(row.name)}</span>
+                          {(row as any).is_deleted && (
+                            <span className="shrink-0 px-1.5 py-0.5 text-xs font-medium bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
+                              Deleted
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {isFailureReasonEntity ? (
                         <>
-                          <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">
-                            Failed Messages
-                          </th>
-                          <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">
-                            Share (%)
-                          </th>
+                          <td className="px-3 py-2 text-center font-medium text-rose-600 dark:text-rose-400 text-xs tabular-nums">
+                            {failedCount.toLocaleString()}
+                          </td>
+                          <td className="px-3 py-2 text-center text-xs tabular-nums text-text-secondary dark:text-gray-300">
+                            {failureShare.toFixed(1)}%
+                          </td>
                         </>
                       ) : (
                         <>
-                          <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Volume</th>
-                          {["tps", "peak_tps", "peak_tps_utilization", "avg_tps_utilization", "tps_utilization"].includes(widget.primaryMetric) ? (
+                          <td className="px-3 py-2 text-center text-xs text-text-secondary dark:text-gray-300 tabular-nums">
+                            {Number(row.attempts || 0).toLocaleString()}
+                          </td>
+
+                          {isTpsMetric ? (
                             <>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Avg TPS</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Peak TPS</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Config Limit</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap" title="Peak Load: Highest traffic burst as a % of configured limit">Peak Load</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">DLR %</th>
+                              <td className="px-3 py-2 text-center text-xs text-text-secondary dark:text-gray-300 tabular-nums">
+                                {Number(row.avg_tps || 0).toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs font-semibold text-primary tabular-nums">
+                                {Number(row.peak_tps || 0).toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs text-text-secondary dark:text-gray-400 tabular-nums">
+                                {row.configured_tps ? `${row.configured_tps} TPS` : "Uncapped"}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs tabular-nums">
+                                {row.configured_tps ? (
+                                  <span className="font-medium text-text-primary dark:text-gray-200">
+                                    {row.tps_utilization.toFixed(1)}%
+                                  </span>
+                                ) : (
+                                  <span className="text-text-secondary dark:text-gray-500">-</span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs tabular-nums">
+                                <span className="font-medium text-text-primary dark:text-gray-200">
+                                  {dlr.toFixed(1)}%
+                                </span>
+                              </td>
                             </>
                           ) : (
                             <>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Delivered</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Failed</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">DLR %</th>
-                              <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-right whitespace-nowrap">Margin ($)</th>
+                              <td className="px-3 py-2 text-center text-xs text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                {Number(row.delivered || 0).toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs text-rose-600 dark:text-rose-400 tabular-nums">
+                                {Number(row.failed || 0).toLocaleString()}
+                              </td>
+                              <td className="px-3 py-2 text-center text-xs tabular-nums">
+                                <span className="font-medium text-text-primary dark:text-gray-200">
+                                  {dlr.toFixed(1)}%
+                                </span>
+                              </td>
+                              <td
+                                className={`px-3 py-2 text-center text-xs tabular-nums font-medium ${
+                                  Number(row.profit_margin || 0) < 0
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : "text-text-primary dark:text-white"
+                                }`}
+                              >
+                                {Number(row.profit_margin || 0) < 0
+                                  ? `-$${Math.abs(Number(row.profit_margin || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                  : `$${Number(row.profit_margin || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                              </td>
                             </>
                           )}
                         </>
                       )}
-                      {widget.condition && widget.condition.operator !== "none" && widget.condition.mode === "highlight" && (
-                        <th className="px-3 py-2 text-xs font-medium text-text-secondary dark:text-gray-400 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+
+                      {hasHighlightStatus && (
+                        <td className="px-3 py-2 text-center">
+                          <StatusBadge
+                            status={isAlert ? "CRITICAL" : "OK"}
+                            customText={isAlert ? "Alert" : "OK"}
+                          />
+                        </td>
                       )}
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
-                    {processedData.map((row, idx) => {
-                      const isAlert = Boolean(row._isMatch && widget.condition?.mode === "highlight");
-                      const dlr = Number(row.dlr_percent || 0);
-                      const isTps = ["tps", "peak_tps", "peak_tps_utilization", "avg_tps_utilization", "tps_utilization"].includes(widget.primaryMetric);
-                      const isFailureReason = widget.entity === "failure_reason";
-                      const failedCount = Number(row.failed || row.attempts || 0);
-                      const failureShare = totalSum > 0 ? (failedCount / totalSum) * 100 : 0;
-
-                      return (
-                        <tr
-                          key={idx}
-                          className={`transition-colors border-b border-gray-100 dark:border-gray-700/60 ${
-                            isAlert
-                              ? "bg-rose-50/70 dark:bg-rose-950/20 text-rose-900 dark:text-rose-200"
-                              : "hover:bg-gray-50 dark:hover:bg-gray-700/50 text-text-secondary dark:text-gray-300"
-                          }`}
-                        >
-                          <td className="px-3 py-2 text-text-secondary dark:text-gray-400 text-xs w-8 whitespace-nowrap">{idx + 1}</td>
-                          <td
-                            className={`px-3 py-2 font-medium text-text-primary dark:text-white text-xs ${
-                              isFailureReason ? "max-w-[380px] lg:max-w-[480px]" : "max-w-[220px]"
-                            } truncate`}
-                            title={row.name}
-                          >
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="truncate">{cleanDisplayName(row.name)}</span>
-                              {(row as any).is_deleted && (
-                                <span className="shrink-0 px-1.5 py-0.5 text-xs font-medium bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
-                                  Deleted
-                                </span>
-                              )}
-                            </div>
-                          </td>
-
-                          {isFailureReason ? (
-                            <>
-                              <td className="px-3 py-2 text-right font-medium text-rose-600 dark:text-rose-400 text-xs tabular-nums whitespace-nowrap">
-                                {failedCount.toLocaleString()}
-                              </td>
-                              <td className="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap text-text-secondary dark:text-gray-300">
-                                {failureShare.toFixed(1)}%
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                              <td className="px-3 py-2 text-right text-xs text-text-secondary dark:text-gray-300 tabular-nums whitespace-nowrap">
-                                {Number(row.attempts || 0).toLocaleString()}
-                              </td>
-
-                              {isTps ? (
-                                <>
-                                  <td className="px-3 py-2 text-right text-xs text-text-secondary dark:text-gray-300 tabular-nums whitespace-nowrap">
-                                    {Number(row.avg_tps || 0).toFixed(2)}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs font-semibold text-primary tabular-nums whitespace-nowrap">
-                                    {Number(row.peak_tps || 0).toFixed(2)}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs text-text-secondary dark:text-gray-400 tabular-nums whitespace-nowrap">
-                                    {row.configured_tps ? `${row.configured_tps} TPS` : "Uncapped"}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap">
-                                    {row.configured_tps ? (
-                                      <span className="font-medium text-text-primary dark:text-gray-200">
-                                        {row.tps_utilization.toFixed(1)}%
-                                      </span>
-                                    ) : (
-                                      <span className="text-text-secondary dark:text-gray-500">-</span>
-                                    )}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap">
-                                    <span className="font-medium text-text-primary dark:text-gray-200">
-                                      {dlr.toFixed(1)}%
-                                    </span>
-                                  </td>
-                                </>
-                              ) : (
-                                <>
-                                  <td className="px-3 py-2 text-right text-xs text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
-                                    {Number(row.delivered || 0).toLocaleString()}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">
-                                    {Number(row.failed || 0).toLocaleString()}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap">
-                                    <span className="font-medium text-text-primary dark:text-gray-200">
-                                      {dlr.toFixed(1)}%
-                                    </span>
-                                  </td>
-                                  <td
-                                    className={`px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap font-medium ${
-                                      Number(row.profit_margin || 0) < 0
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-text-primary dark:text-white"
-                                    }`}
-                                  >
-                                    {Number(row.profit_margin || 0) < 0
-                                      ? `-$${Math.abs(Number(row.profit_margin || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                      : `$${Number(row.profit_margin || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                  </td>
-                                </>
-                              )}
-                            </>
-                          )}
-
-                          {widget.condition && widget.condition.operator !== "none" && widget.condition.mode === "highlight" && (
-                            <td className="px-3 py-2 text-center whitespace-nowrap">
-                              <StatusBadge
-                                status={isAlert ? "CRITICAL" : "OK"}
-                                customText={isAlert ? "Alert" : "OK"}
-                              />
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                  );
+                }}
+              />
             )}
           </>
         )}

@@ -25,6 +25,7 @@ import AdvancedFilter, {
   type FilterColumn,
 } from "../../../components/ui/AdvancedFilter";
 import { formatDateTime } from "../../../helper/dateFormatter";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import {
   getMessageTextReplacementListsApi,
   deleteMessageTextReplacementListApi,
@@ -71,6 +72,7 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   setSelectedClientId,
   clients,
 }) => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [lists, setLists] = useState<MessageTextReplacementList[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -238,16 +240,28 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   }, [selectedClientId, currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   const handleOpenAddList = () => {
+    if (!canCreate) {
+      toast.error("Action locked: No permission to create lists.");
+      return;
+    }
     setEditingList(null);
     setShowListModal(true);
   };
 
   const handleOpenEditList = (list: MessageTextReplacementList) => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to edit lists.");
+      return;
+    }
     setEditingList(list);
     setShowListModal(true);
   };
 
   const handleDeleteList = async () => {
+    if (!canDelete) {
+      toast.error("Action locked: No permission to delete lists.");
+      return;
+    }
     if (!deletingList?.id) return;
     setIsDeletingList(true);
     try {
@@ -264,6 +278,10 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
   };
 
   const handleToggleListStatus = async (list: MessageTextReplacementList) => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to update lists.");
+      return;
+    }
     if (!list.id) return;
     const isCurrentlyActive = list.status === "ACTIVE";
     const nextStatus: "ACTIVE" | "INACTIVE" = isCurrentlyActive ? "INACTIVE" : "ACTIVE";
@@ -308,31 +326,39 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
             setContextMenuPos(null);
           },
         },
-        {
-          label: "Edit List",
-          icon: <Edit size={16} />,
-          onClick: () => {
-            handleOpenEditList(selectedRowList);
-            setContextMenuPos(null);
-          },
-        },
-        {
-          label: selectedRowList.status === "ACTIVE" ? "Deactivate List" : "Activate List",
-          icon: <Shuffle size={16} />,
-          onClick: () => {
-            handleToggleListStatus(selectedRowList);
-            setContextMenuPos(null);
-          },
-        },
-        {
-          label: "Delete List",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => {
-            setDeletingList(selectedRowList);
-            setContextMenuPos(null);
-          },
-        },
+        ...(canUpdate
+          ? [
+              {
+                label: "Edit List",
+                icon: <Edit size={16} />,
+                onClick: () => {
+                  handleOpenEditList(selectedRowList);
+                  setContextMenuPos(null);
+                },
+              },
+              {
+                label: selectedRowList.status === "ACTIVE" ? "Deactivate List" : "Activate List",
+                icon: <Shuffle size={16} />,
+                onClick: () => {
+                  handleToggleListStatus(selectedRowList);
+                  setContextMenuPos(null);
+                },
+              },
+            ]
+          : []),
+        ...(canDelete
+          ? [
+              {
+                label: "Delete List",
+                icon: <Trash size={16} />,
+                variant: "danger" as const,
+                onClick: () => {
+                  setDeletingList(selectedRowList);
+                  setContextMenuPos(null);
+                },
+              },
+            ]
+          : []),
       ]
     : [];
 
@@ -709,13 +735,15 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
             }}
             emptyMessage="No text replacement lists found"
             headerActions={
-              <Button
-                variant="primary"
-                onClick={handleOpenAddList}
-                leftIcon={<Plus size={16} />}
-              >
-                New Replacement List
-              </Button>
+              canCreate ? (
+                <Button
+                  variant="primary"
+                  onClick={handleOpenAddList}
+                  leftIcon={<Plus size={16} />}
+                >
+                  New Replacement List
+                </Button>
+              ) : undefined
             }
             renderRow={(list, index) => (
               <tr

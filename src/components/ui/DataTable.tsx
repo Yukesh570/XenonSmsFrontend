@@ -53,6 +53,15 @@ interface DataTableProps<T> {
 
   // Custom table max-height (number in px, or CSS string like "calc(100vh - 380px)")
   tableMaxHeight?: string | number;
+
+  // Omit outer card border/shadow/radius when rendered inside an existing card container
+  embedded?: boolean;
+
+  // Stretch table container to fill remaining height of a flex parent (prevents floating scrollbar & bottom gaps)
+  fillHeight?: boolean;
+
+  // Calculate tight single-line header widths based on rendered icons (avoids unnecessary horizontal scrollbars in compact cards)
+  compactColumns?: boolean;
 }
 
 const rowsOptions = [
@@ -64,7 +73,7 @@ const rowsOptions = [
   { value: "1000", label: "1000" },
 ];
 
-export function DataTable<T extends { id?: number | string }>({
+export function DataTable<T extends Record<string, any> = any>({
   data,
   headers,
   renderRow,
@@ -93,6 +102,9 @@ export function DataTable<T extends { id?: number | string }>({
   defaultColumnWidths,
   footerContent,
   tableMaxHeight,
+  embedded = false,
+  fillHeight = false,
+  compactColumns = false,
 }: DataTableProps<T>) {
   const [clientPage, setClientPage] = useState(1);
   const [clientRows, setClientRows] = useState(rowsPerPage || 50);
@@ -186,35 +198,42 @@ export function DataTable<T extends { id?: number | string }>({
 
   // Track scroll container viewport width to perfectly center sticky empty states
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   const [containerWidth, setContainerWidth] = useState<number | undefined>(undefined);
+  const [tableHeight, setTableHeight] = useState<number>(0);
 
   useEffect(() => {
-    const updateWidth = () => {
+    const updateMetrics = () => {
       if (scrollContainerRef.current) {
         setContainerWidth(scrollContainerRef.current.clientWidth);
       }
+      if (tableRef.current) {
+        setTableHeight(tableRef.current.offsetHeight);
+      }
     };
 
-    updateWidth();
+    updateMetrics();
 
     const el = scrollContainerRef.current;
+    const tEl = tableRef.current;
     if (!el) return;
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
-        updateWidth();
+        updateMetrics();
       });
       resizeObserver.observe(el);
+      if (tEl) resizeObserver.observe(tEl);
     } else {
-      window.addEventListener("resize", updateWidth);
+      window.addEventListener("resize", updateMetrics);
     }
 
     return () => {
       if (resizeObserver) resizeObserver.disconnect();
-      else window.removeEventListener("resize", updateWidth);
+      else window.removeEventListener("resize", updateMetrics);
     };
-  }, []);
+  }, [data.length, headers.length]);
 
   const activePage = serverSide ? currentPage : clientPage;
   const activeRows = serverSide ? rowsPerPage : clientRows;
@@ -486,18 +505,40 @@ export function DataTable<T extends { id?: number | string }>({
 
   const SN_COL_WIDTH = 48;
 
+  const getMinHeaderWidth = (header: string, index: number) => {
+    if (!compactColumns) {
+      return getHeaderFirstWordMinWidth(header, index, hasSnColumn);
+    }
+    if (hasSnColumn && index === 0) return SN_COL_WIDTH;
+    const raw = String(header || "").trim();
+    if (!raw) return 50;
+    let textWidth = 0;
+    for (const char of raw.toUpperCase()) {
+      if (char === " " || char === "-" || char === "_") textWidth += 4;
+      else if ("IJLT1()[]|:;,'./".includes(char)) textWidth += 5.5;
+      else if ("MWDQ@%&".includes(char)) textWidth += 9.5;
+      else textWidth += 7.6;
+    }
+    const hasDrag = Boolean(onReorderColumns && (!hasSnColumn || index > 0));
+    const hasSort = Boolean(onSort && (!hasSnColumn || index > 0));
+    const chrome = 32 + (hasDrag ? 17 : 0) + (hasSort ? 16 : 0) + 6;
+    return Math.max(50, Math.ceil(textWidth + chrome));
+  };
+
   const getColWidth = (header: string, index: number) => {
     if (hasSnColumn && index === 0) {
       return SN_COL_WIDTH;
     }
-    const minLimit = getHeaderFirstWordMinWidth(header, index, hasSnColumn);
+    const minLimit = getMinHeaderWidth(header, index);
     if (
       columnWidths[header] &&
       typeof columnWidths[header] === "number"
     ) {
       return Math.max(minLimit, columnWidths[header]);
     }
-    return getHeaderWordMinWidth(header, index, hasSnColumn);
+    return compactColumns
+      ? minLimit
+      : getHeaderWordMinWidth(header, index, hasSnColumn);
   };
 
   const defaultTotalWidth = useMemo(() => {
@@ -505,7 +546,7 @@ export function DataTable<T extends { id?: number | string }>({
       const w = getColWidth(h, i);
       return sum + w;
     }, 0);
-  }, [headers, columnWidths, hasSnColumn]);
+  }, [headers, columnWidths, hasSnColumn, compactColumns, onReorderColumns, onSort]);
 
   const totalRequestedWidth = defaultTotalWidth;
 
@@ -552,11 +593,13 @@ export function DataTable<T extends { id?: number | string }>({
         const spaceForUnresized = Math.max(0, availableSpace - fixedOrResizedSum);
         const unresizedDefaultSum = unresizedNonSnCols.reduce((sum, h) => {
           const idx = headers.indexOf(h);
-          return sum + getHeaderWordMinWidth(h, idx, hasSnColumn);
+          return sum + (compactColumns ? getMinHeaderWidth(h, idx) : getHeaderWordMinWidth(h, idx, hasSnColumn));
         }, 0);
         if (unresizedDefaultSum > 0) {
-          const defaultW = getHeaderWordMinWidth(header, index, hasSnColumn);
-          const minLimit = getHeaderFirstWordMinWidth(header, index, hasSnColumn);
+          const defaultW = compactColumns
+            ? getMinHeaderWidth(header, index)
+            : getHeaderWordMinWidth(header, index, hasSnColumn);
+          const minLimit = getMinHeaderWidth(header, index);
           return Math.max(
             minLimit,
             Math.round((defaultW / unresizedDefaultSum) * spaceForUnresized)
@@ -609,7 +652,7 @@ export function DataTable<T extends { id?: number | string }>({
     // Snapshot currently rendered widths for all columns so they stay steady
     const baseWidths: Record<string, number> = {};
     headers.forEach((h, idx) => {
-      const minLimit = getHeaderFirstWordMinWidth(h, idx, hasSnColumn);
+      const minLimit = getMinHeaderWidth(h, idx);
       if (hasSnColumn && idx === 0) {
         baseWidths[h] = SN_COL_WIDTH;
       } else if (columnWidths[h] && columnWidths[h] >= minLimit) {
@@ -620,7 +663,7 @@ export function DataTable<T extends { id?: number | string }>({
     });
 
     let lastWidth = startWidth;
-    const minLimitForHeader = getHeaderFirstWordMinWidth(header, index, hasSnColumn);
+    const minLimitForHeader = getMinHeaderWidth(header, index);
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       moveEvent.preventDefault();
@@ -659,6 +702,15 @@ export function DataTable<T extends { id?: number | string }>({
     document.addEventListener("mouseup", onMouseUp);
   };
 
+  const hasHorizontalOverflow = Boolean(containerWidth && totalTableWidth > containerWidth);
+  const maxHNum = typeof tableMaxHeight === "number" ? tableMaxHeight : undefined;
+  const scrollMinHeight =
+    fillHeight && hasHorizontalOverflow && tableHeight > 0
+      ? maxHNum
+        ? Math.min(tableHeight + 8, maxHNum)
+        : tableHeight + 8
+      : undefined;
+
   return (
     <div
       style={
@@ -671,7 +723,11 @@ export function DataTable<T extends { id?: number | string }>({
             }
           : undefined
       }
-      className={`rounded-xl bg-white shadow-card overflow-hidden dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex flex-col relative z-0 app-data-table ${
+      className={`${
+        embedded
+          ? "bg-white dark:bg-gray-800 overflow-hidden"
+          : "rounded-xl bg-white shadow-card overflow-hidden dark:bg-gray-800 border border-gray-100 dark:border-gray-700"
+      } ${fillHeight ? "flex-1 min-h-0 h-full" : ""} flex flex-col relative z-0 app-data-table ${
         hasSnColumn ? "has-sn-column" : ""
       } ${
         density === "compact" ? "table-density-compact" : ""
@@ -770,11 +826,13 @@ export function DataTable<T extends { id?: number | string }>({
       {/* SCROLLABLE DATA TABLE */}
       <div
         ref={scrollContainerRef}
+        style={scrollMinHeight ? { minHeight: `${scrollMinHeight}px` } : undefined}
         className={`overflow-auto ${
-          tableMaxHeight ? "flex-1 min-h-0" : "max-h-[72vh] min-h-[300px]"
+          fillHeight || tableMaxHeight ? "flex-1 min-h-0" : "max-h-[72vh] min-h-[300px]"
         } relative z-0 custom-scrollbar`}
       >
         <table
+          ref={tableRef}
           className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border-separate border-spacing-0 table-resizable-active"
           style={{
             tableLayout: "fixed",
@@ -795,7 +853,7 @@ export function DataTable<T extends { id?: number | string }>({
                   width={isSn ? SN_COL_WIDTH : isCompact ? 70 : w}
                   style={{
                     width: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "70px" : `${w}px`,
-                    minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getHeaderFirstWordMinWidth(h, i, hasSnColumn)}px`,
+                    minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getMinHeaderWidth(h, i)}px`,
                     maxWidth: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "75px" : undefined,
                   }}
                 />
@@ -850,7 +908,7 @@ export function DataTable<T extends { id?: number | string }>({
                     onDragEnd={handleDragEnd}
                     style={{
                       width: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "70px" : `${colWidth}px`,
-                      minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getHeaderFirstWordMinWidth(header, i, hasSnColumn)}px`,
+                      minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getMinHeaderWidth(header, i)}px`,
                       maxWidth: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "75px" : undefined,
                     }}
                     className={`group ${isSn ? "w-12 min-w-[48px] max-w-[48px] !px-1 border-r" : isCompact ? "w-16 min-w-[55px] max-w-[75px] px-2" : "px-3"} py-2.5 text-center text-xs font-medium uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 whitespace-nowrap transition-all select-none relative ${
@@ -944,7 +1002,7 @@ export function DataTable<T extends { id?: number | string }>({
                     className="sticky left-0"
                     style={{ width: containerWidth ? `${containerWidth}px` : "100%" }}
                   >
-                    <LoadingSpinner className="py-16" />
+                    <LoadingSpinner className={tableMaxHeight ? "py-10" : "py-16"} />
                   </div>
                 </td>
               </tr>
@@ -955,7 +1013,9 @@ export function DataTable<T extends { id?: number | string }>({
                   className="p-0 border-none"
                 >
                   <div
-                    className="empty-state-container sticky left-0 flex flex-col items-center justify-center py-16 text-center text-text-secondary dark:text-gray-400"
+                    className={`empty-state-container sticky left-0 flex flex-col items-center justify-center ${
+                      tableMaxHeight ? "py-10" : "py-16"
+                    } text-center text-text-secondary dark:text-gray-400`}
                     style={{ width: containerWidth ? `${containerWidth}px` : "100%" }}
                   >
                     <Database

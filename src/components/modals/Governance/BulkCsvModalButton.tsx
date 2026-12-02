@@ -7,6 +7,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import Button from "../../ui/Button";
 import Input from "../../ui/Input";
 import Select from "../../ui/Select";
@@ -53,6 +54,8 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
   size = "default",
   onApplied,
 }) => {
+  const { canCreate, canUpdate } = usePagePermissions();
+  const canModify = canCreate || canUpdate;
   const [isOpen, setIsOpen] = useState(false);
   const [executionMode, setExecutionMode] = useState<"ALL_OR_NOTHING" | "PARTIAL">(
     "ALL_OR_NOTHING"
@@ -263,6 +266,10 @@ export const BulkCsvModalButton: React.FC<BulkCsvModalButtonProps> = ({
       loadJobDetail(job.id);
     }
   };
+
+  if (!canModify) {
+    return null;
+  }
 
   return (
     <>

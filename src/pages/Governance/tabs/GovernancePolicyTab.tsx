@@ -13,6 +13,7 @@ import {
   type GovernancePolicyDto,
 } from "../../../api/governanceApi/governanceApi";
 import { notifyApiError } from "../governanceUiHelpers";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface GovernancePolicyTabProps {
   selectedClientId: number | null;
@@ -27,7 +28,9 @@ const MODE_OPTIONS = [
 export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
   selectedClientId,
 }) => {
+  const { canCreate, canUpdate } = usePagePermissions();
   const [policy, setPolicy] = useState<GovernancePolicyDto | null>(null);
+  const canSavePolicy = policy?.id ? canUpdate : (canCreate || canUpdate);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -74,6 +77,10 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
   }, [loadPolicy]);
 
   const handleSave = async () => {
+    if (!canSavePolicy) {
+      toast.error("Action locked: No permission to save governance policy.");
+      return;
+    }
     setSaving(true);
     try {
       const payload: Partial<GovernancePolicyDto> = {
@@ -113,9 +120,11 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
             Configure approval enforcement mode, separation of duties, import limits, and audit retention.
           </p>
         </div>
-        <Button size="sm" variant="primary" disabled={saving || loading} onClick={handleSave} leftIcon={<Save size={14} />}>
-          {saving ? "Saving..." : "Save Policy"}
-        </Button>
+        {canSavePolicy && (
+          <Button size="sm" variant="primary" disabled={saving || loading} onClick={handleSave} leftIcon={<Save size={14} />}>
+            {saving ? "Saving..." : "Save Policy"}
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -129,9 +138,10 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
               Workflow & Audit Settings
             </legend>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Select
+                <Select
                 label="Enforcement Mode"
                 value={enforcementMode}
+                disabled={!canSavePolicy}
                 onChange={(val) =>
                   setEnforcementMode(val as "DISABLED" | "ADVISORY" | "ENFORCED")
                 }
@@ -142,6 +152,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
                 type="number"
                 min={30}
                 value={auditRetentionDays}
+                disabled={!canSavePolicy}
                 onChange={(e) => setAuditRetentionDays(e.target.value)}
               />
             </div>
@@ -157,6 +168,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
                 type="number"
                 min={1}
                 value={bulkMaxRows}
+                disabled={!canSavePolicy}
                 onChange={(e) => setBulkMaxRows(e.target.value)}
               />
               <Input
@@ -164,6 +176,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
                 type="number"
                 min={1}
                 value={bulkMaxFileSizeMb}
+                disabled={!canSavePolicy}
                 onChange={(e) => setBulkMaxFileSizeMb(e.target.value)}
               />
             </div>
@@ -180,6 +193,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
                 </div>
                 <ToggleSwitch
                   checked={separationOfDuties}
+                  disabled={!canSavePolicy}
                   onChange={setSeparationOfDuties}
                 />
               </div>
@@ -195,6 +209,7 @@ export const GovernancePolicyTab: React.FC<GovernancePolicyTabProps> = ({
                 </div>
                 <ToggleSwitch
                   checked={bulkAllowPartialDefault}
+                  disabled={!canSavePolicy}
                   onChange={setBulkAllowPartialDefault}
                 />
               </div>

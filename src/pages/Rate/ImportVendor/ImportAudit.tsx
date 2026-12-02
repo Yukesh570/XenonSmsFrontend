@@ -14,6 +14,7 @@ import FilterCard from "../../../components/ui/FilterCard";
 import AdvancedFilter, { type FilterColumn } from "../../../components/ui/AdvancedFilter";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
 import { formatDateTime } from "../../../helper/dateFormatter";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface Option {
   label: string;
@@ -45,6 +46,7 @@ const DEFAULT_SEARCH_COLUMNS = ["action", "actionBy", "vendorProfileName"];
 const DEFAULT_TABLE_COLUMNS = ["action", "actionBy", "actionTime", "batch", "notes", "updatedAt"];
 
 const ImportAudit: React.FC = () => {
+  const { canUpdate } = usePagePermissions();
   const [data, setData] = useState<ImportAuditData[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -240,7 +242,15 @@ const allColumns: ColumnConfig[] = [
   const handleSearch = () => { setCurrentPage(1); fetchData(); };
   const handleClearFilters = () => { setFilterValues({}); setCurrentPage(1); fetchData({}); };
 
-  const handleEdit = (item: ImportAuditData) => { setEditingData(item); setIsViewMode(false); setIsModalOpen(true); };
+  const handleEdit = (item: ImportAuditData) => {
+    if (!canUpdate) {
+      handleView(item);
+      return;
+    }
+    setEditingData(item);
+    setIsViewMode(false);
+    setIsModalOpen(true);
+  };
   const handleView = (item: ImportAuditData) => { setEditingData(item); setIsViewMode(true); setIsModalOpen(true); };
 
   const handleContextMenu = (e: React.MouseEvent, item: ImportAuditData) => {
@@ -266,7 +276,7 @@ const allColumns: ColumnConfig[] = [
 
   const menuItems: ContextMenuItem[] = selectedRowData ? [
     { label: "View Details", icon: <Eye size={16} />, onClick: () => handleView(selectedRowData) },
-    { label: "Edit Audit Log", icon: <Edit size={16} />, onClick: () => handleEdit(selectedRowData) },
+    ...(canUpdate ? [{ label: "Edit Audit Log", icon: <Edit size={16} />, onClick: () => handleEdit(selectedRowData) }] : []),
   ] : [];
 
   const tableHeaders = ["S.N.", ...visibleTableFields.map((col) => col.tableLabel || col.label)];

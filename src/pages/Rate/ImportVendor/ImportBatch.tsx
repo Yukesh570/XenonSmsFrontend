@@ -24,6 +24,7 @@ import ContextMenu, {
 } from "../../../components/ui/ContextMenu";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface Option {
   label: string;
@@ -71,6 +72,7 @@ const DEFAULT_TABLE_COLUMNS = [
 ];
 
 const ImportBatch: React.FC = () => {
+  const { canUpdate } = usePagePermissions();
   const [data, setData] = useState<ImportBatchData[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -488,6 +490,10 @@ const ImportBatch: React.FC = () => {
   };
 
   const handleEdit = (item: ImportBatchData) => {
+    if (!canUpdate) {
+      handleView(item);
+      return;
+    }
     setEditingData(item);
     setIsViewMode(false);
     setIsModalOpen(true);
@@ -508,6 +514,10 @@ const ImportBatch: React.FC = () => {
   };
 
   const handleApprove = async (item: ImportBatchData) => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to approve batch.");
+      return;
+    }
     if (!item.id) return;
     try {
       await approveAndPublishBatchApi(item.id);
@@ -527,20 +537,24 @@ const ImportBatch: React.FC = () => {
         icon: <Eye size={16} />,
         onClick: () => handleView(selectedRowData),
       },
-      {
-        label: "Edit Status",
-        icon: <Edit size={16} />,
-        onClick: () => handleEdit(selectedRowData),
-      },
-      ...(selectedRowData.batchStatus === "READY_FOR_REVIEW"
+      ...(canUpdate
         ? [
           {
-            label: "Approve Batch",
-            icon: (
-              <CheckCircle size={16} className="text-green-500" />
-            ),
-            onClick: () => handleApprove(selectedRowData),
+            label: "Edit Status",
+            icon: <Edit size={16} />,
+            onClick: () => handleEdit(selectedRowData),
           },
+          ...(selectedRowData.batchStatus === "READY_FOR_REVIEW"
+            ? [
+              {
+                label: "Approve Batch",
+                icon: (
+                  <CheckCircle size={16} className="text-green-500" />
+                ),
+                onClick: () => handleApprove(selectedRowData),
+              },
+            ]
+            : []),
         ]
         : []),
     ]

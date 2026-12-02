@@ -16,6 +16,7 @@ import Select from "../../../components/ui/Select";
 import ToggleSwitch from "../../../components/ui/ToggleSwitch";
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import {
   getMessageFilterPoliciesApi,
   createMessageFilterPolicyApi,
@@ -36,7 +37,9 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
   setSelectedClientId,
   clients,
 }) => {
+  const { canCreate, canUpdate } = usePagePermissions();
   const [policy, setPolicy] = useState<MessageFilterPolicy | null>(null);
+  const canModifyPolicy = policy?.id ? canUpdate : (canCreate || canUpdate);
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -126,6 +129,10 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
 
     // Auto-save individual policy changes immediately
     const handleAutoSave = async (updates: Partial<typeof formData>) => {
+      if (!canModifyPolicy) {
+        toast.error("Action locked: No permission to update policy.");
+        return;
+      }
       if (!selectedClientId) return;
 
       const nextFormData = { ...formData, ...updates };
@@ -156,6 +163,10 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
 
       // Rebuild Cache
       const handleRebuildCache = async () => {
+        if (!canUpdate) {
+          toast.error("Action locked: No permission to rebuild cache.");
+          return;
+        }
         if (!selectedClientId) {
           toast.warn("Please select a client to rebuild cache");
           return;
@@ -266,6 +277,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               </div>
                               <ToggleSwitch
                                 checked={formData.isActive}
+                                disabled={!canModifyPolicy || isSaving}
                                 onChange={(checked) => handleAutoSave({ isActive: checked })}
                               />
                             </div>
@@ -282,6 +294,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               </div>
                               <ToggleSwitch
                                 checked={formData.destinationRulesEnabled}
+                                disabled={!canModifyPolicy || isSaving}
                                 onChange={(checked) =>
                                   handleAutoSave({ destinationRulesEnabled: checked })
                                 }
@@ -300,6 +313,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               </div>
                               <ToggleSwitch
                                 checked={formData.textRulesEnabled}
+                                disabled={!canModifyPolicy || isSaving}
                                 onChange={(checked) =>
                                   handleAutoSave({ textRulesEnabled: checked })
                                 }
@@ -318,6 +332,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               </div>
                               <ToggleSwitch
                                 checked={formData.allowRandomFunctions}
+                                disabled={!canModifyPolicy || isSaving}
                                 onChange={(checked) =>
                                   handleAutoSave({ allowRandomFunctions: checked })
                                 }
@@ -350,6 +365,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               </div>
                               <ToggleSwitch
                                 checked={formData.allowCountryChange}
+                                disabled={!canModifyPolicy || isSaving}
                                 onChange={(checked) =>
                                   handleAutoSave({ allowCountryChange: checked })
                                 }
@@ -377,6 +393,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               label="Max Message Text Expansion Limit (Characters)"
                               type="number"
                               value={formData.maxTextExpansionChars}
+                              disabled={!canModifyPolicy || isSaving}
                               onChange={(e) =>
                                 setFormData({
                                   ...formData,
@@ -411,11 +428,12 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <button
                                 type="button"
+                                disabled={!canModifyPolicy || isSaving}
                                 onClick={() => handleAutoSave({ cacheFailureMode: "FAIL_CLOSED" })}
                                 className={`p-3 text-left rounded-lg border transition-all ${formData.cacheFailureMode === "FAIL_CLOSED"
                                     ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary"
                                     : "border-gray-200 dark:border-gray-700 hover:border-gray-300"
-                                  }`}
+                                  } ${!canModifyPolicy || isSaving ? "opacity-60 cursor-not-allowed" : ""}`}
                               >
                                 <div className="flex items-center gap-2 font-semibold text-xs text-text-primary dark:text-white">
                                   <Lock size={14} className="text-rose-500" />
@@ -428,11 +446,12 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
 
                               <button
                                 type="button"
+                                disabled={!canModifyPolicy || isSaving}
                                 onClick={() => handleAutoSave({ cacheFailureMode: "FAIL_OPEN" })}
                                 className={`p-3 text-left rounded-lg border transition-all ${formData.cacheFailureMode === "FAIL_OPEN"
                                     ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary"
                                     : "border-gray-200 dark:border-gray-700 hover:border-gray-300"
-                                  }`}
+                                  } ${!canModifyPolicy || isSaving ? "opacity-60 cursor-not-allowed" : ""}`}
                               >
                                 <div className="flex items-center gap-2 font-semibold text-xs text-text-primary dark:text-white">
                                   <Unlock size={14} className="text-amber-500" />
@@ -502,7 +521,7 @@ export const MessageFilterPolicyTab: React.FC<MessageFilterPolicyTabProps> = ({
                               type="button"
                               variant="secondary"
                               onClick={handleRebuildCache}
-                              disabled={isRebuildingCache}
+                              disabled={isRebuildingCache || !canUpdate}
                               className="w-full justify-center"
                               leftIcon={<RefreshCw size={14} className={isRebuildingCache ? "animate-spin" : ""} />}
                             >

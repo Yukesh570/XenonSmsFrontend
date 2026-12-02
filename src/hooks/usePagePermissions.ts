@@ -15,13 +15,21 @@ export const usePagePermissions = () => {
       return { canRead: false, canCreate: false, canUpdate: false, canDelete: false };
     }
 
-    // 2. Collect all items into a flat list so parent URL doesn't block children
-    const allItems: navUserData[] = [];
-    const flattenTree = (items: navUserData[]) => {
+    // 2. Collect all items into a flat list with inherited parent readability
+    interface FlattenedNavItem {
+      item: navUserData;
+      isReadable: boolean;
+      hasChildren: boolean;
+    }
+
+    const allItems: FlattenedNavItem[] = [];
+    const flattenTree = (items: navUserData[], parentReadable = true) => {
       for (const item of items) {
-        allItems.push(item);
-        if (item.children && item.children.length > 0) {
-          flattenTree(item.children);
+        const hasChildren = Boolean(item.children && item.children.length > 0);
+        const isReadable = parentReadable && Boolean(item.permission?.read);
+        allItems.push({ item, isReadable, hasChildren });
+        if (hasChildren) {
+          flattenTree(item.children!, isReadable);
         }
       }
     };
@@ -30,27 +38,41 @@ export const usePagePermissions = () => {
     // 3. Match exact path or direct child path (e.g. "rate/vendorRate/123" -> "rate/vendorRate")
     // Sort by URL length descending so more specific paths (children) match before general ones (parents)
     const sortedItems = [...allItems].sort((a, b) => {
-      const aLen = (a.url || "").length;
-      const bLen = (b.url || "").length;
+      const aLen = (a.item.url || "").length;
+      const bLen = (b.item.url || "").length;
       return bLen - aLen;
     });
 
-    const matchedItem = sortedItems.find((item) => {
+    const isDashboardPath =
+      currentPath === "dashboard" || currentPath === "dashboard/dashboard";
+
+    const matched = sortedItems.find(({ item, hasChildren }) => {
       const itemUrl = (item.url || "").replace(/^\/+|\/+$/g, "");
-      return itemUrl && (itemUrl === currentPath || currentPath.startsWith(`${itemUrl}/`));
+      if (!itemUrl) return false;
+      if (
+        isDashboardPath &&
+        (itemUrl === "dashboard" || itemUrl === "dashboard/dashboard")
+      ) {
+        return true;
+      }
+      if (itemUrl === currentPath) return true;
+      return !hasChildren && currentPath.startsWith(`${itemUrl}/`);
     });
 
-    console.log("DEBUG PERMISSIONS", { currentPath, matchedItem, permissions: {
-      canRead: matchedItem?.permission?.read ?? false,
-      canCreate: matchedItem?.permission?.write ?? false,
-      canUpdate: matchedItem?.permission?.put ?? false,
-      canDelete: matchedItem?.permission?.delete ?? false,
-    }});
     return {
-      canRead: matchedItem?.permission?.read ?? false,
-      canCreate: matchedItem?.permission?.write ?? false, // Maps to "Add" button
-      canUpdate: matchedItem?.permission?.put ?? false,   // Maps to "Edit" button
-      canDelete: matchedItem?.permission?.delete ?? false, // Maps to "Delete" button
+      canRead: matched ? matched.isReadable : false,
+      canCreate:
+        matched && matched.isReadable
+          ? (matched.item.permission?.write ?? false)
+          : false, // Maps to "Add" button
+      canUpdate:
+        matched && matched.isReadable
+          ? (matched.item.permission?.put ?? false)
+          : false, // Maps to "Edit" button
+      canDelete:
+        matched && matched.isReadable
+          ? (matched.item.permission?.delete ?? false)
+          : false, // Maps to "Delete" button
     };
   }, [navItems, location.pathname]);
 

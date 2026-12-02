@@ -78,43 +78,55 @@ export const PageTabs: React.FC = () => {
 
   // Close dropdown on outside click, window resize, or escape key
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const closeDropdown = () => {
+      setIsDropdownOpen(false);
+      setDropdownPos(null);
+      setSearchQuery("");
+    };
+    const handleClickOutside = (e: Event) => {
+      const target = e.target as Node | null;
       if (
+        target &&
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node) &&
+        !dropdownRef.current.contains(target) &&
         moreButtonRef.current &&
-        !moreButtonRef.current.contains(e.target as Node)
+        !moreButtonRef.current.contains(target)
       ) {
-        setIsDropdownOpen(false);
-        setDropdownPos(null);
-        setSearchQuery("");
+        closeDropdown();
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsDropdownOpen(false);
-        setDropdownPos(null);
-        setSearchQuery("");
+        closeDropdown();
       }
     };
     const handleScrollOrResize = () => {
       if (isDropdownOpen) {
-        setIsDropdownOpen(false);
-        setDropdownPos(null);
-        setSearchQuery("");
+        closeDropdown();
       }
     };
     if (isDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("pointerdown", handleClickOutside, true);
+      document.addEventListener("mousedown", handleClickOutside, true);
       document.addEventListener("keydown", handleKeyDown);
       window.addEventListener("resize", handleScrollOrResize);
     }
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside, true);
+      document.removeEventListener("mousedown", handleClickOutside, true);
       document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleScrollOrResize);
     };
   }, [isDropdownOpen]);
+
+  // Close overflow dropdown when active route/tab changes
+  useEffect(() => {
+    if (isDropdownOpen) {
+      setIsDropdownOpen(false);
+      setDropdownPos(null);
+      setSearchQuery("");
+    }
+  }, [activeTabPath]);
 
   // Primary calculation: Strict 2 Lines with guaranteed space for "+N more" button on Line 2
   useLayoutEffect(() => {

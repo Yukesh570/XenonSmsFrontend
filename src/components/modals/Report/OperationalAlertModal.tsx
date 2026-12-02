@@ -25,6 +25,7 @@ interface OperationalAlertModalProps {
   setAckAssignTo: (val: string) => void;
   isAcknowledging: boolean;
   onAcknowledge: () => void;
+  canAcknowledge?: boolean;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -47,6 +48,7 @@ export const OperationalAlertModal: React.FC<OperationalAlertModalProps> = ({
   setAckAssignTo,
   isAcknowledging,
   onAcknowledge,
+  canAcknowledge = true,
 }) => {
   if (!isOpen || !viewRow) return null;
 
@@ -122,7 +124,7 @@ export const OperationalAlertModal: React.FC<OperationalAlertModalProps> = ({
         </fieldset>
 
         {/* Acknowledge / Reassign Action */}
-        {viewRow.status !== "RESOLVED" && (
+        {canAcknowledge && viewRow.status !== "RESOLVED" && (
           <fieldset className="border border-primary/30 dark:border-primary/40 rounded-lg p-4 bg-primary/[0.02]">
             <legend className="text-sm font-semibold text-primary px-2">
               Acknowledge & Assign Ownership

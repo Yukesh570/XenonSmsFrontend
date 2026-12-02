@@ -24,6 +24,7 @@ import {
   getEntityLabel,
   notifyApiError,
 } from "../../../pages/Governance/governanceUiHelpers";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface ChangeRequestDetailModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
   changeRequest,
   onUpdated,
 }) => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [bulkJob, setBulkJob] = useState<BulkImportJobDto | null>(null);
   const [bulkRows, setBulkRows] = useState<BulkImportRowDto[]>([]);
   const [loadingBulkRows, setLoadingBulkRows] = useState(false);
@@ -107,13 +109,19 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
     }
   };
 
-  const isActionable = [
-    "DRAFT",
-    "PENDING_APPROVAL",
-    "APPROVED",
-    "SCHEDULED",
-    "ACTIVE",
-  ].includes(changeRequest.status);
+  const canCancelRequest = canDelete || canUpdate;
+  const canCreateOrSubmit = canCreate || canUpdate;
+  const canReviewRequest = canUpdate;
+
+  const isActionable =
+    (canCancelRequest || canCreateOrSubmit || canReviewRequest) &&
+    [
+      "DRAFT",
+      "PENDING_APPROVAL",
+      "APPROVED",
+      "SCHEDULED",
+      "ACTIVE",
+    ].includes(changeRequest.status);
 
   const clientLabel =
     changeRequest.clientScope__name ||
@@ -421,25 +429,26 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
             Close
           </Button>
 
-          {["DRAFT", "PENDING_APPROVAL", "APPROVED", "SCHEDULED"].includes(
-            changeRequest.status
-          ) && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={actionBusy}
-              onClick={() =>
-                runAction(
-                  () => cancelGovernanceChangeRequestApi(changeRequest.id, decisionReason),
-                  "Change request cancelled"
-                )
-              }
-            >
-              Cancel Request
-            </Button>
-          )}
+          {canCancelRequest &&
+            ["DRAFT", "PENDING_APPROVAL", "APPROVED", "SCHEDULED"].includes(
+              changeRequest.status
+            ) && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={actionBusy}
+                onClick={() =>
+                  runAction(
+                    () => cancelGovernanceChangeRequestApi(changeRequest.id, decisionReason),
+                    "Change request cancelled"
+                  )
+                }
+              >
+                Cancel Request
+              </Button>
+            )}
 
-          {changeRequest.status === "ACTIVE" && (
+          {canCreateOrSubmit && changeRequest.status === "ACTIVE" && (
             <Button
               type="button"
               variant="secondary"
@@ -459,7 +468,7 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
             </Button>
           )}
 
-          {changeRequest.status === "PENDING_APPROVAL" && (
+          {canReviewRequest && changeRequest.status === "PENDING_APPROVAL" && (
             <>
               <Button
                 type="button"
@@ -495,7 +504,7 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
             </>
           )}
 
-          {changeRequest.status === "DRAFT" && (
+          {canCreateOrSubmit && changeRequest.status === "DRAFT" && (
             <Button
               type="button"
               variant="primary"
@@ -511,7 +520,7 @@ export const ChangeRequestDetailModal: React.FC<ChangeRequestDetailModalProps> =
             </Button>
           )}
 
-          {["APPROVED", "SCHEDULED"].includes(changeRequest.status) && (
+          {canReviewRequest && ["APPROVED", "SCHEDULED"].includes(changeRequest.status) && (
             <Button
               type="button"
               variant="primary"

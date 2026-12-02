@@ -1,12 +1,82 @@
 import React, { useState, useEffect, useContext, useMemo } from "react";
-import { useLocation, UNSAFE_LocationContext as LocationContext } from "react-router-dom";
+import { useLocation, useNavigate, UNSAFE_LocationContext as LocationContext } from "react-router-dom";
+import { ShieldAlert } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import PageTabs from "./PageTabs";
+import Button from "../ui/Button";
 import { NavItemsContext } from "../../context/navItemsContext";
 import { TabContext } from "../../context/TabContext";
 import { getGeneralSettingsApi } from "../../api/settingApi/generalSettingsApi/generalSettingsApi";
 import { getComponentByPath } from "../../routes/AppRoutes";
+import { usePagePermissions } from "../../hooks/usePagePermissions";
+import type { navUserData } from "../../api/navUserRelationApi/navUserRelationApi";
+import NotFound from "../../pages/error/notFound";
+
+const ALWAYS_READABLE_PATHS = new Set([
+  "/change-password",
+  "/changePassword",
+  "/notifications",
+]);
+
+const findFirstReadablePath = (items: navUserData[]): string | null => {
+  for (const item of items) {
+    if (!item?.permission?.read) continue;
+    if (item.children && item.children.length > 0) {
+      const childPath = findFirstReadablePath(item.children);
+      if (childPath) return childPath;
+    } else if (item.url) {
+      const clean = String(item.url).replace(/^\/+/, "");
+      return clean === "dashboard" || clean === "dashboard/dashboard"
+        ? "/dashboard"
+        : `/${clean}`;
+    }
+  }
+  return null;
+};
+
+const GuardedTabContent: React.FC<{
+  tabPath: string;
+  isActive: boolean;
+  Component: React.ComponentType<{ isActive?: boolean }>;
+}> = ({ tabPath, isActive, Component }) => {
+  const { canRead } = usePagePermissions();
+  const { navItems } = useContext(NavItemsContext);
+  const navigate = useNavigate();
+
+  const normalizedPath = tabPath.split("?")[0];
+  const isAllowed =
+    Component === NotFound ||
+    ALWAYS_READABLE_PATHS.has(normalizedPath) ||
+    canRead;
+
+  if (!isAllowed) {
+    const fallbackPath = navItems?.results
+      ? findFirstReadablePath(navItems.results)
+      : null;
+
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-6">
+        <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-4">
+          <ShieldAlert className="w-8 h-8 text-red-600 dark:text-red-400" />
+        </div>
+        <h2 className="text-2xl font-semibold text-text-primary dark:text-white mb-2">
+          Access Denied
+        </h2>
+        <p className="text-sm text-text-secondary dark:text-gray-400 max-w-md mb-6">
+          You do not have permission to view this page. Contact an administrator if you need access.
+        </p>
+        {fallbackPath && fallbackPath !== normalizedPath && (
+          <Button variant="primary" onClick={() => navigate(fallbackPath)}>
+            Go to Allowed Page
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return <Component isActive={isActive} />;
+};
 
 // Scoped Tab Pane: Freezes the location for this tab so background pages never detect global URL changes
 const TabPane: React.FC<{
@@ -36,7 +106,11 @@ const TabPane: React.FC<{
         style={{ display: isActive ? "block" : "none" }}
       >
         <LocationContext.Provider value={scopedLocationValue}>
-          <Component isActive={isActive} />
+          <GuardedTabContent
+            tabPath={tabPath}
+            isActive={isActive}
+            Component={Component}
+          />
         </LocationContext.Provider>
       </div>
     );

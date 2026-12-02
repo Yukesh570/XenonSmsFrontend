@@ -6,8 +6,10 @@ import { getPendingTransactionsApi, verifyTransactionApi } from "../../../api/fi
 import DataTable from "../../../components/ui/DataTable";
 import Button from "../../../components/ui/Button";
 import { formatDateTime } from "../../../helper/dateFormatter";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 const PendingApprovalsPage: React.FC = () => {
+  const { canUpdate } = usePagePermissions();
   const [transactions, setTransactions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [verifyingId, setVerifyingId] = useState<number | null>(null);
@@ -34,6 +36,10 @@ const PendingApprovalsPage: React.FC = () => {
   }, []);
 
   const handleApprove = async (transactionId: number) => {
+    if (!canUpdate) {
+      toast.error("Action locked: No permission to approve transactions.");
+      return;
+    }
     setVerifyingId(transactionId);
     try {
       await verifyTransactionApi({ transaction_id: transactionId });
@@ -97,7 +103,7 @@ const PendingApprovalsPage: React.FC = () => {
                     size="sm" 
                     variant="primary" 
                     onClick={() => handleApprove(row.id)}
-                    disabled={verifyingId === row.id}
+                    disabled={verifyingId === row.id || !canUpdate}
                   >
                     {verifyingId === row.id ? "Approving..." : "Approve"}
                   </Button>

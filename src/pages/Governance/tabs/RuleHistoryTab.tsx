@@ -34,6 +34,7 @@ import {
   getEntityLabel,
   notifyApiError,
 } from "../governanceUiHelpers";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface RuleHistoryTabProps {
   selectedClientId?: number | null;
@@ -192,6 +193,8 @@ const DEFAULT_RULE_HISTORY_COLUMNS: ColumnDef[] = [
 ];
 
 export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId }) => {
+  const { canCreate, canUpdate } = usePagePermissions();
+  const canRollback = canCreate || canUpdate;
   const [versionsList, setVersionsList] = useState<GovernedRuleVersionListDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [listLoading, setListLoading] = useState(false);
@@ -290,6 +293,10 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
   };
 
   const handleRollbackToVersion = async (ver: GovernedRuleVersionDto) => {
+    if (!canRollback) {
+      toast.error("Action locked: No permission to rollback rules.");
+      return;
+    }
     setRollingBackId(ver.id);
     try {
       const existing = await getGovernanceChangeRequestsApi({
@@ -597,7 +604,7 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
                               Activated {formatDateTime(ver.activatedAt || ver.createdAt)}
                               {ver.activatedBy__username ? ` by ${ver.activatedBy__username}` : ""}
                             </span>
-                            {!isLatest && (
+                            {!isLatest && canRollback && (
                               <Button
                                 size="sm"
                                 variant="secondary"

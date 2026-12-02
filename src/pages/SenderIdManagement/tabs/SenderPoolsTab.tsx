@@ -12,6 +12,7 @@ import Modal from "../../../components/ui/Modal";
 import { DeleteModal } from "../../../components/modals/DeleteModal";
 import ContextMenu, { type ContextMenuItem } from "../../../components/ui/ContextMenu";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
+import { usePagePermissions } from "../../../hooks/usePagePermissions";
 import {
   getSenderPoolsApi,
   createSenderPoolApi,
@@ -44,6 +45,7 @@ const DEFAULT_SEARCH_COLUMNS = ["name", "selectionMode", "status"];
 const DEFAULT_TABLE_COLUMNS = ["id", "name", "selectionMode", "items", "status"];
 
 export const SenderPoolsTab: React.FC = () => {
+  const { canCreate, canUpdate, canDelete } = usePagePermissions();
   const [pools, setPools] = useState<SenderPool[]>([]);
   const [items, setItems] = useState<SenderPoolItem[]>([]);
   const [selectedPool, setSelectedPool] = useState<SenderPool | null>(null);
@@ -191,12 +193,14 @@ export const SenderPoolsTab: React.FC = () => {
   };
 
   const handleOpenAddPool = () => {
+    if (!canCreate) return;
     setEditingPoolId(null);
     setNewPool({ name: "", selectionMode: "RANDOM", status: "ACTIVE" });
     setShowPoolForm(true);
   };
 
   const handleOpenEditPool = (pool: SenderPool) => {
+    if (!canUpdate) return;
     setEditingPoolId(pool.id!);
     setNewPool({
       name: pool.name,
@@ -213,6 +217,10 @@ export const SenderPoolsTab: React.FC = () => {
 
   const handleSavePool = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (editingPoolId ? !canUpdate : !canCreate) {
+      toast.error("Action locked: No permission to save sender pool.");
+      return;
+    }
     if (!newPool.name?.trim()) {
       toast.error("Pool name is required");
       return;
@@ -239,7 +247,7 @@ export const SenderPoolsTab: React.FC = () => {
   };
 
   const handleDeletePool = async () => {
-    if (!deletePoolId) return;
+    if (!canDelete || !deletePoolId) return;
     setIsDeletingPool(true);
     try {
       await deleteSenderPoolApi(deletePoolId);
@@ -423,17 +431,25 @@ export const SenderPoolsTab: React.FC = () => {
           icon: <List size={16} />,
           onClick: () => handleOpenManageItems(selectedRowPool),
         },
-        {
-          label: "Edit Sender Pool",
-          icon: <Edit size={16} />,
-          onClick: () => handleOpenEditPool(selectedRowPool),
-        },
-        {
-          label: "Delete Sender Pool",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => setDeletePoolId(selectedRowPool.id!),
-        },
+        ...(canUpdate
+          ? [
+              {
+                label: "Edit Sender Pool",
+                icon: <Edit size={16} />,
+                onClick: () => handleOpenEditPool(selectedRowPool),
+              },
+            ]
+          : []),
+        ...(canDelete
+          ? [
+              {
+                label: "Delete Sender Pool",
+                icon: <Trash size={16} />,
+                variant: "danger" as const,
+                onClick: () => setDeletePoolId(selectedRowPool.id!),
+              },
+            ]
+          : []),
       ]
     : [];
 
@@ -491,19 +507,24 @@ export const SenderPoolsTab: React.FC = () => {
     setSelectedRowItem(item);
   };
 
-  const itemContextMenuItems: ContextMenuItem[] = selectedRowItem
-    ? [
-        {
-          label: "Delete Number",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => setDeleteItem(selectedRowItem),
-        },
-      ]
-    : [];
+  const itemContextMenuItems: ContextMenuItem[] =
+    selectedRowItem && canDelete
+      ? [
+          {
+            label: "Delete Number",
+            icon: <Trash size={16} />,
+            variant: "danger",
+            onClick: () => setDeleteItem(selectedRowItem),
+          },
+        ]
+      : [];
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreate) {
+      toast.error("Action locked: No permission to add pool numbers.");
+      return;
+    }
     if (!selectedPool?.id || !newItem.senderId?.trim()) {
       toast.error("Sender ID is required");
       return;
@@ -527,7 +548,7 @@ export const SenderPoolsTab: React.FC = () => {
   };
 
   const handleDeleteItem = async () => {
-    if (!deleteItem?.id || !selectedPool?.id) return;
+    if (!canDelete || !deleteItem?.id || !selectedPool?.id) return;
     setIsDeletingItem(true);
     try {
       await deleteSenderPoolItemApi(deleteItem.id);
@@ -581,16 +602,18 @@ export const SenderPoolsTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <Button
-            type="button"
-            variant="primary"
-            onClick={handleOpenAddPool}
-            leftIcon={<Plus size={16} />}
-          >
-            Add Sender Pool
-          </Button>
-        </div>
+        {canCreate && (
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={handleOpenAddPool}
+              leftIcon={<Plus size={16} />}
+            >
+              Add Sender Pool
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Dynamic FilterCard */}
@@ -801,15 +824,17 @@ export const SenderPoolsTab: React.FC = () => {
             onReorderColumns={handleReorderItemColumns}
             resizableColumns={true}
             headerActions={
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setShowItemForm(true)}
-                leftIcon={<Plus size={15} />}
-              >
-                Add Number
-              </Button>
+              canCreate ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowItemForm(true)}
+                  leftIcon={<Plus size={15} />}
+                >
+                  Add Number
+                </Button>
+              ) : undefined
             }
             renderRow={(item: SenderPoolItem, index: number) => (
               <tr

@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { toast } from "react-toastify";
 import { Eye, EyeOff } from "lucide-react";
 import Modal from "../../ui/Modal";
 import Input from "../../ui/Input";
 import Select from "../../ui/Select";
 import Button from "../../ui/Button";
+import PasswordStrength, {
+  PasswordMatchIndicator,
+  validatePassword,
+  isPasswordValid,
+} from "../../ui/PasswordStrength";
 import {
   createUserApi,
   updateUserApi,
@@ -50,6 +55,11 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const passwordCriteria = useMemo(
+    () => validatePassword(formData.password || ""),
+    [formData.password],
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -103,13 +113,27 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
         toast.error("Password is required.");
         return;
       }
+      if (!isPasswordValid(formData.password)) {
+        toast.error("Password does not meet all security criteria.");
+        return;
+      }
       if (formData.password !== formData.confirm_password) {
         toast.error("Passwords do not match.");
         return;
       }
-    } else if (formData.password && formData.password !== formData.confirm_password) {
-      toast.error("Passwords do not match.");
-      return;
+    } else if (formData.password || formData.confirm_password) {
+      if (!formData.password) {
+        toast.error("Please enter the new password.");
+        return;
+      }
+      if (!isPasswordValid(formData.password)) {
+        toast.error("Password does not meet all security criteria.");
+        return;
+      }
+      if (formData.password !== formData.confirm_password) {
+        toast.error("Passwords do not match.");
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -241,7 +265,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
                 type={showPassword ? "text" : "password"}
                 value={formData.password || ""}
                 onChange={(e) => handleFieldChange("password", e.target.value)}
-                placeholder="Enter password"
+                placeholder={editingUser ? "Leave blank to keep current" : "Enter password"}
                 autoComplete="new-password"
                 data-lpignore="true"
                 data-1p-ignore="true"
@@ -250,37 +274,47 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-gray-500 hover:text-gray-700"
+                    className="flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 }
               />
-              <Input
-                id="user-creation-confirm-password"
-                label="Confirm Password"
-                name="user_creation_confirm_password"
-                type={showConfirmPassword ? "text" : "password"}
-                value={formData.confirm_password || ""}
-                onChange={(e) =>
-                  handleFieldChange("confirm_password", e.target.value)
-                }
-                placeholder="Confirm password"
-                autoComplete="new-password"
-                data-lpignore="true"
-                data-1p-ignore="true"
-                required={!editingUser}
-                rightIcon={
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-gray-500 hover:text-gray-700"
-                  >
-                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                }
-              />
+              <div>
+                <Input
+                  id="user-creation-confirm-password"
+                  label="Confirm Password"
+                  name="user_creation_confirm_password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={formData.confirm_password || ""}
+                  onChange={(e) =>
+                    handleFieldChange("confirm_password", e.target.value)
+                  }
+                  placeholder="Confirm password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  required={!editingUser}
+                  rightIcon={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  }
+                />
+                <PasswordMatchIndicator
+                  password={formData.password || ""}
+                  confirmPassword={formData.confirm_password || ""}
+                />
+              </div>
             </div>
+            <PasswordStrength
+              criteria={passwordCriteria}
+              passwordLength={(formData.password || "").length}
+            />
           </fieldset>
         )}
 
