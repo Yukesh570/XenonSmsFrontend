@@ -5,6 +5,8 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { NavItemsContext } from "../../context/navItemsContext";
 import { ThemeContext } from "../../context/themeContext";
+import { useAuth } from "../../context/AuthContext";
+import { containsRoleNavItem, isAdminUser } from "../../hooks/usePagePermissions";
 import LightLogo from "../../assets/logos/Primary.png";
 import DarkLogo from "../../assets/logos/Primary White.png";
 import type { navUserData } from "../../api/navUserRelationApi/navUserRelationApi";
@@ -32,6 +34,8 @@ const Tooltip = ({ text, top, left }: { text: string; top: number; left: number;
 const Sidebar = ({ isCollapsed, isMobileOpen, closeMobileSidebar }: SidebarProps) => {
   const { navItems } = useContext(NavItemsContext);
   const { theme } = useContext(ThemeContext);
+  const { payload } = useAuth();
+  const isAdmin = isAdminUser(payload?.userType);
   const [openItems, setOpenItems] = useState<Record<number, boolean>>({});
   const location = useLocation();
   const navRef = useRef<HTMLElement>(null);
@@ -100,9 +104,21 @@ const Sidebar = ({ isCollapsed, isMobileOpen, closeMobileSidebar }: SidebarProps
 
   const handleMouseLeave = () => setHoveredItem(null);
 
-  const renderNavItems = (items: PaginatedResponse<navUserData>, level = 0) => {
+  const canShowItem = (item: navUserData, parentBlocked: boolean): boolean => {
+    if (isAdmin && containsRoleNavItem(item)) return true;
+    if (parentBlocked) return false;
+    return Boolean(item.permission?.read);
+  };
+
+  const renderNavItems = (
+    items: PaginatedResponse<navUserData>,
+    level = 0,
+    parentBlocked = false
+  ) => {
     return items.results.map((item) => {
-      if (!item.permission?.read) return null;
+      if (!canShowItem(item, parentBlocked)) return null;
+
+      const nextParentBlocked = parentBlocked || !item.permission?.read;
 
       const hasChildren = item.children && item.children.length > 0;
       const isOpen = item.id ? openItems[item.id] : false;
@@ -153,7 +169,11 @@ const Sidebar = ({ isCollapsed, isMobileOpen, closeMobileSidebar }: SidebarProps
           </NavLink>
           {hasChildren && isOpen && (
             <div className={`overflow-hidden transition-all duration-300 ${isActuallyCollapsed ? "bg-gray-100 dark:bg-gray-800/50 rounded-xl mx-1 mb-2 py-1 border border-gray-100 dark:border-gray-700" : "border-l-2 border-gray-100 dark:border-gray-700 ml-5 my-1"}`}>
-              {renderNavItems({ count: 0, next: null, previous: null, results: item.children! }, level + 1)}
+              {renderNavItems(
+                { count: 0, next: null, previous: null, results: item.children! },
+                level + 1,
+                nextParentBlocked
+              )}
             </div>
           )}
         </div>

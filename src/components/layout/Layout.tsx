@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useContext, useMemo } from "react";
 import { useLocation, useNavigate, UNSAFE_LocationContext as LocationContext } from "react-router-dom";
-import { ShieldAlert } from "lucide-react";
+import { ArrowLeft, Home } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import PageTabs from "./PageTabs";
 import Button from "../ui/Button";
+import StatusPage from "../ui/StatusPage";
+import ErrorBoundary from "../ui/ErrorBoundary";
 import { NavItemsContext } from "../../context/navItemsContext";
 import { TabContext } from "../../context/TabContext";
 import { getGeneralSettingsApi } from "../../api/settingApi/generalSettingsApi/generalSettingsApi";
 import { getComponentByPath } from "../../routes/AppRoutes";
-import { usePagePermissions } from "../../hooks/usePagePermissions";
+import { isAdminUser, isRoleNavItem, usePagePermissions } from "../../hooks/usePagePermissions";
+import { useAuth } from "../../context/AuthContext";
 import type { navUserData } from "../../api/navUserRelationApi/navUserRelationApi";
 import NotFound from "../../pages/error/notFound";
 
@@ -35,6 +38,20 @@ const findFirstReadablePath = (items: navUserData[]): string | null => {
   return null;
 };
 
+const findRolePath = (items: navUserData[]): string | null => {
+  for (const item of items) {
+    if (isRoleNavItem(item) && item.url) {
+      const clean = String(item.url).replace(/^\/+|\/+$/g, "");
+      return `/${clean}`;
+    }
+    if (item.children && item.children.length > 0) {
+      const childRole = findRolePath(item.children);
+      if (childRole) return childRole;
+    }
+  }
+  return null;
+};
+
 const GuardedTabContent: React.FC<{
   tabPath: string;
   isActive: boolean;
@@ -42,36 +59,91 @@ const GuardedTabContent: React.FC<{
 }> = ({ tabPath, isActive, Component }) => {
   const { canRead } = usePagePermissions();
   const { navItems } = useContext(NavItemsContext);
+  const { payload } = useAuth();
   const navigate = useNavigate();
 
   const normalizedPath = tabPath.split("?")[0];
+  const isAdmin = isAdminUser(payload?.userType);
+  const isAdminRolePage =
+    isAdmin && (normalizedPath === "/role" || normalizedPath.endsWith("/role"));
+
   const isAllowed =
     Component === NotFound ||
     ALWAYS_READABLE_PATHS.has(normalizedPath) ||
+    isAdminRolePage ||
     canRead;
 
   if (!isAllowed) {
     const fallbackPath = navItems?.results
       ? findFirstReadablePath(navItems.results)
       : null;
+    const adminRolePath =
+      isAdmin && !fallbackPath
+        ? (navItems?.results ? findRolePath(navItems.results) : null) || "/role"
+        : null;
+    const primaryTargetPath =
+      fallbackPath && fallbackPath !== normalizedPath
+        ? fallbackPath
+        : adminRolePath && adminRolePath !== normalizedPath
+          ? adminRolePath
+          : null;
 
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-6">
-        <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-4">
-          <ShieldAlert className="w-8 h-8 text-red-600 dark:text-red-400" />
-        </div>
-        <h2 className="text-2xl font-semibold text-text-primary dark:text-white mb-2">
-          Access Denied
-        </h2>
-        <p className="text-sm text-text-secondary dark:text-gray-400 max-w-md mb-6">
-          You do not have permission to view this page. Contact an administrator if you need access.
-        </p>
-        {fallbackPath && fallbackPath !== normalizedPath && (
-          <Button variant="primary" onClick={() => navigate(fallbackPath)}>
-            Go to Allowed Page
-          </Button>
-        )}
-      </div>
+      <StatusPage
+        code="403"
+        title="Access Denied"
+        description={
+          <>
+            You do not have permission to view this page.
+            <br />
+            Contact an administrator if you need access.
+          </>
+        }
+        illustration={
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-36 h-36 mb-4"
+            viewBox="0 0 200 200"
+            fill="none"
+          >
+            <circle cx="100" cy="100" r="88" stroke="var(--color-primary)" strokeOpacity="0.2" strokeWidth="3" />
+            <circle cx="100" cy="100" r="64" fill="var(--color-primary)" fillOpacity="0.12" />
+            <rect x="68" y="90" width="64" height="48" rx="10" fill="var(--color-primary)" />
+            <path
+              d="M80 90V76C80 64.9543 88.9543 56 100 56C111.046 56 120 64.9543 120 76V90"
+              stroke="var(--color-primary)"
+              strokeWidth="8"
+              strokeLinecap="round"
+            />
+            <circle cx="100" cy="111" r="6" fill="white" />
+            <path d="M100 115V125" stroke="white" strokeWidth="4.5" strokeLinecap="round" />
+          </svg>
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              leftIcon={<ArrowLeft size={14} />}
+              onClick={() => navigate(-1)}
+            >
+              Go Back
+            </Button>
+            {primaryTargetPath && (
+              <Button
+                variant="primary"
+                leftIcon={<Home size={14} />}
+                onClick={() => navigate(primaryTargetPath)}
+              >
+                {primaryTargetPath === "/dashboard"
+                  ? "Go Back Home"
+                  : adminRolePath && primaryTargetPath === adminRolePath
+                    ? "Manage User Permissions"
+                    : "Go to Allowed Page"}
+              </Button>
+            )}
+          </>
+        }
+      />
     );
   }
 
@@ -86,6 +158,7 @@ const TabPane: React.FC<{
   Component: React.ComponentType<any>;
 }> = React.memo(
   ({ tabPath, tabId, isActive, Component }) => {
+    const navigate = useNavigate();
     const scopedLocationValue = useMemo(() => {
       const [pathPart, searchPart] = tabPath.split("?");
       return {
@@ -102,15 +175,17 @@ const TabPane: React.FC<{
 
     return (
       <div
-        className={isActive ? "w-full" : "hidden"}
-        style={{ display: isActive ? "block" : "none" }}
+        className={isActive ? "w-full flex-1 flex flex-col" : "hidden"}
+        style={{ display: isActive ? "flex" : "none" }}
       >
         <LocationContext.Provider value={scopedLocationValue}>
-          <GuardedTabContent
-            tabPath={tabPath}
-            isActive={isActive}
-            Component={Component}
-          />
+          <ErrorBoundary key={tabPath} onGoHome={() => navigate("/")}>
+            <GuardedTabContent
+              tabPath={tabPath}
+              isActive={isActive}
+              Component={Component}
+            />
+          </ErrorBoundary>
         </LocationContext.Provider>
       </div>
     );
@@ -273,7 +348,7 @@ const Layout: React.FC = () => {
         <Navbar onToggleSidebar={toggleSidebar} />
 
         <div className="flex-1 relative overflow-hidden flex flex-col w-full">
-          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-secondary dark:bg-gray-900 p-2.5 md:px-4 md:py-3 w-full relative">
+          <main className="flex-1 flex flex-col overflow-x-hidden overflow-y-auto bg-secondary dark:bg-gray-900 p-2.5 md:px-4 md:py-3 w-full relative">
             {tabs.map((tab) => {
               const isActive =
                 activeNormalizedPath === tab.path ||

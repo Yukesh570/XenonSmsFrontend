@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import AppRoutes from "./routes/AppRoutes";
 import ToastManager from "./components/ui/ToastManager";
+import ErrorBoundary from "./components/ui/ErrorBoundary";
 
 function App() {
   useEffect(() => {
@@ -20,11 +21,11 @@ function App() {
   }, []);
 
   return (
-    <>
+    <ErrorBoundary fullScreen>
       <AppRoutes />
 
       <ToastManager />
-    </>
+    </ErrorBoundary>
   );
 }
 

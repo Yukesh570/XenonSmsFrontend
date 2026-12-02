@@ -1,40 +1,55 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Home } from "lucide-react";
+import Button from "../../components/ui/Button";
+import StatusPage from "../../components/ui/StatusPage";
 
 const NotFound = () => {
+  const navigate = useNavigate();
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-800 px-6 -mt-20">
-      {/* Illustration */}
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-64 h-64 mb-8"
-        viewBox="0 0 1024 1024"
-        fill="none"
-      >
-        <path
-          d="M256 512a256 256 0 11512 0 256 256 0 01-512 0z"
-          fill="#e0e7ff"
-        />
-        <path
-          d="M341 512h60v-90h60v90h60v60h-60v90h-60v-90h-60v-60zM603 512h60v-90h60v90h60v60h-60v90h-60v-90h-60v-60z"
-          fill="#4f46e5"
-        />
-        <circle cx="512" cy="512" r="380" stroke="#c7d2fe" strokeWidth="16" />
-      </svg>
-
-      {/* Title */}
-      <h1 className="text-5xl font-bold text-indigo-600 mb-4">404</h1>
-      <p className="text-lg text-gray-900 dark:text-white mb-6 text-center max-w-md">
-        Oops! The page you’re looking for doesn’t exist or has been moved.
-      </p>
-
-      {/* Button */}
-      <Link
-        to="/"
-        className="bg-indigo-600 text-white px-6 py-3 rounded-lg shadow hover:bg-indigo-700 transition"
-      >
-        Go Back Home
-      </Link>
-    </div>
+    <StatusPage
+      code="404"
+      title="Page Not Found"
+      description={
+        <>
+          Oops! The page you’re looking for doesn’t exist.
+          <br />
+          It may have been moved or removed.
+        </>
+      }
+      illustration={
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-36 h-36 mb-4"
+          viewBox="0 0 200 200"
+          fill="none"
+        >
+          <circle cx="100" cy="100" r="88" stroke="var(--color-primary)" strokeOpacity="0.2" strokeWidth="3" />
+          <circle cx="100" cy="100" r="64" fill="var(--color-primary)" fillOpacity="0.12" />
+          <circle cx="94" cy="94" r="28" fill="var(--color-primary)" />
+          <path d="M115 115L134 134" stroke="var(--color-primary)" strokeWidth="10" strokeLinecap="round" />
+          <path d="M86 86L102 102M102 86L86 102" stroke="white" strokeWidth="4.5" strokeLinecap="round" />
+        </svg>
+      }
+      actions={
+        <>
+          <Button
+            variant="secondary"
+            leftIcon={<ArrowLeft size={14} />}
+            onClick={() => navigate(-1)}
+          >
+            Go Back
+          </Button>
+          <Button
+            variant="primary"
+            leftIcon={<Home size={14} />}
+            onClick={() => navigate("/")}
+          >
+            Go Back Home
+          </Button>
+        </>
+      }
+    />
   );
 };
 

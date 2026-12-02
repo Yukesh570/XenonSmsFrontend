@@ -23,6 +23,7 @@ import { useContext, Fragment, useState, useEffect, useRef, useMemo } from "reac
 import { ThemeContext } from "../../context/themeContext";
 import { useAuth } from "../../context/AuthContext";
 import { NavItemsContext } from "../../context/navItemsContext";
+import { isAdminUser, isRoleNavItem } from "../../hooks/usePagePermissions";
 import type { navUserData } from "../../api/navUserRelationApi/navUserRelationApi";
 import {
   Menu as HeadlessMenu,
@@ -125,12 +126,21 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
   }, [currentTime, appTimezone]);
 
   // Extract all searchable readable module pages dynamically from navItems context
+  const isAdmin = isAdminUser(payload?.userType);
+
   const searchableModules = useMemo(() => {
     if (!navItems?.results) return [];
     const list: { title: string; path: string; category?: string }[] = [];
-    const walk = (items: navUserData[], parentLabel?: string) => {
+    const walk = (
+      items: navUserData[],
+      parentLabel?: string,
+      parentReadable = true
+    ) => {
       items.forEach((item) => {
-        if (item.permission?.read && item.url && item.label) {
+        const itemReadable = parentReadable && Boolean(item.permission?.read);
+        const canSearchLeaf = itemReadable || (isAdmin && isRoleNavItem(item));
+
+        if (canSearchLeaf && item.url && item.label) {
           if (!item.children || item.children.length === 0) {
             list.push({
               title: item.label,
@@ -140,13 +150,13 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
           }
         }
         if (item.children && item.children.length > 0) {
-          walk(item.children, item.label);
+          walk(item.children, item.label, itemReadable);
         }
       });
     };
     walk(navItems.results);
     return list;
-  }, [navItems]);
+  }, [navItems, isAdmin]);
 
   // Filter modules based on search input
   const filteredModules = useMemo(() => {

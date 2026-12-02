@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useContext } from "react";
 import {
   MessageSquare,
   Activity,
@@ -21,6 +21,7 @@ import { NavLink } from "react-router-dom";
 import StatCard from "../../components/ui/StatCard";
 import DataTable from "../../components/ui/DataTable";
 import { CountryFlag } from "../../components/ui/CountryFlag";
+import { NavItemsContext } from "../../context/navItemsContext";
 import {
   AreaChart,
   Area,
@@ -115,6 +116,39 @@ const sortByColumn = <T,>(
 };
 
 const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
+  const { navItems } = useContext(NavItemsContext);
+  const clientSessionPath = useMemo(() => {
+    const walk = (items: any[]): string | null => {
+      for (const item of items) {
+        if (!item?.permission?.read) continue;
+        if (item.children && item.children.length > 0) {
+          const childPath = walk(item.children);
+          if (childPath) return childPath;
+        } else if (item.url) {
+          const clean = String(item.url).replace(/^\/+|\/+$/g, "");
+          if (clean === "clientSession" || clean.endsWith("/clientSession")) {
+            return `/${clean}`;
+          }
+        }
+      }
+      return null;
+    };
+    return navItems?.results ? walk(navItems.results) : null;
+  }, [navItems]);
+
+  const clientSessionPathRef = React.useRef<string | null>(clientSessionPath);
+  useEffect(() => {
+    clientSessionPathRef.current = clientSessionPath;
+    if (!isActive) return;
+    if (clientSessionPath) {
+      fetchClientSessionSummary();
+    } else {
+      setLiveSessions([]);
+      setActiveSessionsCount("-");
+      setIsLiveSessionsLoading(false);
+    }
+  }, [clientSessionPath, isActive]);
+
   const isActiveRef = React.useRef(isActive);
   useEffect(() => {
     const wasInactive = !isActiveRef.current;
@@ -434,9 +468,15 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
   };
 
   const fetchClientSessionSummary = async (isRefetch = false) => {
+    if (!clientSessionPathRef.current) {
+      setLiveSessions([]);
+      setActiveSessionsCount("-");
+      setIsLiveSessionsLoading(false);
+      return;
+    }
     if (!isRefetch) setIsLiveSessionsLoading(true);
     try {
-      const data = await getClientSessionSummaryApi();
+      const data = await getClientSessionSummaryApi(true);
       setLiveSessions(data);
 
       // Calculate total active sessions directly from the summary data!
@@ -1774,16 +1814,22 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             <Radio size={16} className="text-primary" />
             Live Client Sessions
           </h3>
-          <NavLink to="/clientSession">
-            <Button variant="secondary" size="sm" rightIcon={<ArrowRight size={14} />}>
-              View Details
-            </Button>
-          </NavLink>
+          {clientSessionPath && (
+            <NavLink to={clientSessionPath}>
+              <Button variant="secondary" size="sm" rightIcon={<ArrowRight size={14} />}>
+                View Details
+              </Button>
+            </NavLink>
+          )}
         </div>
         <div className="overflow-y-auto custom-scrollbar max-h-[220px]">
           {isLiveSessionsLoading ? (
             <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 text-center py-6">
               Loading sessions…
+            </p>
+          ) : !clientSessionPath ? (
+            <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 text-center py-6">
+              Client session details are hidden (ClientSession permission disabled).
             </p>
           ) : liveSessions.length > 0 ? (
             <table className="w-full text-left border-collapse">

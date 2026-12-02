@@ -18,10 +18,15 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Home,
+  Lock,
   RotateCcw,
   Save,
 } from "lucide-react";
-import { usePagePermissions } from "../../hooks/usePagePermissions";
+import {
+  isAdminUser,
+  isRoleNavItem,
+  usePagePermissions,
+} from "../../hooks/usePagePermissions";
 import { useAuth } from "../../context/AuthContext";
 const userTypeOptions = [
   { value: "ADMIN", label: "ADMIN" },
@@ -44,15 +49,7 @@ const flattenItems = (items: navUserData[]): navUserData[] =>
 const PermissionsTable = () => {
   const { canUpdate } = usePagePermissions();
   const { payload } = useAuth();
-  let storedUserType = "";
-  try {
-    const rawUser = localStorage.getItem("user");
-    if (rawUser) storedUserType = JSON.parse(rawUser)?.userType || "";
-  } catch {
-    // ignore invalid JSON
-  }
-  const isAdmin =
-    (payload?.userType || storedUserType).toUpperCase() === "ADMIN";
+  const isAdmin = isAdminUser(payload?.userType);
   const canEditPermissions = isAdmin || canUpdate;
   const [permissions, setPermissions] = useState<navUserData[]>([]);
   const [originalPermissions, setOriginalPermissions] = useState<navUserData[]>(
@@ -238,6 +235,8 @@ const renderRows = (items: navUserData[], level = 0) => {
       const isExpanded =
         isSearching || (navRelId !== undefined && expandedRows.includes(navRelId));
       const isModified = navRelId !== undefined && changedIds.has(navRelId);
+      const isAdminProtectedRoleRow =
+        selectedUserType === "ADMIN" && isRoleNavItem(item);
 
       return (
         <Fragment key={navRelId}>
@@ -313,32 +312,41 @@ const renderRows = (items: navUserData[], level = 0) => {
               </div>
             </td>
 
-            {(["read", "write", "delete", "put"] as PermissionKeys[]).map(
-              (key) => {
-                if (hasChildren && key !== "read") {
+            {isAdminProtectedRoleRow ? (
+              <td colSpan={4} className="px-4 py-2.5 text-center">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-700/70 text-text-secondary dark:text-gray-300 select-none">
+                  <Lock size={12} />
+                  Protected for ADMIN
+                </span>
+              </td>
+            ) : (
+              (["read", "write", "delete", "put"] as PermissionKeys[]).map(
+                (key) => {
+                  if (hasChildren && key !== "read") {
+                    return (
+                      <td key={key} className="px-4 py-2.5 text-center">
+                        <span className="text-gray-300 dark:text-gray-600 select-none">
+                          -
+                        </span>
+                      </td>
+                    );
+                  }
+
                   return (
                     <td key={key} className="px-4 py-2.5 text-center">
-                      <span className="text-gray-300 dark:text-gray-600 select-none">
-                        -
-                      </span>
+                      <div className="flex justify-center">
+                        <ToggleSwitch
+                          checked={item.permission![key]}
+                          disabled={!canEditPermissions}
+                          onChange={() =>
+                            handleToggle(item.permission!.NavRelationid!, key)
+                          }
+                        />
+                      </div>
                     </td>
                   );
                 }
-
-                return (
-                  <td key={key} className="px-4 py-2.5 text-center">
-                    <div className="flex justify-center">
-                      <ToggleSwitch
-                        checked={item.permission![key]}
-                        disabled={!canEditPermissions}
-                        onChange={() =>
-                          handleToggle(item.permission!.NavRelationid!, key)
-                        }
-                      />
-                    </div>
-                  </td>
-                );
-              }
+              )
             )}
           </tr>
 

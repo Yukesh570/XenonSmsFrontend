@@ -178,7 +178,8 @@ api.interceptors.response.use(
     }
 
     // Handle genuine 403 Forbidden (Only permission errors, NOT token expired)
-    if (!isLoginRequest && error.response.status === 403 && !isTokenExpired) {
+    const skipPermissionToast = Boolean((error.config as any)?.skipPermissionToast);
+    if (!isLoginRequest && error.response.status === 403 && !isTokenExpired && !skipPermissionToast) {
       const permissionMsg =
         error.response?.data?.detail ||
         error.response?.data?.error ||

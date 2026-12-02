@@ -3,6 +3,32 @@ import { useLocation } from "react-router-dom";
 import { NavItemsContext } from "../context/navItemsContext";
 import type { navUserData } from "../api/navUserRelationApi/navUserRelationApi";
 
+export const isAdminUser = (payloadUserType?: string): boolean => {
+  if (payloadUserType) {
+    return payloadUserType.toUpperCase() === "ADMIN";
+  }
+  try {
+    const rawUser = localStorage.getItem("user");
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      return String(parsed?.userType || "").toUpperCase() === "ADMIN";
+    }
+  } catch {
+    // ignore invalid JSON
+  }
+  return false;
+};
+
+export const isRoleNavItem = (item: navUserData): boolean => {
+  const cleanUrl = String(item?.url || "").replace(/^\/+|\/+$/g, "");
+  return cleanUrl === "role" || cleanUrl.endsWith("/role");
+};
+
+export const containsRoleNavItem = (item: navUserData): boolean => {
+  if (isRoleNavItem(item)) return true;
+  return Boolean(item.children?.some((child) => containsRoleNavItem(child)));
+};
+
 export const usePagePermissions = () => {
   const { navItems } = useContext(NavItemsContext);
   const location = useLocation();

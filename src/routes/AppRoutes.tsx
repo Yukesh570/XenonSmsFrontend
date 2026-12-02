@@ -1,12 +1,17 @@
 import React, { useContext, useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { RotateCcw, LogOut } from "lucide-react";
 import Layout from "../components/layout/Layout";
+import Button from "../components/ui/Button";
+import StatusPage from "../components/ui/StatusPage";
+import type { navUserData } from "../api/navUserRelationApi/navUserRelationApi";
 import Login from "../pages/Auth/Login";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import CustomDashboard from "../pages/CustomDashboard/CustomDashboard";
 import CreateSidebar from "../pages/module/ModuleList";
 import PermissionsTable from "../pages/role/role";
 import { useAuth } from "../context/AuthContext";
+import { isAdminUser } from "../hooks/usePagePermissions";
 import ChangePassword from "../pages/Auth/ChangePassword";
 import TemplatePage from "../pages/template/templateInput";
 import CampaignList from "../pages/Campaign/Campaign";
@@ -191,20 +196,31 @@ export const getComponentByPath = (pathname: string): React.ComponentType<any> =
   return NotFound;
 };
 
+const hasReadableNavItem = (items: navUserData[]): boolean =>
+  items.some((item) => {
+    if (!item?.permission?.read) return false;
+    if (item.children && item.children.length > 0) {
+      return hasReadableNavItem(item.children);
+    }
+    return Boolean(item.url);
+  });
+
 const AppRoutes = () => {
-  const { isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading, logout, payload } = useAuth();
   const { navItems, loading: isNavLoading, error: hasNavError } = useContext(NavItemsContext);
   const [navTimeout, setNavTimeout] = useState(false);
+  const isAdmin = isAdminUser(payload?.userType);
 
   useEffect(() => {
+    setNavTimeout(false);
     let timer: number;
-    if (isAuthenticated && (!navItems || !navItems.results || navItems.results.length === 0)) {
+    if (isAuthenticated && isNavLoading) {
       timer = window.setTimeout(() => {
         setNavTimeout(true);
       }, 10000);
     }
     return () => window.clearTimeout(timer);
-  }, [isAuthenticated, navItems]);
+  }, [isAuthenticated, isNavLoading]);
 
   if (isAuthLoading) {
     return (
@@ -225,35 +241,114 @@ const AppRoutes = () => {
 
   if (hasNavError || navTimeout) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-900 px-4">
-        <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg border border-red-100 dark:border-red-900/30 text-center max-w-md w-full">
-          <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Connection Failed</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-            Unable to reach the server to load your navigation menu. The backend may be offline or unreachable.
-          </p>
-          <div className="flex gap-3 justify-center">
-            <button onClick={() => window.location.reload()} className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors">
-              Retry Connection
-            </button>
-            <button onClick={logout} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg transition-colors">
+      <StatusPage
+        fullScreen
+        code="503"
+        title="Connection Failed"
+        description={
+          <>
+            Unable to reach the server to load your navigation menu.
+            <br />
+            The backend may be offline or unreachable.
+          </>
+        }
+        illustration={
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-36 h-36 mb-4"
+            viewBox="0 0 200 200"
+            fill="none"
+          >
+            <circle cx="100" cy="100" r="88" stroke="var(--color-primary)" strokeOpacity="0.2" strokeWidth="3" />
+            <circle cx="100" cy="100" r="64" fill="var(--color-primary)" fillOpacity="0.12" />
+            <path
+              d="M68 122H128C136.837 122 144 114.837 144 106C144 97.6946 137.674 90.8698 129.575 90.0757C126.404 77.4027 114.94 68 101.25 68C85.0957 68 72 81.0957 72 97.25C72 97.9687 72.0259 98.6815 72.0769 99.3877C64.1191 101.233 58 108.352 58 116.857C58 119.697 60.3025 122 63.1429 122H68Z"
+              fill="var(--color-primary)"
+            />
+            <path d="M84 82L118 116" stroke="white" strokeWidth="5" strokeLinecap="round" />
+          </svg>
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              leftIcon={<LogOut size={14} />}
+              onClick={logout}
+            >
               Logout
-            </button>
-          </div>
-        </div>
-      </div>
+            </Button>
+            <Button
+              variant="primary"
+              leftIcon={<RotateCcw size={14} />}
+              onClick={() => window.location.reload()}
+            >
+              Retry Connection
+            </Button>
+          </>
+        }
+      />
     );
   }
 
-  if (isNavLoading || !navItems || !navItems.results || navItems.results.length === 0) {
+  if (isNavLoading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-900">
         <LoadingSpinner size="lg" text="Loading layout..." />
       </div>
+    );
+  }
+
+  if (
+    !navItems?.results ||
+    navItems.results.length === 0 ||
+    (!hasReadableNavItem(navItems.results) && !isAdmin)
+  ) {
+    return (
+      <StatusPage
+        fullScreen
+        code="403"
+        title="No Modules Assigned"
+        description={
+          <>
+            Your account does not have any modules assigned yet.
+            <br />
+            Contact an administrator to grant access.
+          </>
+        }
+        illustration={
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-36 h-36 mb-4"
+            viewBox="0 0 200 200"
+            fill="none"
+          >
+            <circle cx="100" cy="100" r="88" stroke="var(--color-primary)" strokeOpacity="0.2" strokeWidth="3" />
+            <circle cx="100" cy="100" r="64" fill="var(--color-primary)" fillOpacity="0.12" />
+            <rect x="68" y="68" width="28" height="28" rx="6" fill="var(--color-primary)" />
+            <rect x="104" y="68" width="28" height="28" rx="6" fill="var(--color-primary)" fillOpacity="0.45" />
+            <rect x="68" y="104" width="28" height="28" rx="6" fill="var(--color-primary)" fillOpacity="0.45" />
+            <rect x="104" y="104" width="28" height="28" rx="6" fill="var(--color-primary)" />
+          </svg>
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              leftIcon={<RotateCcw size={14} />}
+              onClick={() => window.location.reload()}
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              leftIcon={<LogOut size={14} />}
+              onClick={logout}
+            >
+              Logout
+            </Button>
+          </>
+        }
+      />
     );
   }
 

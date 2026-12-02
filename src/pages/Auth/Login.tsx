@@ -81,8 +81,21 @@ const Login = () => {
     try {
       await login({ username: formData.username, password: formData.password });
     } catch (error: any) {
-      const backendMessage = error?.response?.data?.detail;
-      setErrorMessage(backendMessage || "Invalid username or password. Please try again.");
+      if (!error?.response) {
+        if (error?.code === "ECONNABORTED") {
+          setErrorMessage("Connection timed out. The server is not responding.");
+        } else {
+          setErrorMessage("Unable to connect to the server. Please verify the backend is running.");
+        }
+      } else if (error.response.status >= 500 || error.response.status === 404) {
+        setErrorMessage("Server is currently unavailable. Please try again later.");
+      } else {
+        const backendMessage =
+          error.response?.data?.detail || error.response?.data?.error;
+        setErrorMessage(
+          backendMessage || "Invalid username or password. Please try again."
+        );
+      }
     } finally {
       setLoading(false);
     }

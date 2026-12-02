@@ -50,6 +50,9 @@ export const NavItemProvider = ({
     }
     try {
       const data = await getUserSideBarApi();
+      if (!data || !Array.isArray(data.results)) {
+        throw new Error("Invalid navigation response: backend API is unreachable or VITE_API_BASE_URL is not configured.");
+      }
       console.log("Fetched nav items:", data);
       hasLoadedRef.current = true;
       setNavItems(data);
