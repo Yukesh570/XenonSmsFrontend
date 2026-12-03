@@ -116,6 +116,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
     { label: "Bulk", value: "BULK" },
     { label: "Casino", value: "CASINO" },
     { label: "SS7", value: "SS7" },
+    { label: "Promo", value: "PROMO" },
   ];
 
   const paymentTermOptions = [
