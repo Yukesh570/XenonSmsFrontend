@@ -143,7 +143,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { payload } = decodeJwtPayload();
       setIsAuthenticated(true);
       setPayload(payload as AuthPayload);
-      window.dispatchEvent(new Event("storage")); // Trigger sync
       navigate("/dashboard");
     } else {
       throw new Error("Login failed: No token received.");
@@ -159,10 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem("sidebar_collapsed");
     setIsAuthenticated(false);
     setPayload(null);
-    window.dispatchEvent(new Event("storage")); // Trigger sync
-    if (window.location.pathname !== "/login") {
-      window.location.replace("/login");
-    }
+    navigate("/login"); // Redirect to login
   };
 
   // Provide all values to children
