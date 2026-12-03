@@ -160,7 +160,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAuthenticated(false);
     setPayload(null);
     window.dispatchEvent(new Event("storage")); // Trigger sync
-    navigate("/login"); // Redirect to login
+    if (window.location.pathname !== "/login") {
+      window.location.replace("/login");
+    }
   };
 
   // Provide all values to children

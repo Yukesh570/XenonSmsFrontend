@@ -516,3 +516,53 @@ export const getNowDateInAppTimezone = (timeZone?: string): Date => {
     parts.second
   );
 };
+
+/**
+ * Interprets the wall-clock date/time components of `date` as being in `timeZone`
+ * and returns the corresponding UTC instant as an ISO 8601 string.
+ */
+export const convertZonedDateTimeToUTC = (
+  date: Date,
+  timeZone: string
+): string => {
+  const tz = timeZone || "UTC";
+  const utcGuessMs = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds()
+  );
+
+  if (tz.toUpperCase() === "UTC") {
+    return new Date(utcGuessMs).toISOString();
+  }
+
+  const initialParts = getTimezoneParts(new Date(utcGuessMs), tz, false);
+  const initialAsUtcMs = Date.UTC(
+    initialParts.year,
+    initialParts.month - 1,
+    initialParts.day,
+    initialParts.hour24,
+    initialParts.minute,
+    initialParts.second
+  );
+  const initialOffsetMs = initialAsUtcMs - utcGuessMs;
+  let targetUtcMs = utcGuessMs - initialOffsetMs;
+
+  // Second pass handles DST transition boundaries accurately
+  const refinedParts = getTimezoneParts(new Date(targetUtcMs), tz, false);
+  const refinedAsUtcMs = Date.UTC(
+    refinedParts.year,
+    refinedParts.month - 1,
+    refinedParts.day,
+    refinedParts.hour24,
+    refinedParts.minute,
+    refinedParts.second
+  );
+  const refinedOffsetMs = refinedAsUtcMs - targetUtcMs;
+  targetUtcMs = utcGuessMs - refinedOffsetMs;
+
+  return new Date(targetUtcMs).toISOString();
+};

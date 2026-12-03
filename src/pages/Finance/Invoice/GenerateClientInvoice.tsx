@@ -8,27 +8,23 @@ import { NavItemsContext } from "../../../context/navItemsContext";
 import { generateClientCompanyInvoiceApi as generateClientInvoiceApi } from "../../../api/financeApi/clientInvoiceApi";
 import { getCompaniesApi as getClientsApi } from "../../../api/companyApi/companyApi";
 import { getallAMUserApi } from "../../../api/userApi/userApi";
+import { getTimezoneApi } from "../../../api/settingApi/timezoneApi/timezoneApi";
 
 // --- Components ---
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
 import DatePicker from "../../../components/ui/DatePicker";
 import { InvoicePreviewModal } from "../../../components/modals/Finance/InvoicePreviewModal";
-import { getNowDateInAppTimezone } from "../../../helper/dateFormatter";
+import {
+  getNowDateInAppTimezone,
+  convertZonedDateTimeToUTC,
+} from "../../../helper/dateFormatter";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
 interface Option {
   label: string;
   value: string;
 }
-
-const formatLocalDate = (date: Date | null) => {
-  if (!date) return "";
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 const GenerateClientInvoice: React.FC = () => {
   const { canCreate } = usePagePermissions();
@@ -65,9 +61,11 @@ const GenerateClientInvoice: React.FC = () => {
   const [fromDate, setFromDate] = useState<Date | null>(null);
   const [toDate, setToDate] = useState<Date | null>(null);
   const [invoiceDate, setInvoiceDate] = useState<Date | null>(() => getNowDateInAppTimezone());
+  const [timezone, setTimezone] = useState<string>("");
 
   const [amOptions, setAmOptions] = useState<Option[]>([]);
   const [clientOptions, setClientOptions] = useState<Option[]>([]);
+  const [timezoneOptions, setTimezoneOptions] = useState<Option[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -112,6 +110,22 @@ useEffect(() => {
           setAmOptions([{ label: "None", value: "0" }]);
         }
 
+        // 3. Fetch Timezones
+        try {
+          const tzRes: any = await getTimezoneApi("timezone", 1, 1000);
+          const rawTz = tzRes?.results || tzRes?.data?.results || tzRes?.data || tzRes;
+          const tzList = Array.isArray(rawTz) ? rawTz : [];
+          const mappedTz: Option[] = tzList
+            .filter((t: any) => t?.name)
+            .map((t: any) => ({
+              label: t.utcOffset ? `${t.name} (${t.utcOffset})` : String(t.name),
+              value: String(t.name),
+            }));
+          setTimezoneOptions(mappedTz);
+        } catch (e) {
+          console.warn("Could not fetch timezones");
+        }
+
       } catch (error) {
         console.error("Failed to load data:", error);
         toast.error("Failed to load dropdown options.");
@@ -121,21 +135,21 @@ useEffect(() => {
   }, []);
 
   const getPayload = () => {
-    if (!formData.client || !fromDate || !toDate || !invoiceDate) return null;
+    if (!formData.client || !timezone || !fromDate || !toDate || !invoiceDate) return null;
 
     return {
       accountManager: formData.accountManager && formData.accountManager !== "0" ? Number(formData.accountManager) : null,
       company: Number(formData.client),
-      fromDate: formatLocalDate(fromDate),
-      toDate: formatLocalDate(toDate),
-      invoiceDate: formatLocalDate(invoiceDate),
+      fromDate: convertZonedDateTimeToUTC(fromDate, timezone),
+      toDate: convertZonedDateTimeToUTC(toDate, timezone),
+      invoiceDate: convertZonedDateTimeToUTC(invoiceDate, timezone),
     };
   };
 
   const handlePreview = async () => {
     const payload = getPayload();
     if (!payload) {
-      toast.error("Please fill in Company and all Date fields to preview.");
+      toast.error("Please fill in Company, Timezone, and all Date fields to preview.");
       return;
     }
 
@@ -174,7 +188,7 @@ useEffect(() => {
     }
     const payload = getPayload();
     if (!payload) {
-      toast.error("Please fill in Company and all Date fields to generate.");
+      toast.error("Please fill in Company, Timezone, and all Date fields to generate.");
       return;
     }
 
@@ -240,6 +254,14 @@ useEffect(() => {
           />
 
           <hr className="dark:border-gray-700" />
+
+          <Select
+            label="Timezone *"
+            value={timezone}
+            onChange={(v) => setTimezone(v)}
+            options={timezoneOptions}
+            placeholder="Select Timezone"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <DatePicker
