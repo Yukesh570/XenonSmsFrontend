@@ -147,6 +147,14 @@ api.interceptors.response.use(
           `${import.meta.env.VITE_API_BASE_URL}refresh/`,
           { refresh: refreshToken }
         );
+
+        // If user logged out while refresh was in flight, do not restore tokens
+        if (localStorage.getItem("refreshToken") !== refreshToken) {
+          const logoutError = new Error("Session cleared during token refresh.");
+          processQueue(logoutError, null);
+          return Promise.reject(logoutError);
+        }
+
         const newAccessToken = refreshResponse.data.access;
 
         localStorage.setItem("accessToken", newAccessToken);

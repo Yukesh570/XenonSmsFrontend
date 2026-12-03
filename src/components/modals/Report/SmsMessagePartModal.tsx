@@ -102,7 +102,6 @@ export const SmsMessagePartModal: React.FC<SmsMessagePartModalProps> = ({
             <Input label="Delivered At" value={formatDateTime(viewLog.delivered_at)} disabled />
             <Input label="Failed At" value={formatDateTime(viewLog.failed_at)} disabled />
             <Input label="Created At" value={formatDateTime(viewLog.created_at)} disabled />
-            <Input label="Updated At" value={formatDateTime(viewLog.updated_at)} disabled />
             <div className="lg:col-span-2">
               <Input label="Last Submit At" value={formatDateTime(viewLog.last_submit_at)} disabled />
             </div>

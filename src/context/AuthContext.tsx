@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -29,11 +29,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [payload, setPayload] = useState<AuthPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
+  const authGenerationRef = useRef(0);
   const navigate = useNavigate();
 
   // This effect runs ONCE when the app loads
   useEffect(() => {
     const checkAuth = async () => {
+      const generation = ++authGenerationRef.current;
       setIsLoading(true);
       try {
         const accessToken = localStorage.getItem("accessToken");
@@ -62,6 +64,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               `${import.meta.env.VITE_API_BASE_URL}refresh/`,
               { refresh: refreshToken }
             );
+            // Abort if user logged out or another auth transition occurred while refreshing
+            if (
+              generation !== authGenerationRef.current ||
+              localStorage.getItem("refreshToken") !== refreshToken
+            ) {
+              return;
+            }
             const newAccessToken = refreshResponse.data.access;
             localStorage.setItem("accessToken", newAccessToken);
             if (refreshResponse.data.refresh) {
@@ -74,8 +83,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               return;
             }
           } catch (refreshErr) {
+            if (generation !== authGenerationRef.current) {
+              return;
+            }
             console.error("Auto refresh on startup failed:", refreshErr);
           }
+        }
+
+        if (generation !== authGenerationRef.current) {
+          return;
         }
 
         // 3. If neither token is valid, wipe credentials cleanly
@@ -86,19 +102,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsAuthenticated(false);
         setPayload(null);
       } catch (error) {
+        if (generation !== authGenerationRef.current) {
+          return;
+        }
         console.error("Auth check failed", error);
         setIsAuthenticated(false);
         setPayload(null);
       } finally {
-        setIsLoading(false);
+        if (generation === authGenerationRef.current) {
+          setIsLoading(false);
+        }
       }
     };
 
     checkAuth();
 
-    // Listen for changes in other tabs
-    window.addEventListener("storage", checkAuth);
-    return () => window.removeEventListener("storage", checkAuth);
+    // Listen for auth token changes in other tabs
+    const handleStorage = (e: Event) => {
+      if (e instanceof StorageEvent) {
+        if (e.key !== null && e.key !== "accessToken" && e.key !== "refreshToken") {
+          return;
+        }
+      }
+      checkAuth();
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   // Create the LOGIN function
@@ -107,6 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const accessToken = response.access;
     const refreshToken = response.refresh;
     if (accessToken && refreshToken) {
+      authGenerationRef.current += 1;
       localStorage.setItem("accessToken", accessToken);
       localStorage.setItem("refreshToken", refreshToken);
       localStorage.setItem("user", JSON.stringify(response.user));
@@ -122,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Create the LOGOUT function
   const logout = () => {
+    authGenerationRef.current += 1;
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");

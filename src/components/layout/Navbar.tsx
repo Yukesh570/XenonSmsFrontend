@@ -555,13 +555,20 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
           {/* User Dropdown */}
           <HeadlessMenu as="div" className="relative">
             <div>
-              <HeadlessMenu.Button as={Button} variant="ghost" className="flex items-center gap-2 px-2">
+              <HeadlessMenu.Button as={Button} variant="ghost" className="flex items-center gap-2.5 px-2.5 !h-auto py-1">
                 <div className="h-8 w-8 rounded-full bg-primary-light dark:bg-gray-700 flex items-center justify-center text-primary dark:text-gray-200 shrink-0">
                   <User size={17} />
                 </div>
-                <span className="hidden sm:block text-sm font-medium text-gray-900 dark:text-white max-w-[140px] truncate">
-                  {currentUserInfo.username || currentUserInfo.userType || "User"}
-                </span>
+                <div className="hidden sm:flex flex-col items-center justify-center text-center min-w-0 gap-1.5">
+                  <span className="text-sm font-medium text-gray-900 dark:text-white max-w-[140px] truncate leading-none">
+                    {currentUserInfo.username || currentUserInfo.userType || "User"}
+                  </span>
+                  {currentUserInfo.userType && currentUserInfo.username && (
+                    <span className="inline-flex items-center justify-center rounded-full bg-primary-light dark:bg-gray-700 border border-primary/20 dark:border-gray-600 px-2 py-[2px] text-[9px] leading-none font-semibold uppercase tracking-wide text-primary dark:text-gray-200">
+                      {currentUserInfo.userType}
+                    </span>
+                  )}
+                </div>
                 <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300 shrink-0" />
               </HeadlessMenu.Button>
             </div>

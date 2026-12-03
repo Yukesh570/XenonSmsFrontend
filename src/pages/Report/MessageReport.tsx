@@ -566,15 +566,6 @@ const MessageReport: React.FC = () => {
           </span>
         ),
       },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
     ],
     [countryOptions],
   );

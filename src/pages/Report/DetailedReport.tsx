@@ -680,15 +680,6 @@ const allColumns: ColumnConfig[] = [
       filterKey: "message__failed_at",
       isSearchOnly: true,
     },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
   ];
 
   const searchableColumns = allColumns.filter(
