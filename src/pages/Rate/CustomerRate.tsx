@@ -302,7 +302,7 @@ const CustomerRate: React.FC = () => {
         currentSearchParams["ordering"] = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
       }
 
-      const response: any = await getCustomerRateGroupsApi(routeName, currentPage, rowsPerPage, currentSearchParams);
+      const response: any = await getCustomerRateGroupsApi(routeName, currentPage, rowsPerPage, { ...currentSearchParams, dropdown: false });
 
       if (newController.signal.aborted) return;
       if (response && response.results) {

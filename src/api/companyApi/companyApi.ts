@@ -61,10 +61,12 @@ export const getCompaniesApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>
 ): Promise<PaginatedResponse<CompanyData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/company/`, { params });
   return response.data;

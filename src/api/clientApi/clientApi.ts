@@ -53,10 +53,12 @@ export const getClientsApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<ClientData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/client/`, { params });
   return response.data;

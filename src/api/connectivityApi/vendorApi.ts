@@ -69,10 +69,12 @@ export const getVendorsApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<VendorData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/vendor/`, { params });
   return response.data;
@@ -112,10 +114,12 @@ export const getVendorRateGroupsApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<VendorRateGroupData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/vendorRateGroup/`, { params });
   return response.data;

@@ -373,7 +373,7 @@ useEffect(() => {
         routeName,
         currentPage,
         rowsPerPage,
-        currentSearchParams,
+        { ...currentSearchParams, dropdown: false },
       );
 
       if (newController.signal.aborted) return;

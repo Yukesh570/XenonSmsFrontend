@@ -441,7 +441,7 @@ const Client: React.FC = () => {
         currentSearchParams["ordering"] = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;
       }
 
-      const response: any = await getClientsApi(routeName, currentPage, rowsPerPage, currentSearchParams);
+      const response: any = await getClientsApi(routeName, currentPage, rowsPerPage, { ...currentSearchParams, dropdown: false });
 
       if (newController.signal.aborted) return;
 

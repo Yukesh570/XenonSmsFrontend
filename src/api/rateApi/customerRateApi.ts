@@ -46,10 +46,12 @@ export const getCustomerRateGroupsApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<CustomerRateGroupData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/customerRateGroup/`, { params });
   return response.data;
@@ -90,10 +92,12 @@ export const getCustomerRatesApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<CustomerRateData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/customerRate/`, { params });
   return response.data;
@@ -105,10 +109,12 @@ export const getCustomerRatesPerMNCMCCApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<CustomerRateData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/customerRatePerQuery/`, { params });
   return response.data;

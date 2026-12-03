@@ -290,7 +290,7 @@ const TimeZone: React.FC = () => {
         routeName,
         currentPage,
         rowsPerPage,
-        currentSearchParams
+        { ...currentSearchParams, dropdown: false }
       );
 
       if (newController.signal.aborted) return;

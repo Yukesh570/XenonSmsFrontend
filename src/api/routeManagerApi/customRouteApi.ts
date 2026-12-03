@@ -44,10 +44,12 @@ export const getGroupedCustomRoutesApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<any>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/routeGroup/`, { params });
   return response.data;
@@ -87,10 +89,12 @@ export const getCustomRoutesApi = async (
   pageSize: number = 10,
   searchParams?: Record<string, any>,
 ): Promise<PaginatedResponse<CustomRouteData>> => {
+  const { dropdown, ...restSearchParams } = searchParams || {};
   const params: any = {
     page: page,
     page_size: pageSize,
-    ...searchParams,
+    ...(dropdown === false ? {} : dropdown !== undefined ? { dropdown } : pageSize >= 1000 ? { dropdown: "true" } : {}),
+    ...restSearchParams,
   };
   const response = await api.get(`/customRoute/`, { params });
   return response.data;
