@@ -5,7 +5,7 @@ export interface NotificationData {
   title: string;
   description: string;
   createdAt?: string;
-  updatedAt?: string;
+  createdBy?: string;
   updatedBy?: string;
   seen?: boolean;
 }

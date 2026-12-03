@@ -38,7 +38,7 @@ interface ColumnConfig {
   type?: string;
 }
 
-const DEFAULT_TABLE_COLUMNS = ["ipAddress", "browser", "device", "loggedAt", "updatedAt"];
+const DEFAULT_TABLE_COLUMNS = ["ipAddress", "browser", "device", "loggedAt"];
 
 const formatDate = (dateString?: string) => {
   return formatDateTime(dateString);
@@ -76,7 +76,15 @@ const UserLog: React.FC = () => {
   // --- Column Order State & Persistence ---
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
     const saved = localStorage.getItem("userlog_table_columns");
-    return saved ? JSON.parse(saved) : DEFAULT_TABLE_COLUMNS;
+    if (!saved) return DEFAULT_TABLE_COLUMNS;
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? parsed.filter((k: string) => k !== "updatedAt")
+        : DEFAULT_TABLE_COLUMNS;
+    } catch {
+      return DEFAULT_TABLE_COLUMNS;
+    }
   });
 
   useEffect(() => {
@@ -116,15 +124,6 @@ const UserLog: React.FC = () => {
       key: "loggedAt",
       label: "Logged At",
       render: (log) => (log.loggedAt ? formatDateTime(log.loggedAt) : "-"),
-    },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
     },
   ];
 

@@ -6,7 +6,6 @@ import {
   HelpCircle,
   Sun,
   Moon,
-  KeyRound,
   Clock,
   ChevronDown,
   Maximize,
@@ -54,7 +53,7 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
   const { navItems } = useContext(NavItemsContext);
 
   const currentUserInfo = useMemo(() => {
-    let storedUser: { username?: string; email?: string; userType?: string; name?: string } | null = null;
+    let storedUser: { username?: string; userType?: string; name?: string } | null = null;
     try {
       const raw = localStorage.getItem("user");
       storedUser = raw ? JSON.parse(raw) : null;
@@ -68,9 +67,8 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
       storedUser?.name ||
       "";
     const userType = payload?.userType || storedUser?.userType || "";
-    const email = storedUser?.email || "";
 
-    return { username, userType, email };
+    return { username, userType };
   }, [payload]);
 
   const [notificationData, setNotificationData] = useState<LocalNotificationData[]>(
@@ -597,17 +595,12 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
                       </span>
                     )}
                   </div>
-                  {currentUserInfo.email && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                      {currentUserInfo.email}
-                    </p>
-                  )}
                 </div>
                 <div className="px-1 py-1">
                   <HeadlessMenu.Item>
                     {({ active }) => (
-                      <Link to="/change-password" className={`${active ? "bg-primary text-white" : "text-gray-900 dark:text-white"} group flex w-full items-center rounded-md px-2 py-2 text-sm transition-colors`}>
-                        <KeyRound className="mr-2 h-5 w-5" /> Change Password
+                      <Link to="/profile" className={`${active ? "bg-primary text-white" : "text-gray-900 dark:text-white"} group flex w-full items-center rounded-md px-2 py-2 text-sm transition-colors`}>
+                        <User className="mr-2 h-5 w-5" /> Profile
                       </Link>
                     )}
                   </HeadlessMenu.Item>

@@ -136,19 +136,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
     return navItems?.results ? walk(navItems.results) : null;
   }, [navItems]);
 
-  const clientSessionPathRef = React.useRef<string | null>(clientSessionPath);
-  useEffect(() => {
-    clientSessionPathRef.current = clientSessionPath;
-    if (!isActive) return;
-    if (clientSessionPath) {
-      fetchClientSessionSummary();
-    } else {
-      setLiveSessions([]);
-      setActiveSessionsCount("-");
-      setIsLiveSessionsLoading(false);
-    }
-  }, [clientSessionPath, isActive]);
-
   const isActiveRef = React.useRef(isActive);
   useEffect(() => {
     const wasInactive = !isActiveRef.current;
@@ -468,15 +455,9 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
   };
 
   const fetchClientSessionSummary = async (isRefetch = false) => {
-    if (!clientSessionPathRef.current) {
-      setLiveSessions([]);
-      setActiveSessionsCount("-");
-      setIsLiveSessionsLoading(false);
-      return;
-    }
     if (!isRefetch) setIsLiveSessionsLoading(true);
     try {
-      const data = await getClientSessionSummaryApi(true);
+      const data = await getClientSessionSummaryApi();
       setLiveSessions(data);
 
       // Calculate total active sessions directly from the summary data!
@@ -1826,10 +1807,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
           {isLiveSessionsLoading ? (
             <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 text-center py-6">
               Loading sessions…
-            </p>
-          ) : !clientSessionPath ? (
-            <p className="text-xs sm:text-sm text-text-secondary dark:text-gray-400 text-center py-6">
-              Client session details are hidden (ClientSession permission disabled).
             </p>
           ) : liveSessions.length > 0 ? (
             <table className="w-full text-left border-collapse">

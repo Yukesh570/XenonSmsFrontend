@@ -50,11 +50,7 @@ export const getClientSessionsApi = async (
 };
 
 // GET (Read-Only)
-export const getClientSessionSummaryApi = async (
-  skipPermissionToast = false
-): Promise<ClientSessionSummaryData[]> => {
-  const response = await api.get(`/clientSessionSummary/`, {
-    skipPermissionToast,
-  } as any);
+export const getClientSessionSummaryApi = async (): Promise<ClientSessionSummaryData[]> => {
+  const response = await api.get(`/clientSessionSummary/`);
   return response.data;
 };

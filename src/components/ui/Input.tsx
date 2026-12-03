@@ -71,7 +71,8 @@ const Input: React.FC<InputProps> = ({
   const isPassword = props.type === "password";
   const isEffectivelyDisabled = disabled || isLoading;
   const hasValue = value !== undefined && value !== null && String(value).trim() !== "";
-  const showClear = isClearable && !isEffectivelyDisabled && !props.readOnly && hasValue && !rightIcon && !isLoading;
+  const showClear = isClearable && !isEffectivelyDisabled && !props.readOnly && hasValue && !isLoading;
+  const hasRightControls = showClear || (Boolean(rightIcon) && !isLoading);
   const hoverTooltip = isLoading ? "Loading..." : hasValue && !isPassword ? String(value) : "";
   const displayPlaceholder = isLoading ? "Loading..." : props.placeholder;
 
@@ -122,7 +123,7 @@ const Input: React.FC<InputProps> = ({
                 : "bg-white border-gray-200 text-text-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:placeholder-gray-500"
             }
             ${leftIcon ? "pl-9" : ""}
-            ${rightIcon || showClear || isLoading ? "pr-9" : ""}
+            ${showClear && rightIcon && !isLoading ? "pr-14" : hasRightControls || isLoading ? "pr-9" : ""}
             ${className || ""}`}
           />
           
@@ -132,20 +133,25 @@ const Input: React.FC<InputProps> = ({
             </div>
           )}
 
-          {showClear && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-red-500 transition-colors"
-              title="Clear input"
-            >
-              <X size={15} />
-            </button>
-          )}
+          {hasRightControls && (
+            <div className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-2.5">
+              {showClear && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors"
+                  title="Clear input"
+                  aria-label="Clear input"
+                >
+                  <X size={15} />
+                </button>
+              )}
 
-          {rightIcon && !isLoading && (
-            <div className={`absolute inset-y-0 right-0 flex items-center pr-2.5 ${isEffectivelyDisabled ? "text-gray-400" : "text-gray-500 dark:text-gray-400"}`}>
-              {rightIcon}
+              {rightIcon && !isLoading && (
+                <div className={`flex items-center ${isEffectivelyDisabled ? "text-gray-400" : "text-gray-500 dark:text-gray-400"}`}>
+                  {rightIcon}
+                </div>
+              )}
             </div>
           )}
         </div>

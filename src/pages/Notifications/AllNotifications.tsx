@@ -57,7 +57,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "title",
   "description",
   "createdAt",
-  "updatedAt",
+  "createdBy",
   "updatedBy",
 ];
 
@@ -97,13 +97,19 @@ const AllNotifications: React.FC = () => {
     if (!saved) return DEFAULT_TABLE_COLUMNS;
     try {
       const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return DEFAULT_TABLE_COLUMNS;
+      const migrated = parsed
+        .map((k: string) =>
+          k === "updatedAt" && !parsed.includes("createdBy") ? "createdBy" : k
+        )
+        .filter((k: string) => k !== "updatedAt");
       const missingDefaults = DEFAULT_TABLE_COLUMNS.filter(
-        (k) => !parsed.includes(k)
+        (k) => !migrated.includes(k)
       );
       if (missingDefaults.length > 0) {
-        return Array.from(new Set([...parsed, ...missingDefaults]));
+        return Array.from(new Set([...migrated, ...missingDefaults]));
       }
-      return parsed;
+      return Array.from(new Set(migrated));
     } catch {
       return DEFAULT_TABLE_COLUMNS;
     }
@@ -157,19 +163,22 @@ const AllNotifications: React.FC = () => {
       isSearchOnly: true,
     },
     {
-      key: "updatedAt",
-      label: "Updated At",
+      key: "createdBy",
+      label: "Created By",
       isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
+      tableLabel: "Created By",
+      type: "text",
+      filterKey: "createdBy",
+      render: (c: any) =>
+        c.createdByName ||
+        (typeof c.createdBy === "object" ? c.createdBy?.username : c.createdBy) ||
+        "-",
     },
     {
       key: "updatedBy",
-      label: "Updated By",
+      label: "Seen By",
       isSearchable: false,
-      tableLabel: "Updated By",
+      tableLabel: "Seen By",
       type: "text",
       filterKey: "updatedBy",
       render: (c: any) =>

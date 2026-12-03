@@ -46,7 +46,8 @@ const DEFAULT_TABLE_COLUMNS = [
   "systemId",
   "remoteIp",
   "status",
-  "connectedAt", "updatedAt"];
+  "connectedAt",
+];
 
 const ClientSession: React.FC = () => {
   const [data, setData] = useState<ClientSessionData[]>([]);
@@ -79,7 +80,15 @@ const ClientSession: React.FC = () => {
 
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
     const saved = localStorage.getItem("clientsession_table_columns");
-    return saved ? JSON.parse(saved) : DEFAULT_TABLE_COLUMNS;
+    if (!saved) return DEFAULT_TABLE_COLUMNS;
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? parsed.filter((k: string) => k !== "updatedAt")
+        : DEFAULT_TABLE_COLUMNS;
+    } catch {
+      return DEFAULT_TABLE_COLUMNS;
+    }
   });
 
   useEffect(() => {
@@ -241,15 +250,6 @@ const getBadgeStatus = (status: string) => {
       type: "date_gt_lt",
       filterKey: "last_activityAt",
       isSearchOnly: true,
-    },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
     },
   ];
 

@@ -17,6 +17,8 @@ import type { navUserData } from "../../api/navUserRelationApi/navUserRelationAp
 import NotFound from "../../pages/error/notFound";
 
 const ALWAYS_READABLE_PATHS = new Set([
+  "/profile",
+  "/user-profile",
   "/change-password",
   "/changePassword",
   "/notifications",
@@ -322,8 +324,8 @@ const Layout: React.FC = () => {
       }
     }
     if (!found) {
-      if (currentPath.includes("change-password"))
-        title = "Change Password - Xenon SMS";
+      if (currentPath.includes("profile") || currentPath.includes("change-password"))
+        title = "User Profile - Xenon SMS";
       else if (currentPath.includes("login")) title = "Login - Xenon SMS";
     }
     document.title = title;

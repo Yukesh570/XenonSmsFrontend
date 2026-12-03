@@ -1,5 +1,6 @@
 import React from "react";
-import { Check, CheckCircle2, Circle, XCircle } from "lucide-react";
+import { Check, CheckCircle2, X, XCircle } from "lucide-react";
+import { StatusBadge } from "./StatusBadge";
 
 export interface ValidationCriteria {
   length: boolean;
@@ -14,9 +15,9 @@ interface PasswordStrengthProps {
 }
 
 const CRITERIA_LABELS: { key: keyof ValidationCriteria; text: string }[] = [
-  { key: "length", text: "6 to 14 characters" },
-  { key: "uppercase", text: "Uppercase & lowercase (Aa)" },
-  { key: "number", text: "At least one number (0-9)" },
+  { key: "length", text: "6–14 characters" },
+  { key: "uppercase", text: "Upper & lowercase (Aa)" },
+  { key: "number", text: "Number (0–9)" },
 ];
 
 const PasswordStrength: React.FC<PasswordStrengthProps> = ({
@@ -28,91 +29,79 @@ const PasswordStrength: React.FC<PasswordStrengthProps> = ({
   const allMet = criteriaMetCount === 3;
   const hasStarted = passwordLength > 0;
 
+  let strengthStatus: "VALID" | "WARNING" | "FAILED" | "IDLE" = "IDLE";
   let statusLabel = "";
-  let statusBadgeClass = "";
-  let barColor = "bg-gray-200 dark:bg-gray-700";
+  let barColor = "bg-gray-300 dark:bg-gray-600";
 
   if (hasStarted) {
     if (allMet) {
+      strengthStatus = "VALID";
       statusLabel = "Strong";
-      statusBadgeClass =
-        "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/60";
-      barColor = "bg-green-500";
+      barColor = "bg-emerald-500";
     } else if (criteria.length && criteriaMetCount >= 2) {
+      strengthStatus = "WARNING";
       statusLabel = "Moderate";
-      statusBadgeClass =
-        "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800/60";
-      barColor = "bg-yellow-500";
+      barColor = "bg-amber-500";
     } else {
+      strengthStatus = "FAILED";
       statusLabel = "Weak";
-      statusBadgeClass =
-        "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800/60";
       barColor = "bg-red-500";
     }
   }
 
   return (
     <div
-      className={`mt-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 p-3 space-y-2.5 ${className}`}
+      className={`mt-2.5 flex flex-wrap items-center gap-2 ${className}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-text-secondary dark:text-gray-400">
-          Password Requirements
-        </span>
+      {/* Requirement StatusBadges */}
+      {CRITERIA_LABELS.map(({ key, text }) => {
+        const met = criteria[key];
+        const badgeStatus = met ? "VALID" : hasStarted ? "FAILED" : "IDLE";
+
+        return (
+          <StatusBadge
+            key={key}
+            status={badgeStatus}
+            className="inline-flex items-center gap-1.5"
+            customText={
+              <>
+                {met ? (
+                  <Check size={12} strokeWidth={2.5} className="shrink-0" />
+                ) : hasStarted ? (
+                  <X size={12} strokeWidth={2.25} className="shrink-0" />
+                ) : (
+                  <span className="h-1.5 w-1.5 rounded-full bg-gray-400 shrink-0" />
+                )}
+                <span>{text}</span>
+              </>
+            }
+          />
+        );
+      })}
+
+      {/* Inline Strength Meter */}
+      <div className="inline-flex items-center gap-2 pl-1">
+        <span className="hidden sm:inline-block h-3.5 w-px bg-gray-200 dark:bg-gray-700" />
+        <div className="flex items-center gap-1 w-16">
+          {[1, 2, 3].map((step) => (
+            <div
+              key={step}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${
+                hasStarted && criteriaMetCount >= step
+                  ? barColor
+                  : "bg-gray-200 dark:bg-gray-700"
+              }`}
+            />
+          ))}
+        </div>
         {hasStarted && (
-          <span
-            className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${statusBadgeClass}`}
-          >
-            {statusLabel}
-          </span>
+          <StatusBadge
+            status={strengthStatus}
+            customText={statusLabel}
+            className="inline-flex items-center whitespace-nowrap"
+          />
         )}
       </div>
-
-      {/* Segmented strength bar */}
-      <div className="grid grid-cols-3 gap-1.5">
-        {[1, 2, 3].map((step) => (
-          <div
-            key={step}
-            className={`h-1 rounded-full transition-colors duration-200 ${
-              hasStarted && criteriaMetCount >= step
-                ? barColor
-                : "bg-gray-200 dark:bg-gray-700"
-            }`}
-          />
-        ))}
-      </div>
-
-      <ul className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1.5">
-        {CRITERIA_LABELS.map(({ key, text }) => {
-          const met = criteria[key];
-          return (
-            <li
-              key={key}
-              className={`flex items-center gap-1.5 text-xs transition-colors ${
-                met
-                  ? "text-green-600 dark:text-green-400 font-medium"
-                  : hasStarted
-                  ? "text-red-500 dark:text-red-400"
-                  : "text-text-secondary dark:text-gray-400"
-              }`}
-            >
-              {met ? (
-                <Check size={13} className="shrink-0" />
-              ) : (
-                <Circle
-                  size={10}
-                  className={`shrink-0 mx-0.5 ${
-                    hasStarted
-                      ? "text-red-400 dark:text-red-400"
-                      : "text-gray-400 dark:text-gray-500"
-                  }`}
-                />
-              )}
-              <span>{text}</span>
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 };
@@ -131,24 +120,24 @@ export const PasswordMatchIndicator: React.FC<PasswordMatchIndicatorProps> = ({
   const isMatch = password === confirmPassword;
 
   return (
-    <div
-      className={`mt-1.5 flex items-center gap-1.5 text-xs font-medium ${
-        isMatch
-          ? "text-green-600 dark:text-green-400"
-          : "text-red-500 dark:text-red-400"
-      }`}
-    >
-      {isMatch ? (
-        <>
-          <CheckCircle2 size={14} className="shrink-0" />
-          <span>Passwords match</span>
-        </>
-      ) : (
-        <>
-          <XCircle size={14} className="shrink-0" />
-          <span>Passwords do not match</span>
-        </>
-      )}
+    <div className="mt-1.5">
+      <StatusBadge
+        status={isMatch ? "VALID" : "FAILED"}
+        className="inline-flex items-center gap-1"
+        customText={
+          isMatch ? (
+            <>
+              <CheckCircle2 size={12} className="shrink-0" />
+              <span>Passwords match</span>
+            </>
+          ) : (
+            <>
+              <XCircle size={12} className="shrink-0" />
+              <span>Passwords do not match</span>
+            </>
+          )
+        }
+      />
     </div>
   );
 };

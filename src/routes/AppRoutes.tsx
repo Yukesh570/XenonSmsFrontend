@@ -12,7 +12,7 @@ import CreateSidebar from "../pages/module/ModuleList";
 import PermissionsTable from "../pages/role/role";
 import { useAuth } from "../context/AuthContext";
 import { isAdminUser } from "../hooks/usePagePermissions";
-import ChangePassword from "../pages/Auth/ChangePassword";
+import Profile from "../pages/Auth/Profile";
 import TemplatePage from "../pages/template/templateInput";
 import CampaignList from "../pages/Campaign/Campaign";
 import SmtpServer from "../pages/settings/Smtp/SmtpServer";
@@ -94,8 +94,10 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   "my-workspace": CustomDashboard,
   navItem: CreateSidebar,
   role: PermissionsTable,
-  changePassword: ChangePassword,
-  "change-password": ChangePassword,
+  profile: Profile,
+  "user-profile": Profile,
+  changePassword: Profile,
+  "change-password": Profile,
   notifications: AllNotifications,
   template: TemplatePage,
   clientCampaign: CampaignList,
@@ -183,7 +185,7 @@ export const getComponentByPath = (pathname: string): React.ComponentType<any> =
 
   if (!cleanPath || cleanPath === "dashboard") return Dashboard;
   if (cleanPath === "custom-dashboard" || cleanPath === "my-workspace") return CustomDashboard;
-  if (cleanPath === "change-password") return ChangePassword;
+  if (cleanPath === "profile" || cleanPath === "user-profile" || cleanPath === "change-password") return Profile;
   if (cleanPath === "notifications") return AllNotifications;
 
   if (componentRegistry[cleanPath]) return componentRegistry[cleanPath];

@@ -121,8 +121,12 @@ export const TabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return { title: "Overview", icon: "LayoutGrid" };
       }
-      if (cleanPath === "change-password") {
-        return { title: "Change Password", icon: "KeyRound" };
+      if (
+        cleanPath === "profile" ||
+        cleanPath === "user-profile" ||
+        cleanPath === "change-password"
+      ) {
+        return { title: "User Profile", icon: "User" };
       }
       if (cleanPath === "notifications") {
         return { title: "Notifications", icon: "Bell" };
