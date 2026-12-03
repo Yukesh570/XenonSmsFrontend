@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [payload, setPayload] = useState<AuthPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
   const authGenerationRef = useRef(0);
+  const authChannelRef = useRef<BroadcastChannel | null>(null);
   const navigate = useNavigate();
 
   // This effect runs ONCE when the app loads
@@ -117,17 +118,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     checkAuth();
 
-    // Listen for auth token changes in other tabs
+    // Listen for auth token changes in other tabs via storage event
     const handleStorage = (e: Event) => {
       if (e instanceof StorageEvent) {
         if (e.key !== null && e.key !== "accessToken" && e.key !== "refreshToken") {
           return;
         }
       }
+      if (!localStorage.getItem("accessToken") && !localStorage.getItem("refreshToken")) {
+        authGenerationRef.current += 1;
+        setIsAuthenticated(false);
+        setPayload(null);
+        setIsLoading(false);
+        navigate("/login");
+        return;
+      }
       checkAuth();
     };
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+
+    // Explicit cross-tab channel so logout in any tab immediately logs out all tabs
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("xenon_auth_sync");
+      authChannelRef.current = channel;
+      channel.onmessage = (event) => {
+        if (event.data?.type === "LOGOUT") {
+          authGenerationRef.current += 1;
+          setIsAuthenticated(false);
+          setPayload(null);
+          setIsLoading(false);
+          navigate("/login");
+        } else if (event.data?.type === "LOGIN") {
+          checkAuth();
+        }
+      };
+    }
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      if (channel) {
+        channel.close();
+        authChannelRef.current = null;
+      }
+    };
   }, []);
 
   // Create the LOGIN function
@@ -143,6 +177,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { payload } = decodeJwtPayload();
       setIsAuthenticated(true);
       setPayload(payload as AuthPayload);
+      authChannelRef.current?.postMessage({ type: "LOGIN" });
       navigate("/dashboard");
     } else {
       throw new Error("Login failed: No token received.");
@@ -158,6 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem("sidebar_collapsed");
     setIsAuthenticated(false);
     setPayload(null);
+    authChannelRef.current?.postMessage({ type: "LOGOUT" });
     navigate("/login"); // Redirect to login
   };
 
