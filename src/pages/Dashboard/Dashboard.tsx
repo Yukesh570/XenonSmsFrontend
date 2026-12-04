@@ -477,7 +477,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
 
   const fetchOnlineVendors = async () => {
     try {
-      const res = await getVendorsApi("vendor", 1, 1, { bindStatus: "ONLINE" });
+      const res = await getVendorsApi("vendor", 1, 1, { bindStatus: "ONLINE", count_only: "true" });
       if (res?.count !== undefined) setOnlineVendors(res.count);
     } catch (e) {
       console.error("fetchOnlineVendors failed", e);

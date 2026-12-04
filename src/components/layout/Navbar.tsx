@@ -506,7 +506,7 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
                                   <div className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
                                 )}
                               </div>
-                              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-3 break-words">
                                 {notification.description}
                               </p>
                               <div className="mt-2 flex items-center text-[11px] text-gray-400 dark:text-gray-500 font-medium">

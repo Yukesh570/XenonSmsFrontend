@@ -13,7 +13,7 @@ import Select from "../../ui/Select";
 import DatePicker from "../../ui/DatePicker";
 import ToggleSwitch from "../../ui/ToggleSwitch";
 import { getCompaniesApi } from "../../../api/companyApi/companyApi";
-import { getGeneralSettingsApi } from "../../../api/settingApi/generalSettingsApi/generalSettingsApi";
+import { getPublicGeneralSettingsApi } from "../../../api/settingApi/generalSettingsApi/generalSettingsApi";
 import {
   getCompanySOAMetaApi,
   generateSOAPreviewApi,
@@ -100,7 +100,7 @@ export const GenerateSOAModal: React.FC<GenerateSOAModalProps> = ({
         })
         .catch(() => console.error("Failed to load companies"));
 
-      getGeneralSettingsApi("generalSettings")
+      getPublicGeneralSettingsApi()
         .then((settingsRes) => {
           const baseCode = settingsRes?.baseCurrency_code;
           if (baseCode) {

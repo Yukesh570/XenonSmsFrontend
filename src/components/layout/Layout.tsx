@@ -9,7 +9,7 @@ import StatusPage from "../ui/StatusPage";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { NavItemsContext } from "../../context/navItemsContext";
 import { TabContext } from "../../context/TabContext";
-import { getGeneralSettingsApi } from "../../api/settingApi/generalSettingsApi/generalSettingsApi";
+import { getPublicGeneralSettingsApi } from "../../api/settingApi/generalSettingsApi/generalSettingsApi";
 import { getComponentByPath } from "../../routes/AppRoutes";
 import { isAdminUser, isRoleNavItem, usePagePermissions } from "../../hooks/usePagePermissions";
 import { useAuth } from "../../context/AuthContext";
@@ -256,7 +256,7 @@ const Layout: React.FC = () => {
   useEffect(() => {
     const initializeTimezone = async () => {
       try {
-        const response = await getGeneralSettingsApi("generalSettings");
+        const response = await getPublicGeneralSettingsApi();
         if (response) {
           const prevTz = localStorage.getItem("app_timezone");
           const prevDf = localStorage.getItem("app_date_format");

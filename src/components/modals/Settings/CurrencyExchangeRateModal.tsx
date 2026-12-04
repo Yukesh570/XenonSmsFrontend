@@ -12,7 +12,7 @@ import Modal from "../../ui/Modal";
 import ToggleSwitch from "../../ui/ToggleSwitch";
 import Select from "../../ui/Select";
 
-import { getGeneralSettingsApi } from "../../../api/settingApi/generalSettingsApi/generalSettingsApi";
+import { getPublicGeneralSettingsApi } from "../../../api/settingApi/generalSettingsApi/generalSettingsApi";
 
 interface CurrencyExchangeRateModalProps {
   isOpen: boolean;
@@ -57,7 +57,7 @@ export const CurrencyExchangeRateModal: React.FC<
         // Fetch both currencies and general settings in parallel
         Promise.all([
           getCurrenciesApi("currency", 1, 1000),
-          getGeneralSettingsApi("generalSettings").catch(() => null)
+          getPublicGeneralSettingsApi().catch(() => null)
         ])
           .then(([currenciesRes, settingsRes]: [any, any]) => {
             let list = currenciesRes.results || (Array.isArray(currenciesRes) ? currenciesRes : []);
