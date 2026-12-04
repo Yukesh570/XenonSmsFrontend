@@ -25,7 +25,7 @@ export interface ClientData {
   name: string;
   status: "ACTIVE" | "TRIAL" | "SUSPENDED";
   bindStatus: "ONLINE" | "OFFLINE";
-  route: "DIRECT" | "HIGH QUALITY" | "SIM" | "WHOLESALE" | "FULL" | "SPAM" | "MKT" | "LOCAL_BY_PASS" | "WHATSAPP" | "BULK" | "CASINO" | "SS7" | "PROMO";
+  route: "DIRECT" | "HIGH QUALITY" | "SIM" | "WHOLESALE" | "FULL" | "SPAM" | "MKT" | "LOCAL_BY_PASS" | "WHATSAPP" | "BULK" | "CASINO" | "SS7" | "PROMO" | "OTP";
   // paymentTerms: "PREPAID" | "POSTPAID" | "NET7" | "NET15" | "NET30";
   paymentTerms: "PREPAID" | "POSTPAID";
   invoicePolicy: "ON_ATTEMPT" | "ON_SUBMIT" | "ON_DELIVERED" | string;

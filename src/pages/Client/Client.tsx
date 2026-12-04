@@ -147,7 +147,7 @@ const Client: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // --- Tracking ---
-// --- Fetch Dropdowns for Search ---
+  // --- Fetch Dropdowns for Search ---
   useEffect(() => {
     const loadDropdowns = async () => {
       try {
@@ -252,6 +252,8 @@ const Client: React.FC = () => {
     { label: "Casino", value: "CASINO" },
     { label: "SS7", value: "SS7" },
     { label: "Promo", value: "PROMO" },
+    { label: "OTP", value: "OTP" },
+
   ];
 
   const paymentTermOptions: Option[] = [
