@@ -117,6 +117,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
     { label: "Casino", value: "CASINO" },
     { label: "SS7", value: "SS7" },
     { label: "Promo", value: "PROMO" },
+    { label: "OTP", value: "OTP" },
   ];
 
   const paymentTermOptions = [
