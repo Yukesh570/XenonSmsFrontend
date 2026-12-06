@@ -10,7 +10,6 @@ import {
   confirmTOTPApi,
   type TotpSetupResponse,
 } from "../../api/loginAPi/login";
-import { QRCodeSVG } from "qrcode.react";
 import { type UserCreationData } from "../../api/settingApi/userCreationApi/userCreationApi";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { toast } from "react-toastify";
@@ -25,7 +24,6 @@ import {
   ShieldCheck,
   Smartphone,
   Mail,
-  Copy,
 } from "lucide-react";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
@@ -152,7 +150,6 @@ const Profile: React.FC = () => {
   const [twoFactorAction, setTwoFactorAction] = useState<TwoFactorAction>(null);
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
   const [totpSetup, setTotpSetup] = useState<TotpSetupResponse | null>(null);
-  const [totpOtp, setTotpOtp] = useState("");
   const [totpConfirmLoading, setTotpConfirmLoading] = useState(false);
 
   useEffect(() => {
