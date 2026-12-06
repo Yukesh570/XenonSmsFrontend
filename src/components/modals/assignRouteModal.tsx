@@ -92,7 +92,7 @@ export const AssignRouteModal: React.FC<AssignRouteModalProps> = ({
       title="Assign Custom Route"
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Select
           label="Select Custom Route"
           options={routes}

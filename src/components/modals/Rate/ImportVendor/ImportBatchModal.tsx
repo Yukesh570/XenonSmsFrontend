@@ -305,7 +305,7 @@ export const ImportBatchModal: React.FC<ImportBatchModalProps> = ({
       title={isViewMode ? `Import Batch Details - ${editingData?.subject || 'N/A'}` : "Edit Import Batch Status"}
       className={isViewMode ? "max-w-5xl" : "max-w-2xl"}
     >
-      <form onSubmit={handleSubmit} className="space-y-6 px-1">
+      <form onSubmit={handleSubmit} className="space-y-6 px-1" noValidate>
         
         {isViewMode && editingData?.failureReason && (
           <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-md flex items-start gap-3">

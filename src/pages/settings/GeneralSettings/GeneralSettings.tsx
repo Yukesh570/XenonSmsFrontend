@@ -320,7 +320,7 @@ const GeneralSettings: React.FC = () => {
         ) : (
           <div className="animate-in fade-in zoom-in-95 duration-200">
             {activeTab === "setup" && (
-              <form className="space-y-6" onSubmit={handleSetupSubmit}>
+              <form className="space-y-6" onSubmit={handleSetupSubmit} noValidate>
                 <Input label="Company Name" name="companyName" value={formData.companyName} onChange={handleChange} placeholder="e.g. Xenon SMS" required />
                 <Select label="Base Currency" value={String(formData.baseCurrency)} onChange={(v) => handleSelectChange("baseCurrency", v)} options={currencyOptions} placeholder="Select System Currency" />
                 <hr className="dark:border-gray-700" />

@@ -142,7 +142,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
       }
       className="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
           label="Template Name"
           type="text"

@@ -98,7 +98,7 @@ export const MessageTextItemModal: React.FC<MessageTextItemModalProps> = ({
       className="max-w-md"
       title={editingItem ? "Update Text Entry" : "Add Text Entry"}
     >
-      <form onSubmit={handleSaveItem} className="space-y-4">
+      <form onSubmit={handleSaveItem} className="space-y-4" noValidate>
         <TextArea
           label="Text Value / Template Content"
           value={itemForm.value}

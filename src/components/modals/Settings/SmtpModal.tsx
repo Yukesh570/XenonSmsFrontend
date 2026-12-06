@@ -119,7 +119,7 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
           : "Add New Email Host"
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Input
             label="Email"

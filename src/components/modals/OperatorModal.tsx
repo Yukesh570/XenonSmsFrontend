@@ -156,7 +156,7 @@
 //       }
 //       className="max-w-md"
 //     >
-//       <form onSubmit={handleSubmit} className="space-y-5">
+//       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
 //         <Input
 //           label="Operator Name"
 //           name="name"

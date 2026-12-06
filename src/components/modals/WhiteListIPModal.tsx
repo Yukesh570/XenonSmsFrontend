@@ -202,7 +202,7 @@ const IpWhitelistModal: React.FC<IpWhitelistModalProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 gap-4">
           <Select
             label="Access Type"

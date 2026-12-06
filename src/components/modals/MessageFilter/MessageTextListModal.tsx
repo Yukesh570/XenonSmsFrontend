@@ -95,7 +95,7 @@ export const MessageTextListModal: React.FC<MessageTextListModalProps> = ({
       className="max-w-md"
       title={editingList ? "Update Replacement List" : "Create Replacement List"}
     >
-      <form onSubmit={handleSaveList} className="space-y-4">
+      <form onSubmit={handleSaveList} className="space-y-4" noValidate>
         <Input
           label="List Name"
           value={listForm.name}

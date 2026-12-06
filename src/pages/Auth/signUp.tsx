@@ -72,7 +72,7 @@
 //           Create Account
 //         </h1>
 
-//         <form className="space-y-5" onSubmit={handleSubmit}>
+//         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
 //           <Input
 //             label="Username"
 //             type="text"

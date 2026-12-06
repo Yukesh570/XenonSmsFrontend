@@ -812,7 +812,7 @@ export function ModalDataTable<T extends Record<string, any> = any>({
                 <ChevronLeft size={14} />
               </button>
 
-              <form onSubmit={handleJumpSubmit} className="flex items-center gap-1 px-1.5 sm:px-2 h-full">
+              <form onSubmit={handleJumpSubmit} className="flex items-center gap-1 px-1.5 sm:px-2 h-full" noValidate>
                 <span className="text-[11px] sm:text-xs text-text-secondary dark:text-gray-400 select-none">Page</span>
                 <input
                   type="number"

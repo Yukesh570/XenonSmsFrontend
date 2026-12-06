@@ -57,7 +57,7 @@ export const ChangeClientLimitModal: React.FC<ChangeClientLimitModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Change Client Limit - ${company.name}`} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 gap-5">
           <Input
             label="New Credit Limit"

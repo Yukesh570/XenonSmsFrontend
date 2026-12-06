@@ -221,7 +221,7 @@ export const ImportCustomerRateModal: React.FC<ImportCustomerRateModalProps> = (
       title="Import Customer Rates"
       className="max-w-md"
     >
-      <form onSubmit={handleImport} className="space-y-6">
+      <form onSubmit={handleImport} className="space-y-6" noValidate>
         <div className="space-y-2 mt-4">
           <label className="block text-xs font-medium text-text-secondary">
             CSV File

@@ -424,6 +424,13 @@ const Vendor: React.FC = () => {
       render: (c) => c.vendorPolicy?.responseTimeout ?? "-"
     },
     {
+      key: "sendQueueLimit",
+      label: "Queue Limit",
+      type: "number",
+      filterKey: "vendorPolicy__sendQueueLimit",
+      render: (c) => c.vendorPolicy?.sendQueueLimit ?? "-"
+    },
+    {
       key: "createdBy",
       label: "Created By",
       type: "text",

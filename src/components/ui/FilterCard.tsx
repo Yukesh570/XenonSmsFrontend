@@ -55,7 +55,7 @@ const FilterCard: React.FC<FilterCardProps> = ({
 
       {/* Collapsible Body */}
       {isOpen && (
-        <form onSubmit={handleSubmit} className="p-3 sm:p-3.5">
+        <form onSubmit={handleSubmit} className="p-3 sm:p-3.5" noValidate>
           <div className="grid grid-cols-1 gap-2.5 sm:gap-3 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6">
             {children}
           </div>

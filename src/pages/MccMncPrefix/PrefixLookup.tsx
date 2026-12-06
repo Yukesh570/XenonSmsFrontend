@@ -159,7 +159,7 @@ const handleSearch = async (e?: React.FormEvent) => {
 
       {/* Search Input Card */}
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 sm:p-5 mb-6">
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-end gap-4">
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-end gap-4" noValidate>
           <div className="flex-1 w-full">
             <Input
               label="Phone Number"

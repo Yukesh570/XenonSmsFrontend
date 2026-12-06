@@ -3,6 +3,7 @@ import api from "../axiosInstance";
 // --- Types ---
 
 export interface LoginHistoryItem {
+  username?: string;
   ipAddress: string;
   browser: string;
   device: string;

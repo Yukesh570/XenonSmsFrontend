@@ -1,5 +1,6 @@
 import React, { useState, useContext, useEffect } from "react";
 import { Eye, EyeOff, AlertCircle, Sun, Moon, Palette, ShieldCheck } from "lucide-react";
+import { toast } from "react-toastify";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import { useAuth } from "../../context/AuthContext";
@@ -87,6 +88,14 @@ const Login = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.username.trim()) {
+      toast.error("Username is required.");
+      return;
+    }
+    if (!formData.password.trim()) {
+      toast.error("Password is required.");
+      return;
+    }
     setLoading(true);
     setErrorMessage("");
     setInfoMessage("");
@@ -130,6 +139,10 @@ const Login = () => {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!twoFactor) return;
+    if (!otp.trim() || otp.trim().length !== 6) {
+      toast.error("Please enter the 6-digit verification code.");
+      return;
+    }
     setLoading(true);
     setErrorMessage("");
     try {
@@ -201,11 +214,16 @@ const Login = () => {
         </div>
 
         {twoFactor ? (
-          <form className="space-y-6" onSubmit={handleVerifyOtp}>
+          <form className="space-y-6" onSubmit={handleVerifyOtp} noValidate>
             {infoMessage && (
-              <div className="flex items-start p-3.5 text-sm bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-900/20 dark:border-blue-800">
+              <div className="flex items-start p-4 text-sm bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-900/10 dark:border-blue-800 animate-in fade-in slide-in-from-top-2">
                 <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 mr-3 flex-shrink-0" />
-                <p className="text-blue-700 dark:text-blue-300">{infoMessage}</p>
+                <div className="flex-1">
+                  <h3 className="font-medium text-blue-800 dark:text-blue-300">
+                    {twoFactor.method === "TOTP" ? "Authenticator App" : "Verification Code Sent"}
+                  </h3>
+                  <p className="mt-1 text-blue-700 dark:text-blue-400">{infoMessage}</p>
+                </div>
               </div>
             )}
             {errorMessage && (
@@ -233,7 +251,7 @@ const Login = () => {
               }}
               placeholder="000000"
               required
-              className="py-3 text-center tracking-[0.4em] text-lg font-semibold"
+              className="py-3 text-center tracking-[0.3em] text-base font-mono font-semibold"
             />
 
             <Button
@@ -246,7 +264,7 @@ const Login = () => {
               {loading ? "Verifying..." : "Verify & Sign In"}
             </Button>
 
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between gap-2 text-sm">
               <button
                 type="button"
                 onClick={() => {
@@ -256,7 +274,7 @@ const Login = () => {
                   setInfoMessage("");
                   setResendCooldown(0);
                 }}
-                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                className="text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
               >
                 ← Back to Login
               </button>
@@ -266,7 +284,7 @@ const Login = () => {
                   type="button"
                   disabled={resendCooldown > 0}
                   onClick={handleResendOtp}
-                  className="text-primary font-medium hover:underline disabled:opacity-50 disabled:no-underline"
+                  className="text-primary font-medium hover:underline disabled:opacity-50 disabled:no-underline transition-colors"
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend Code"}
                 </button>
@@ -274,7 +292,7 @@ const Login = () => {
             </div>
           </form>
         ) : (
-        <form className="space-y-6" onSubmit={handleSubmit}>
+        <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           {errorMessage && (
             <div className="flex items-start p-4 text-sm bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/10 dark:border-red-800 animate-in fade-in slide-in-from-top-2">
               <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 mr-3 flex-shrink-0" />

@@ -218,7 +218,7 @@ return (
       </div>
 
       <div className="max-w-3xl mx-auto p-6 bg-white rounded-xl shadow-card dark:bg-gray-800">
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
           <Select
             label="From (Email Host)"
             value={selectedEmailHost}

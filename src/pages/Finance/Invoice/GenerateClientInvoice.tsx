@@ -235,7 +235,7 @@ useEffect(() => {
       </div>
 
       <div className="max-w-xl mx-auto p-6 bg-white rounded-xl shadow-card dark:bg-gray-800">
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); handleGenerate(); }}>
+        <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); handleGenerate(); }}>
 
           <Select
             label="Account Manager"

@@ -56,7 +56,7 @@ export const VendorTopUpModal: React.FC<VendorTopUpModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Vendor Prepaid Top-Up - ${company.name}`} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 gap-5">
           <Input
             label="Top-Up Amount"

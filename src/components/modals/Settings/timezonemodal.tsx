@@ -119,7 +119,7 @@ export const TimezoneModal: React.FC<TimezoneModalProps> = ({
       }
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
           label="Timezone Name"
           name="name"

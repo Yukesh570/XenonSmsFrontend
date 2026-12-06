@@ -353,7 +353,7 @@ export const VendorTransformRuleModal: React.FC<VendorTransformRuleModalProps> =
       className="max-w-2xl"
       contentClassName="pr-2 sm:pr-3"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Input

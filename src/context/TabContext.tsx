@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { NavItemsContext } from "./navItemsContext";
+import { useAuth } from "./AuthContext";
 
 export interface TabItem {
   id: string;
@@ -44,6 +45,7 @@ export const TabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const location = useLocation();
   const navigate = useNavigate();
   const { navItems } = useContext(NavItemsContext);
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
   const [tabs, setTabs] = useState<TabItem[]>(() => {
     const saved = sessionStorage.getItem("app_open_tabs");
@@ -92,8 +94,17 @@ export const TabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   useEffect(() => {
-    sessionStorage.setItem("app_open_tabs", JSON.stringify(tabs));
-  }, [tabs]);
+    if (!isAuthLoading && !isAuthenticated) {
+      sessionStorage.removeItem("app_open_tabs");
+      setTabs([DASHBOARD_TAB]);
+    }
+  }, [isAuthenticated, isAuthLoading]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      sessionStorage.setItem("app_open_tabs", JSON.stringify(tabs));
+    }
+  }, [tabs, isAuthenticated]);
 
   const findNavMeta = useCallback(
     (pathname: string): { title: string; icon?: string } => {
@@ -176,6 +187,8 @@ export const TabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [navItems, findNavMeta]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     const currentPath = location.pathname;
 
     if (currentPath === "/login" || currentPath === "/") return;
@@ -200,7 +213,7 @@ export const TabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return [...prevTabs, newTab];
     });
-  }, [location.pathname, findNavMeta, navigate]);
+  }, [location.pathname, findNavMeta, navigate, isAuthenticated]);
 
   const switchTab = (path: string) => {
     const targetPath =

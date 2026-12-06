@@ -94,7 +94,7 @@ const GroupModal = ({ isOpen, onClose, onSuccess, moduleName, editingGroup }: an
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editingGroup ? "Edit Rate Group" : "Create Rate Group"} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input label="Group Name" name="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
         <Select label="Status" value={formData.status} onChange={(v) => setFormData({ ...formData, status: v })} options={[{ label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }]} />
         <div className="flex justify-end gap-2 pt-4">

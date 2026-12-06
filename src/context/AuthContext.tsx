@@ -209,6 +209,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
     localStorage.removeItem("sidebar_collapsed");
+    sessionStorage.removeItem("app_open_tabs");
     setIsAuthenticated(false);
     setPayload(null);
     authChannelRef.current?.postMessage({ type: "LOGOUT" });

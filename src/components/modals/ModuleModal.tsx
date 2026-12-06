@@ -205,7 +205,7 @@ export const ModuleModal: React.FC<ModuleModalProps> = ({
         }
         className="max-w-lg"
       >
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <Input
             label="Label"
             name="label"

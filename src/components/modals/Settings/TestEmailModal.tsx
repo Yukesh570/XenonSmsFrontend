@@ -55,7 +55,7 @@ export const TestEmailModal: React.FC<TestEmailModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Send Test Email">
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         
         {/* Read-only Data pulled from selected SMTP Server */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

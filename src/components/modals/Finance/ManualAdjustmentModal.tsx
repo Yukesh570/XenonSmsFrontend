@@ -88,7 +88,7 @@ export const ManualAdjustmentModal: React.FC<ManualAdjustmentModalProps> = ({
       title={`Manual Adjustment - ${company.companyName || company.name}`}
       className="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div className="grid grid-cols-1 gap-4">
           <div className="flex">
             <div

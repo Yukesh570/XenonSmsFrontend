@@ -67,7 +67,7 @@
 
 //   return (
 //     <Modal isOpen={isOpen} onClose={onClose} title={`Add Credit Limit - ${company.name}`} className="max-w-md">
-//       <form onSubmit={handleSubmit} className="space-y-6">
+//       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
 //         <div className="grid grid-cols-1 gap-5">
 //           <div>
 //             <Input

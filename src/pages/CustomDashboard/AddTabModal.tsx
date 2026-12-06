@@ -202,7 +202,7 @@ export const AddTabModal: React.FC<AddTabModalProps> = ({ isOpen, onClose, onCre
       }
       className="max-w-2xl"
     >
-      <form onSubmit={handleCreate} className="space-y-4">
+      <form onSubmit={handleCreate} className="space-y-4" noValidate>
         <div>
           <Input
             label="Tab Name"

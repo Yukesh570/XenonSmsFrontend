@@ -736,7 +736,7 @@ export const SenderPoolsTab: React.FC = () => {
         title={editingPoolId ? "Edit Sender Pool" : "Add Sender Pool"}
         className="max-w-md"
       >
-        <form onSubmit={handleSavePool} className="space-y-4">
+        <form onSubmit={handleSavePool} className="space-y-4" noValidate>
           <Input
             label="Pool Name"
             value={newPool.name || ""}
@@ -893,7 +893,7 @@ export const SenderPoolsTab: React.FC = () => {
         title="Add Number to Pool"
         className="max-w-sm"
       >
-        <form onSubmit={handleSaveItem} className="space-y-4">
+        <form onSubmit={handleSaveItem} className="space-y-4" noValidate>
           <Input
             label="Sender ID / MSISDN"
             value={newItem.senderId || ""}

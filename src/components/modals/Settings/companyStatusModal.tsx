@@ -105,7 +105,7 @@ export const CompanyStatusModal: React.FC<CompanyStatusModalProps> = ({
       }
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
           label="Company Status Name"
           name="name"

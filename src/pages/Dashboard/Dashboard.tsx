@@ -1105,7 +1105,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
           icon={<Activity size={21} />}
         />
         <StatCard
-          title="Failed"
+          title="Failed/Expire/Uncertain"
           value={isStatsLoading ? "…" : failedCount}
           icon={<XCircle size={21} />}
         />

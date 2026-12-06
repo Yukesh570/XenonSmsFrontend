@@ -105,7 +105,7 @@ export const CompanyCategoryModal: React.FC<CompanyCategoryModalProps> = ({
       }
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
           label="Company Category Name"
           name="name"

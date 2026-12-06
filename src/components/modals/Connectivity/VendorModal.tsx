@@ -694,7 +694,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
               placeholder="60"
               disabled={isViewMode}
             />
-            {/* <Input
+            <Input
               label="Queue Limit"
               name="sendQueueLimit"
               type="number"
@@ -702,7 +702,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
               onChange={handleChange}
               placeholder="10"
               disabled={isViewMode}
-            /> */}
+            />
             {/* <Input
               label="Delay Time (Sec)"
               name="delayTime"

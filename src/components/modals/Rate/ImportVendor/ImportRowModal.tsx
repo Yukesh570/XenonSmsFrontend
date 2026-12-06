@@ -110,7 +110,7 @@ export const ImportRowModal: React.FC<ImportRowModalProps> = ({
       title={isViewMode ? "View Import Row" : "Edit Import Row"}
       className="max-w-4xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar">
+      <form onSubmit={handleSubmit} className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar" noValidate>
         
         {/* ⚡️ FIX: Added disabled={true} explicitly to all read-only Input fields */}
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">

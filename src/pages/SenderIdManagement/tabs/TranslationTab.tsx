@@ -722,7 +722,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                 <form
                   onSubmit={handleRunTest}
                   className="space-y-4 bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm"
-                >
+                 noValidate>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
                       label="Source Sender ID"
@@ -812,7 +812,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
         className="max-w-lg"
         title={editingRuleId ? "Update Translation Rule" : "Add Translation Rule"}
       >
-        <form onSubmit={handleAddRule} className="space-y-4">
+        <form onSubmit={handleAddRule} className="space-y-4" noValidate>
           <Select
             label="Target Country"
             value={newRule.country ? String(newRule.country) : ""}

@@ -388,7 +388,7 @@ export const DestinationRuleModal: React.FC<DestinationRuleModalProps> = ({
       contentClassName="pr-2 sm:pr-3"
       title={editingRule ? "Update Destination Rule" : "Add Destination Rule"}
     >
-      <form onSubmit={handleSave} className="space-y-4">
+      <form onSubmit={handleSave} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label="Rule Name"

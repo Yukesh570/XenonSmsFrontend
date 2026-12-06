@@ -226,7 +226,7 @@ export const CurrencyExchangeRateModal: React.FC<
         }
         className="max-w-md"
       >
-        <form onSubmit={handleSubmit} className="space-y-5 overflow-visible">
+        <form onSubmit={handleSubmit} className="space-y-5 overflow-visible" noValidate>
           <Select
             label="Base Currency (From General Settings)"
             value={formData.baseCurrency}

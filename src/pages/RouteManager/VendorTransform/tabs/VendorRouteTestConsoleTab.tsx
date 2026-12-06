@@ -101,7 +101,7 @@ export const VendorRouteTestConsoleTab: React.FC<VendorRouteTestConsoleTabProps>
           </div>
         </div>
 
-        <form onSubmit={handleSimulate} className="space-y-4">
+        <form onSubmit={handleSimulate} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Select

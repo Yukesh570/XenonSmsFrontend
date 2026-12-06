@@ -380,7 +380,7 @@ const FindRoute: React.FC = () => {
 
       {/* Sleek, Compact Search Box */}
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 sm:p-5 mb-6">
-        <form onSubmit={handleSearch} className="flex flex-col md:flex-row flex-wrap items-end gap-4">
+        <form onSubmit={handleSearch} className="flex flex-col md:flex-row flex-wrap items-end gap-4" noValidate>
           <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <Input
               label="Phone Number"

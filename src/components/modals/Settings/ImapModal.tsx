@@ -130,7 +130,7 @@ export const ImapModal: React.FC<ImapModalProps> = ({
             : "Add New IMAP Host"
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Input
             label="User Name (Email)"

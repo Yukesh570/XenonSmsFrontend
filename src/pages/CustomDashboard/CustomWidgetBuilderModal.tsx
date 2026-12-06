@@ -467,7 +467,7 @@ export const CustomWidgetBuilderModal: React.FC<CustomWidgetBuilderModalProps> =
       }
       className="max-w-4xl"
     >
-      <form
+      <form noValidate
         onSubmit={(e) => {
           e.preventDefault();
           handleSave();

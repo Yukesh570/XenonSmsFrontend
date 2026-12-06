@@ -89,7 +89,7 @@ export const ImportAttachmentModal: React.FC<ImportAttachmentModalProps> = ({
       title={isViewMode ? "View Attachment" : "Edit Attachment Status"}
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input label="File Name" name="fileName" value={formData.fileName} onChange={handleChange} disabled={true} />
         <Input label="File Type" name="fileType" value={formData.fileType} onChange={handleChange} disabled={true} />
         <Input label="File Hash" name="fileHash" value={formData.fileHash} onChange={handleChange} disabled={true} />

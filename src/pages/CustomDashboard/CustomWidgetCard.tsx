@@ -6,6 +6,7 @@ import {
   RefreshCw,
   AlertTriangle,
   HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -26,7 +27,24 @@ import { METRIC_LABELS, ENTITY_LABELS } from "./customWidgetTypes";
 import { getSummariseSummaryApi, getFailureReasonsApi } from "../../api/reportApi/summariseReportApi";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import DataTable from "../../components/ui/DataTable";
+import Select, { type SelectOption } from "../../components/ui/Select";
 import { getDaysAgoInAppTimezone } from "../../helper/dateFormatter";
+
+const SORT_OPTIONS: SelectOption[] = [
+  { value: "metric_desc", label: "Metric ↓" },
+  { value: "metric_asc", label: "Metric ↑" },
+  { value: "attempts_desc", label: "Volume ↓" },
+  { value: "name_asc", label: "Name A–Z" },
+];
+
+const LIMIT_OPTIONS: SelectOption[] = [
+  { value: "5", label: "Top 5" },
+  { value: "10", label: "Top 10" },
+  { value: "15", label: "Top 15" },
+  { value: "25", label: "Top 25" },
+  { value: "50", label: "Top 50" },
+  { value: "0", label: "All" },
+];
 
 interface CustomWidgetCardProps {
   widget: CustomWidgetDefinition;
@@ -816,42 +834,70 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
         <div className="flex items-center gap-1.5 text-text-secondary dark:text-gray-400 flex-wrap justify-end">
           {onQuickUpdate && widget.entity !== "overview" && (
             <>
-              <select
-                aria-label="Sort widget"
-                title="Sort By"
-                value={widget.sortBy || "metric_desc"}
-                onChange={(e) => {
-                  setTableSort(null);
-                  onQuickUpdate(widget.id, {
-                    sortBy: e.target.value as CustomWidgetDefinition["sortBy"],
-                  });
-                }}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="h-6 px-1.5 text-[11px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 focus:outline-none focus:border-primary cursor-pointer"
-              >
-                <option value="metric_desc">Metric ↓</option>
-                <option value="metric_asc">Metric ↑</option>
-                <option value="attempts_desc">Volume ↓</option>
-                <option value="name_asc">Name A–Z</option>
-              </select>
+              <div onMouseDown={(e) => e.stopPropagation()}>
+                <Select
+                  value={widget.sortBy || "metric_desc"}
+                  onChange={(val) => {
+                    if (!val) return;
+                    setTableSort(null);
+                    onQuickUpdate(widget.id, {
+                      sortBy: val as CustomWidgetDefinition["sortBy"],
+                    });
+                  }}
+                  options={SORT_OPTIONS}
+                  clearable={false}
+                  menuWidth={130}
+                  renderTrigger={(selected, open) => (
+                    <button
+                      type="button"
+                      aria-label="Sort widget"
+                      title="Sort By"
+                      className={`h-[26px] px-2 text-[11px] font-medium rounded-md border transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                        open
+                          ? "border-primary text-primary bg-primary/5 dark:bg-primary/10"
+                          : "border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 hover:border-primary"
+                      }`}
+                    >
+                      <span>{selected?.label || "Metric ↓"}</span>
+                      <ChevronDown
+                        size={12}
+                        className={`text-gray-400 transition-transform duration-150 ${open ? "rotate-180 text-primary" : ""}`}
+                      />
+                    </button>
+                  )}
+                />
+              </div>
 
-              <select
-                aria-label="Limit display rows"
-                title="Maximum Records"
-                value={widget.limit ?? 15}
-                onChange={(e) => {
-                  onQuickUpdate(widget.id, { limit: Number(e.target.value) });
-                }}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="h-6 px-1.5 text-[11px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 focus:outline-none focus:border-primary cursor-pointer"
-              >
-                <option value={5}>Top 5</option>
-                <option value={10}>Top 10</option>
-                <option value={15}>Top 15</option>
-                <option value={25}>Top 25</option>
-                <option value={50}>Top 50</option>
-                <option value={0}>All</option>
-              </select>
+              <div onMouseDown={(e) => e.stopPropagation()}>
+                <Select
+                  value={String(widget.limit ?? 15)}
+                  onChange={(val) => {
+                    if (val === "") return;
+                    onQuickUpdate(widget.id, { limit: Number(val) });
+                  }}
+                  options={LIMIT_OPTIONS}
+                  clearable={false}
+                  menuWidth={110}
+                  renderTrigger={(selected, open) => (
+                    <button
+                      type="button"
+                      aria-label="Limit display rows"
+                      title="Maximum Records"
+                      className={`h-[26px] px-2 text-[11px] font-medium rounded-md border transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                        open
+                          ? "border-primary text-primary bg-primary/5 dark:bg-primary/10"
+                          : "border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 hover:border-primary"
+                      }`}
+                    >
+                      <span>{selected?.label || "Top 15"}</span>
+                      <ChevronDown
+                        size={12}
+                        className={`text-gray-400 transition-transform duration-150 ${open ? "rotate-180 text-primary" : ""}`}
+                      />
+                    </button>
+                  )}
+                />
+              </div>
             </>
           )}
           <button

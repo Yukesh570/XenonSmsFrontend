@@ -5,6 +5,8 @@ import Modal from "../../ui/Modal";
 import Input from "../../ui/Input";
 import Select from "../../ui/Select";
 import Button from "../../ui/Button";
+import { StatusBadge } from "../../ui/StatusBadge";
+import ToggleSwitch from "../../ui/ToggleSwitch";
 import PasswordStrength, {
   PasswordMatchIndicator,
   validatePassword,
@@ -326,29 +328,26 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
           <legend className="text-sm font-semibold text-primary px-2">
             Security
           </legend>
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-sm font-medium text-text-primary dark:text-white">
                   Two-Step Verification (2FA)
                 </p>
                 {editingUser && (
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                  <StatusBadge
+                    status={formData.twoFactorEnabled ? "ACTIVE" : "IDLE"}
+                    customText={
                       formData.twoFactorEnabled
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                    }`}
-                  >
-                    {formData.twoFactorEnabled
-                      ? editingUser.twoFactorMethod === "TOTP"
-                        ? "Authenticator App"
-                        : "Email OTP"
-                      : "Disabled"}
-                  </span>
+                        ? editingUser.twoFactorMethod === "TOTP"
+                          ? "Authenticator App"
+                          : "Email OTP"
+                        : "Disabled"
+                    }
+                  />
                 )}
               </div>
-              <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+              <p className="text-xs text-text-secondary dark:text-gray-400 mt-1 leading-relaxed">
                 {!formData.email.trim()
                   ? "Enter a valid email address above before enabling 2-step verification."
                   : formData.twoFactorEnabled && editingUser?.twoFactorMethod === "TOTP"
@@ -356,19 +355,17 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
                   : "Enables Email OTP on login. Users can also set up an Authenticator App from their Profile."}
               </p>
             </div>
-            <input
-              type="checkbox"
+            <ToggleSwitch
               checked={Boolean(formData.twoFactorEnabled)}
               disabled={isViewMode || !formData.email.trim()}
-              onChange={(e) =>
+              onChange={(checked) =>
                 setFormData((prev) => ({
                   ...prev,
-                  twoFactorEnabled: e.target.checked,
+                  twoFactorEnabled: checked,
                 }))
               }
-              className="h-4 w-4 accent-primary rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             />
-          </label>
+          </div>
         </fieldset>
 
         <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100 dark:border-gray-700">

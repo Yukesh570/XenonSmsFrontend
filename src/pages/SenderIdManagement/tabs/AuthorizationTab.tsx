@@ -916,7 +916,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                 <form
                   onSubmit={handleTestPolicy}
                   className="space-y-4 bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm"
-                >
+                 noValidate>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
                       label="Sender ID"
@@ -1216,7 +1216,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
         title={editingRule?.id ? "Edit Sender ID Rule" : "Add Sender ID Rule"}
         className="max-w-xl"
       >
-        <form onSubmit={handleSaveRule} className="space-y-4">
+        <form onSubmit={handleSaveRule} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Sender ID"

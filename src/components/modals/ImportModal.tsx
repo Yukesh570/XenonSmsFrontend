@@ -310,7 +310,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="flex justify-between items-center mb-1">
 
           <div className="text-sm text-text-secondary dark:text-gray-400 flex items-center gap-1.5">

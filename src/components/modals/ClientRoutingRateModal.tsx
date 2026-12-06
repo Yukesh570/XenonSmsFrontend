@@ -152,7 +152,7 @@ export const ClientRoutingRateModal: React.FC<ClientRoutingRateModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} className="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="space-y-4">
           <Select
             label="Route Group"

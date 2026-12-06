@@ -738,7 +738,7 @@ export const ReplacementListsTab: React.FC = () => {
         title={editingListId ? "Edit Replacement List" : "Add Replacement List"}
         className="max-w-md"
       >
-        <form onSubmit={handleSaveList} className="space-y-4">
+        <form onSubmit={handleSaveList} className="space-y-4" noValidate>
           <Input
             label="List Name"
             value={newList.name || ""}
@@ -895,7 +895,7 @@ export const ReplacementListsTab: React.FC = () => {
         title="Add Value to List"
         className="max-w-sm"
       >
-        <form onSubmit={handleSaveItem} className="space-y-4">
+        <form onSubmit={handleSaveItem} className="space-y-4" noValidate>
           <Input
             label="Sender ID / Replacement Value"
             value={newItem.value || ""}

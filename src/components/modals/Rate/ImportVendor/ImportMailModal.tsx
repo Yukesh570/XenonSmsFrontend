@@ -98,7 +98,7 @@ export const ImportMailModal: React.FC<ImportMailModalProps> = ({
       title={isViewMode ? "View Import Mail" : "Edit Import Mail"}
       className="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar">
+      <form onSubmit={handleSubmit} className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar" noValidate>
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">Mail Details</legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

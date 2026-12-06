@@ -181,7 +181,7 @@ export const InvoiceSetupModal: React.FC<InvoiceSetupModalProps> = ({
       title={isViewMode ? "View Invoice Setup" : editingSetup ? "Edit Invoice Setup" : "Add Invoice Setup"}
       className="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Select
             label="Company"

@@ -448,7 +448,7 @@ export const ImportVendorRateModal: React.FC<ImportVendorRateModalProps> = ({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleImport} className="space-y-6">
+        <form onSubmit={handleImport} className="space-y-6" noValidate>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
             <Select
               label="Select Mapping Setup"

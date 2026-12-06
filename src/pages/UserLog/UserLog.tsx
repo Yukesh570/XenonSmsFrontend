@@ -1,15 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
   Home,
-  History,
   Smartphone,
   Tablet,
   Monitor,
-  User,
-  Phone,
-  Mail,
-  Shield,
-  Hash,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -38,11 +32,7 @@ interface ColumnConfig {
   type?: string;
 }
 
-const DEFAULT_TABLE_COLUMNS = ["ipAddress", "browser", "device", "loggedAt"];
-
-const formatDate = (dateString?: string) => {
-  return formatDateTime(dateString);
-};
+const DEFAULT_TABLE_COLUMNS = ["username", "ipAddress", "browser", "device", "loggedAt"];
 
 const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
@@ -79,9 +69,11 @@ const UserLog: React.FC = () => {
     if (!saved) return DEFAULT_TABLE_COLUMNS;
     try {
       const parsed = JSON.parse(saved);
-      return Array.isArray(parsed)
-        ? parsed.filter((k: string) => k !== "updatedAt")
-        : DEFAULT_TABLE_COLUMNS;
+      if (Array.isArray(parsed)) {
+        const filtered = parsed.filter((k: string) => k !== "updatedAt");
+        return filtered.includes("username") ? filtered : ["username", ...filtered];
+      }
+      return DEFAULT_TABLE_COLUMNS;
     } catch {
       return DEFAULT_TABLE_COLUMNS;
     }
@@ -93,6 +85,11 @@ const UserLog: React.FC = () => {
 
   // Column definitions for dynamic rendering & dragging
   const allColumns: ColumnConfig[] = [
+    {
+      key: "username",
+      label: "Username",
+      render: (log) => log.username || userData?.username || "-",
+    },
     {
       key: "ipAddress",
       label: "IP Address",
@@ -239,13 +236,6 @@ const UserLog: React.FC = () => {
     }
   };
 
-  const getLatestLoginDisplay = () => {
-    if (logs.length > 0) {
-      return logs[0].loggedAt;
-    }
-    return userData?.last_login;
-  };
-
 return (
     <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8">
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -266,96 +256,6 @@ return (
           <span className="text-text-primary dark:text-white font-medium">User Log</span>
         </div>
       </div>
-
-      {userData && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-card border border-gray-100 dark:border-gray-700 p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4 border-b border-gray-100 dark:border-gray-700 pb-2">
-            User Details
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <Hash size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  User ID
-                </p>
-                <p className="text-gray-800 dark:text-gray-200 font-medium">
-                  {userData.id}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <User size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  Username
-                </p>
-                <p className="text-gray-800 dark:text-gray-200 font-medium">
-                  {userData.username}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <Shield size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  Role
-                </p>
-                <div className="mt-0.5">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light">
-                    {userData.userType}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <Phone size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  Phone
-                </p>
-                <p className="text-gray-800 dark:text-gray-200 font-medium">
-                  {userData.phone || "-"}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <Mail size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  Email
-                </p>
-                <p className="text-gray-800 dark:text-gray-200 font-medium">
-                  {userData.email || "-"}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-light text-primary dark:bg-gray-700 dark:text-primary-light rounded-lg">
-                <History size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">
-                  Last Login
-                </p>
-                <p className="text-gray-800 dark:text-gray-200 font-medium text-sm">
-                  {getLatestLoginDisplay() ? formatDate(getLatestLoginDisplay()) : "-"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <FilterCard onSearch={handleSearch} onClear={handleClearFilters}>
         <Input

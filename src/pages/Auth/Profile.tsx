@@ -30,6 +30,11 @@ import {
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import Tabs from "../../components/ui/Tabs";
+import { StatusBadge } from "../../components/ui/StatusBadge";
+import TwoFactorPasswordModal, {
+  type TwoFactorAction,
+} from "../../components/modals/Auth/TwoFactorPasswordModal";
+import AuthenticatorSetupModal from "../../components/modals/Auth/AuthenticatorSetupModal";
 import PasswordStrength, {
   PasswordMatchIndicator,
   validatePassword,
@@ -144,7 +149,7 @@ const Profile: React.FC = () => {
       return "EMAIL";
     }
   });
-  const [twoFactorPassword, setTwoFactorPassword] = useState("");
+  const [twoFactorAction, setTwoFactorAction] = useState<TwoFactorAction>(null);
   const [twoFactorLoading, setTwoFactorLoading] = useState(false);
   const [totpSetup, setTotpSetup] = useState<TotpSetupResponse | null>(null);
   const [totpOtp, setTotpOtp] = useState("");
@@ -354,19 +359,14 @@ const Profile: React.FC = () => {
     }
   };
 
-  const handleToggleEmail2FA = async (targetEnabled: boolean) => {
-    if (!twoFactorPassword) {
-      toast.error("Please enter your current password to confirm.");
-      return;
-    }
+  const handleToggleEmail2FA = async (targetEnabled: boolean, password: string) => {
     setTwoFactorLoading(true);
     try {
-      const res = await toggle2FAApi(targetEnabled, twoFactorPassword);
+      const res = await toggle2FAApi(targetEnabled, password);
       const nextEnabled = Boolean(res?.twoFactorEnabled ?? targetEnabled);
       syncStored2FA(nextEnabled, "EMAIL");
-      setTwoFactorPassword("");
+      setTwoFactorAction(null);
       setTotpSetup(null);
-      setTotpOtp("");
       toast.success(
         res?.detail ||
           (nextEnabled
@@ -383,17 +383,12 @@ const Profile: React.FC = () => {
     }
   };
 
-  const handleStartTotpSetup = async () => {
-    if (!twoFactorPassword) {
-      toast.error("Please enter your current password to start Authenticator setup.");
-      return;
-    }
+  const handleStartTotpSetup = async (password: string) => {
     setTwoFactorLoading(true);
     try {
-      const res = await setupTOTPApi(twoFactorPassword);
+      const res = await setupTOTPApi(password);
       setTotpSetup(res);
-      setTotpOtp("");
-      setTwoFactorPassword("");
+      setTwoFactorAction(null);
     } catch (error: any) {
       toast.error(
         error?.response?.data?.detail || "Failed to initialize Authenticator setup.",
@@ -403,18 +398,12 @@ const Profile: React.FC = () => {
     }
   };
 
-  const handleConfirmTotp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (totpOtp.trim().length !== 6) {
-      toast.error("Please enter the 6-digit code from your Authenticator app.");
-      return;
-    }
+  const handleConfirmTotp = async (otp: string) => {
     setTotpConfirmLoading(true);
     try {
-      const res = await confirmTOTPApi(totpOtp.trim());
+      const res = await confirmTOTPApi(otp);
       syncStored2FA(true, "TOTP");
       setTotpSetup(null);
-      setTotpOtp("");
       toast.success(res?.detail || "Authenticator App 2-step verification enabled.");
     } catch (error: any) {
       toast.error(
@@ -568,174 +557,71 @@ const Profile: React.FC = () => {
               )}
 
               {/* Two-Step Verification (Email OTP & Authenticator App) */}
-              <div className="pt-4 border-t border-gray-100 dark:border-gray-700/60">
-                <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+              <div className="pt-5 border-t border-gray-100 dark:border-gray-700/60">
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck size={16} className="text-primary" />
+                    <ShieldCheck size={16} className="text-primary shrink-0" />
                     <h3 className="text-sm font-semibold text-text-primary dark:text-white">
                       Two-Step Verification (2FA)
                     </h3>
                   </div>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                  <StatusBadge
+                    status={twoFactorEnabled ? "ACTIVE" : "IDLE"}
+                    customText={
                       twoFactorEnabled
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                    }`}
-                  >
-                    {twoFactorEnabled
-                      ? twoFactorMethod === "TOTP"
-                        ? "Enabled — Authenticator App"
-                        : "Enabled — Email OTP"
-                      : "Disabled"}
-                  </span>
+                        ? twoFactorMethod === "TOTP"
+                          ? "Enabled — Authenticator App"
+                          : "Enabled — Email OTP"
+                        : "Disabled"
+                    }
+                  />
                 </div>
-                <p className="text-xs text-text-secondary dark:text-gray-400 mb-4">
-                  Protect your account with an{" "}
+                <p className="text-xs text-text-secondary dark:text-gray-400 mb-4 leading-relaxed">
+                  Secure your account using an{" "}
                   <span className="font-medium text-text-primary dark:text-gray-200">
                     Authenticator App
                   </span>{" "}
-                  (Google Authenticator / Authy — recommended) or{" "}
+                  (recommended) or{" "}
                   <span className="font-medium text-text-primary dark:text-gray-200">
                     Email OTP
                   </span>{" "}
-                  ({userDetails.email !== "—" ? userDetails.email : "requires email"}).
+                  {userDetails.email !== "—"
+                    ? `sent to ${userDetails.email}.`
+                    : "(requires an email address)."}
                 </p>
 
-                {totpSetup ? (
-                  <form
-                    onSubmit={handleConfirmTotp}
-                    className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 max-w-xl space-y-4"
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    leftIcon={<Smartphone size={15} />}
+                    onClick={() => setTwoFactorAction("totp")}
                   >
-                    <div className="flex flex-col sm:flex-row items-center gap-5">
-                      <div className="p-3 bg-white rounded-xl border border-gray-200 shadow-sm shrink-0">
-                        <QRCodeSVG value={totpSetup.otpauthUrl} size={168} />
-                      </div>
-                      <div className="space-y-2 text-xs text-text-secondary dark:text-gray-300">
-                        <p className="font-semibold text-sm text-text-primary dark:text-white">
-                          Scan this QR code in your Authenticator app
-                        </p>
-                        <p>
-                          1. Open Google Authenticator, Authy, or Microsoft Authenticator.
-                        </p>
-                        <p>2. Tap "+" → Scan a QR code (or enter the key manually below).</p>
-                        <p>3. Enter the 6-digit code shown in the app to activate.</p>
-                        <div className="pt-1">
-                          <span className="block text-[11px] text-gray-400 mb-1">
-                            Manual setup key:
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <code className="px-2.5 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-xs text-text-primary dark:text-white select-all break-all">
-                              {totpSetup.secret}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(totpSetup.secret);
-                                toast.success("Secret key copied.");
-                              }}
-                              className="p-1.5 rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500"
-                              title="Copy secret key"
-                            >
-                              <Copy size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-2 border-t border-gray-200/70 dark:border-gray-700/60">
-                      <div className="flex-1">
-                        <Input
-                          id="totp-confirm-code"
-                          label="6-Digit Authenticator Code"
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          value={totpOtp}
-                          onChange={(e) =>
-                            setTotpOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-                          }
-                          placeholder="000000"
-                          className="tracking-[0.35em] text-center font-semibold"
-                        />
-                      </div>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        isLoading={totpConfirmLoading}
-                        disabled={totpConfirmLoading || totpOtp.length !== 6}
-                      >
-                        Verify & Activate
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => {
-                          setTotpSetup(null);
-                          setTotpOtp("");
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="space-y-3 max-w-2xl">
-                    <div className="max-w-sm">
-                      <Input
-                        id="two-factor-confirm-password"
-                        label="Confirm Password"
-                        type="password"
-                        value={twoFactorPassword}
-                        onChange={(e) => setTwoFactorPassword(e.target.value)}
-                        placeholder="Enter your current password"
-                        autoComplete="current-password"
-                      />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <Button
-                        type="button"
-                        variant="primary"
-                        leftIcon={<Smartphone size={15} />}
-                        isLoading={twoFactorLoading}
-                        disabled={twoFactorLoading || !twoFactorPassword}
-                        onClick={handleStartTotpSetup}
-                      >
-                        {twoFactorEnabled && twoFactorMethod === "TOTP"
-                          ? "Re-configure Authenticator App"
-                          : "Setup Authenticator App"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        leftIcon={<Mail size={15} />}
-                        isLoading={twoFactorLoading}
-                        disabled={
-                          twoFactorLoading ||
-                          !twoFactorPassword ||
-                          userDetails.email === "—"
-                        }
-                        onClick={() => handleToggleEmail2FA(true)}
-                      >
-                        {twoFactorEnabled && twoFactorMethod === "EMAIL"
-                          ? "Email OTP Active"
-                          : "Use Email OTP"}
-                      </Button>
-                      {twoFactorEnabled && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          isLoading={twoFactorLoading}
-                          disabled={twoFactorLoading || !twoFactorPassword}
-                          onClick={() => handleToggleEmail2FA(false)}
-                        >
-                          Disable 2FA
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                    {twoFactorEnabled && twoFactorMethod === "TOTP"
+                      ? "Re-configure Authenticator App"
+                      : "Setup Authenticator App"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    leftIcon={<Mail size={15} />}
+                    disabled={userDetails.email === "—"}
+                    onClick={() => setTwoFactorAction("enable_email")}
+                  >
+                    {twoFactorEnabled && twoFactorMethod === "EMAIL"
+                      ? "Email OTP Active"
+                      : "Use Email OTP"}
+                  </Button>
+                  {twoFactorEnabled && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setTwoFactorAction("disable")}
+                    >
+                      Disable 2FA
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -828,6 +714,27 @@ const Profile: React.FC = () => {
           )}
         </div>
       </div>
+      <TwoFactorPasswordModal
+        action={twoFactorAction}
+        isLoading={twoFactorLoading}
+        onClose={() => setTwoFactorAction(null)}
+        onConfirm={(password) => {
+          if (twoFactorAction === "totp") {
+            handleStartTotpSetup(password);
+          } else if (twoFactorAction === "enable_email") {
+            handleToggleEmail2FA(true, password);
+          } else if (twoFactorAction === "disable") {
+            handleToggleEmail2FA(false, password);
+          }
+        }}
+      />
+
+      <AuthenticatorSetupModal
+        totpSetup={totpSetup}
+        isLoading={totpConfirmLoading}
+        onClose={() => setTotpSetup(null)}
+        onConfirm={handleConfirmTotp}
+      />
     </div>
   );
 };
