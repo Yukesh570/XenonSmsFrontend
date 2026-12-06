@@ -24,11 +24,11 @@ const StatCard: React.FC<StatCardProps> = ({
   const isNegative = trend !== undefined && trend < 0;
 
   return (
-    <div className={`bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-3 sm:p-3.5 shadow-sm flex items-center justify-between gap-3 transition-shadow hover:shadow-md min-h-[68px] ${className}`}>
+    <div className={`bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-3 sm:p-3.5 shadow-sm flex items-center justify-between gap-2 transition-shadow hover:shadow-md min-h-[68px] ${className}`}>
       {/* Left side: Title, Value & optional trend text */}
       <div className="min-w-0 flex-1">
         <h3
-          className="text-text-secondary dark:text-gray-400 text-xs sm:text-[13px] font-medium truncate"
+          className="text-text-secondary dark:text-gray-400 text-xs font-medium truncate"
           title={title}
         >
           {title}
