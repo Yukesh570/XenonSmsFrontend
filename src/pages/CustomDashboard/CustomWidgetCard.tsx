@@ -35,6 +35,7 @@ interface CustomWidgetCardProps {
   onEdit: (widget: CustomWidgetDefinition) => void;
   onRemove: (id: string) => void;
   onResize: (id: string, dimensions?: { width?: number; height?: number } | CustomWidgetSize) => void;
+  onQuickUpdate?: (id: string, patch: Partial<CustomWidgetDefinition>) => void;
   onEnableDrag?: (id: string) => void;
   onDisableDrag?: () => void;
   isDragging?: boolean;
@@ -169,6 +170,7 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
   onEdit,
   onRemove,
   onResize,
+  onQuickUpdate,
   onEnableDrag,
   onDisableDrag,
   isDragging,
@@ -348,6 +350,53 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
   const filterCountry = widget.filters?.country;
   const filterIncludeDeleted = widget.filters?.include_deleted;
 
+  const [tableSort, setTableSort] = useState<{ columnIndex: number; direction: "asc" | "desc" } | null>(null);
+
+  const isTpsMetric = ["tps", "peak_tps", "peak_tps_utilization", "avg_tps_utilization", "tps_utilization"].includes(
+    widget.primaryMetric
+  );
+  const isFailureReasonEntity = widget.entity === "failure_reason";
+  const hasHighlightStatus = Boolean(
+    widget.condition && widget.condition.operator !== "none" && widget.condition.mode === "highlight"
+  );
+
+  // Map active table column sort (or default widget.sortBy) to the backend's sort_by field
+  const apiSortBy = useMemo(() => {
+    if (entity === "failure_reason" || entity === "overview") return undefined;
+
+    if (tableSort && widget.visualization === "table") {
+      const colIdx = tableSort.columnIndex;
+      let field: string | null = null;
+      if (colIdx === 1) {
+        field = entity === "vendor" ? "vendor" : entity === "client" ? "client" : "country";
+      } else if (colIdx === 2) {
+        field = "attempts";
+      } else if (isTpsMetric) {
+        if (colIdx === 3) field = "avg_tps";
+        else if (colIdx === 4) field = "peak_tps";
+        else if (colIdx === 5) field = "configured_tps";
+        else if (colIdx === 6) field = "peak_tps_utilization";
+        else if (colIdx === 7) field = "dlr_percent";
+      } else {
+        if (colIdx === 3) field = "delivered";
+        else if (colIdx === 4) field = "failed";
+        else if (colIdx === 5) field = "dlr_percent";
+        else if (colIdx === 6) field = "profit_margin";
+      }
+      if (field) {
+        return tableSort.direction === "desc" ? `-${field}` : field;
+      }
+    }
+
+    const sort = widget.sortBy || "metric_desc";
+    const metric = widget.primaryMetric || "dlr_percent";
+    if (sort === "metric_desc") return `-${metric}`;
+    if (sort === "metric_asc") return metric;
+    if (sort === "attempts_desc") return "-attempts";
+    if (sort === "name_asc") return entity === "vendor" ? "vendor" : entity === "client" ? "client" : "country";
+    return undefined;
+  }, [entity, tableSort, widget.visualization, widget.sortBy, widget.primaryMetric, isTpsMetric]);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -415,7 +464,11 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
             ? ["vendor"]
             : ["client"];
 
-        const res = await getSummariseSummaryApi({ filters, group_by: groupByParam });
+        const res = await getSummariseSummaryApi({
+          filters,
+          group_by: groupByParam,
+          ...(apiSortBy ? { sort_by: apiSortBy } : {}),
+        });
         const summary = res?.summary || [];
         setTotals(res?.totals || null);
 
@@ -472,7 +525,7 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [getDateRange, entity, filterClient, filterVendor, filterCountry, filterIncludeDeleted]);
+  }, [getDateRange, entity, filterClient, filterVendor, filterCountry, filterIncludeDeleted, apiSortBy]);
 
   useEffect(() => {
     fetchData();
@@ -500,23 +553,27 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
         .filter((row) => (cond.mode === "filter" ? row._isMatch : true));
     }
 
-    // Sorting
-    const sort = widget.sortBy || "metric_desc";
-    const metric = widget.primaryMetric || "dlr_percent";
-    list.sort((a, b) => {
-      if (sort === "metric_desc") return (b[metric] || 0) - (a[metric] || 0);
-      if (sort === "metric_asc") return (a[metric] || 0) - (b[metric] || 0);
-      if (sort === "attempts_desc") return (b.attempts || 0) - (a.attempts || 0);
-      if (sort === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
-      return 0;
-    });
+    // Sorting: when a table column header sort is active, preserve the API's
+    // server-side order (for non-failure-reason tables) instead of overwriting
+    // it with widget.sortBy before slicing to widget.limit.
+    if (!(tableSort && widget.visualization === "table" && !isFailureReasonEntity)) {
+      const sort = widget.sortBy || "metric_desc";
+      const metric = widget.primaryMetric || "dlr_percent";
+      list.sort((a, b) => {
+        if (sort === "metric_desc") return (b[metric] || 0) - (a[metric] || 0);
+        if (sort === "metric_asc") return (a[metric] || 0) - (b[metric] || 0);
+        if (sort === "attempts_desc") return (b.attempts || 0) - (a.attempts || 0);
+        if (sort === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
+        return 0;
+      });
+    }
 
     if (widget.limit && widget.limit > 0) {
       list = list.slice(0, widget.limit);
     }
 
     return list;
-  }, [data, widget]);
+  }, [data, widget, tableSort, isFailureReasonEntity]);
 
   const totalSum = useMemo(() => {
     if (widget.entity === "failure_reason" && totals?.failed) {
@@ -578,16 +635,6 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
   }, [processedData]);
 
   const effectiveHeight = isResizing ? liveDimensions?.height : widget.customHeight;
-
-  const [tableSort, setTableSort] = useState<{ columnIndex: number; direction: "asc" | "desc" } | null>(null);
-
-  const isTpsMetric = ["tps", "peak_tps", "peak_tps_utilization", "avg_tps_utilization", "tps_utilization"].includes(
-    widget.primaryMetric
-  );
-  const isFailureReasonEntity = widget.entity === "failure_reason";
-  const hasHighlightStatus = Boolean(
-    widget.condition && widget.condition.operator !== "none" && widget.condition.mode === "highlight"
-  );
 
   const tableHeaders = useMemo(() => {
     const entityHeader =
@@ -766,7 +813,47 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-1 text-text-secondary dark:text-gray-400">
+        <div className="flex items-center gap-1.5 text-text-secondary dark:text-gray-400 flex-wrap justify-end">
+          {onQuickUpdate && widget.entity !== "overview" && (
+            <>
+              <select
+                aria-label="Sort widget"
+                title="Sort By"
+                value={widget.sortBy || "metric_desc"}
+                onChange={(e) => {
+                  setTableSort(null);
+                  onQuickUpdate(widget.id, {
+                    sortBy: e.target.value as CustomWidgetDefinition["sortBy"],
+                  });
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="h-6 px-1.5 text-[11px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="metric_desc">Metric ↓</option>
+                <option value="metric_asc">Metric ↑</option>
+                <option value="attempts_desc">Volume ↓</option>
+                <option value="name_asc">Name A–Z</option>
+              </select>
+
+              <select
+                aria-label="Limit display rows"
+                title="Maximum Records"
+                value={widget.limit ?? 15}
+                onChange={(e) => {
+                  onQuickUpdate(widget.id, { limit: Number(e.target.value) });
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="h-6 px-1.5 text-[11px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 text-text-primary dark:text-gray-200 focus:outline-none focus:border-primary cursor-pointer"
+              >
+                <option value={5}>Top 5</option>
+                <option value={10}>Top 10</option>
+                <option value={15}>Top 15</option>
+                <option value={25}>Top 25</option>
+                <option value={50}>Top 50</option>
+                <option value={0}>All</option>
+              </select>
+            </>
+          )}
           <button
             type="button"
             onClick={fetchData}

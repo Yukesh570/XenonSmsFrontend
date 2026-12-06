@@ -2,7 +2,12 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { loginApi, type loginData } from "../api/loginAPi/login";
+import {
+  loginApi,
+  verify2FAApi,
+  type loginData,
+  type TwoFactorChallengeResponse,
+} from "../api/loginAPi/login";
 import { decodeJwtPayload, isTokenExpired } from "../helper/decrypt";
 
 // Define the shape of the user data (from the token)
@@ -17,7 +22,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   payload: AuthPayload | null;
-  login: (loginData: loginData) => Promise<void>;
+  login: (loginData: loginData) => Promise<TwoFactorChallengeResponse | void>;
+  verify2FA: (challengeToken: string, otp: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -164,9 +170,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // Create the LOGIN function
-  const login = async (loginData: loginData) => {
-    const response = await loginApi(loginData); // Throws error on failure
+  const finalizeLogin = (response: any) => {
     const accessToken = response.access;
     const refreshToken = response.refresh;
     if (accessToken && refreshToken) {
@@ -182,6 +186,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } else {
       throw new Error("Login failed: No token received.");
     }
+  };
+
+  // Create the LOGIN function
+  const login = async (loginData: loginData) => {
+    const response = await loginApi(loginData); // Throws error on failure
+    if (response?.requires2FA) {
+      return response as TwoFactorChallengeResponse;
+    }
+    finalizeLogin(response);
+  };
+
+  const verify2FA = async (challengeToken: string, otp: string) => {
+    const response = await verify2FAApi(challengeToken, otp);
+    finalizeLogin(response);
   };
 
   // Create the LOGOUT function
@@ -200,7 +218,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Provide all values to children
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, isLoading, payload, login, logout }}
+      value={{ isAuthenticated, isLoading, payload, login, verify2FA, logout }}
     >
       {children}
     </AuthContext.Provider>

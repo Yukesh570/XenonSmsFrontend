@@ -10,6 +10,7 @@ export interface GeneralSettingsData {
   baseCurrency: number | string; // ⚡️ FIX: Now accepts numeric ID
   baseCurrency_name?: string;    // ⚡️ FIX: Added response mapping
   baseCurrency_code?: string;
+  systemEmailHost?: number | string | null;
   currencyApi?: string;
   apiKey?: string;
   updatedBy?: number;

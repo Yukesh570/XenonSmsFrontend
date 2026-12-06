@@ -31,6 +31,8 @@ import {
 import { getCurrenciesApi } from "../../../api/settingApi/currencyApi/currencyApi";
 // @ts-ignore
 import { getTimezoneApi } from "../../../api/settingApi/timezoneApi/timezoneApi";
+// @ts-ignore
+import { getSmtpServersApi } from "../../../api/settingApi/smtpApi/smtpApi";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -57,6 +59,7 @@ const GeneralSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"setup" | "image" | "encoding">("setup");
   const [currencyOptions, setCurrencyOptions] = useState<Option[]>([]);
   const [timezoneOptions, setTimezoneOptions] = useState<Option[]>([]);
+  const [emailHostOptions, setEmailHostOptions] = useState<Option[]>([]);
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
@@ -75,6 +78,7 @@ const GeneralSettings: React.FC = () => {
     dateFormat: "YYYY-MM-DD",
     datetimeFormat: "YYYY-MM-DD HH:mm:ss",
     baseCurrency: "",
+    systemEmailHost: "",
     currencyApi: "",
     apiKey: "",
   });
@@ -103,6 +107,19 @@ const GeneralSettings: React.FC = () => {
         setTimezoneOptions(list.map((t: any) => ({ label: t.name || "Unknown Timezone", value: String(t.name || "") })));
       })
       .catch(console.error);
+
+    getSmtpServersApi("smtp", 1, 1000)
+      .then((res: any) => {
+        const rawData = res?.results || res?.data?.results || res?.data || res;
+        const list = Array.isArray(rawData) ? rawData : [];
+        setEmailHostOptions(
+          list.map((h: any) => ({
+            label: h.smtpUser ? `${h.name} (${h.smtpUser})` : String(h.name || `Host #${h.id}`),
+            value: String(h.id || ""),
+          }))
+        );
+      })
+      .catch(console.error);
   }, []);
 
   const fetchSettings = async () => {
@@ -125,6 +142,7 @@ const GeneralSettings: React.FC = () => {
           dateFormat: response.dateFormat || "YYYY-MM-DD",
           datetimeFormat: response.datetimeFormat || "YYYY-MM-DD HH:mm:ss",
           baseCurrency: response.baseCurrency ? String(response.baseCurrency) : "", 
+          systemEmailHost: response.systemEmailHost ? String(response.systemEmailHost) : "",
           currencyApi: response.currencyApi || "",
           apiKey: response.apiKey || "",
         });
@@ -207,7 +225,8 @@ const GeneralSettings: React.FC = () => {
     
     const payload = {
       ...formData,
-      baseCurrency: formData.baseCurrency ? Number(formData.baseCurrency) : null
+      baseCurrency: formData.baseCurrency ? Number(formData.baseCurrency) : null,
+      systemEmailHost: formData.systemEmailHost ? Number(formData.systemEmailHost) : null,
     };
 
     try {
@@ -343,6 +362,14 @@ const GeneralSettings: React.FC = () => {
                     </button>
                   </div>
                 </div>
+                <hr className="dark:border-gray-700" />
+                <Select
+                  label="System / 2FA Email Host (SMTP)"
+                  value={String(formData.systemEmailHost || "")}
+                  onChange={(v) => handleSelectChange("systemEmailHost", v)}
+                  options={emailHostOptions}
+                  placeholder="Select SMTP Host for 2-Step Verification Emails"
+                />
                 <div className="pt-3 flex justify-end gap-3">
                   <Button type="submit" variant="primary" className="w-full md:w-auto text-base py-2.5 px-8" leftIcon={<Save size={18} />} disabled={isSubmitting || !canUpdate}>
                     {isSubmitting ? "Saving..." : "Save Setup"}

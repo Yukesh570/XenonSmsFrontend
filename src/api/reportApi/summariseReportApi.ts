@@ -12,6 +12,7 @@ export interface SummariseReportFilters {
 export interface SummariseReportParams {
   filters?: SummariseReportFilters;
   group_by?: string[];
+  sort_by?: string;
 }
 
 export interface SummariseSummaryData {

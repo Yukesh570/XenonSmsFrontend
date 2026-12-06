@@ -50,6 +50,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
     password: "",
     confirm_password: "",
     userType: "ADMIN",
+    twoFactorEnabled: false,
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -73,6 +74,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
           password: "",
           confirm_password: "",
           userType: editingUser.userType || "ADMIN",
+          twoFactorEnabled: Boolean(editingUser.twoFactorEnabled),
         });
       } else {
         setFormData({
@@ -82,6 +84,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
           password: "",
           confirm_password: "",
           userType: "ADMIN",
+          twoFactorEnabled: false,
         });
       }
     }
@@ -143,6 +146,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
         email: formData.email,
         phone: formData.phone || "",
         userType: formData.userType,
+        twoFactorEnabled: Boolean(formData.twoFactorEnabled),
       };
 
       if (!editingUser) {
@@ -317,6 +321,55 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
             />
           </fieldset>
         )}
+
+        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+          <legend className="text-sm font-semibold text-primary px-2">
+            Security
+          </legend>
+          <label className="flex items-center justify-between gap-4 cursor-pointer">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-sm font-medium text-text-primary dark:text-white">
+                  Two-Step Verification (2FA)
+                </p>
+                {editingUser && (
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      formData.twoFactorEnabled
+                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                        : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    }`}
+                  >
+                    {formData.twoFactorEnabled
+                      ? editingUser.twoFactorMethod === "TOTP"
+                        ? "Authenticator App"
+                        : "Email OTP"
+                      : "Disabled"}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-text-secondary dark:text-gray-400 mt-0.5">
+                {!formData.email.trim()
+                  ? "Enter a valid email address above before enabling 2-step verification."
+                  : formData.twoFactorEnabled && editingUser?.twoFactorMethod === "TOTP"
+                  ? "User currently signs in with an Authenticator App. Uncheck and save to disable/reset 2FA if they lost their phone."
+                  : "Enables Email OTP on login. Users can also set up an Authenticator App from their Profile."}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={Boolean(formData.twoFactorEnabled)}
+              disabled={isViewMode || !formData.email.trim()}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  twoFactorEnabled: e.target.checked,
+                }))
+              }
+              className="h-4 w-4 accent-primary rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </label>
+        </fieldset>
 
         <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100 dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={onClose}>

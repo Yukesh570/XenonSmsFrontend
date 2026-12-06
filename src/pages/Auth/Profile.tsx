@@ -1,11 +1,17 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { changePasswordApi } from "../../api/userApi/userApi";
 import {
-  getUsersApi,
-  type UserCreationData,
-} from "../../api/settingApi/userCreationApi/userCreationApi";
-import { isAdminUser } from "../../hooks/usePagePermissions";
+  changePasswordApi,
+  getCurrentUserInformationApi,
+} from "../../api/userApi/userApi";
+import {
+  toggle2FAApi,
+  setupTOTPApi,
+  confirmTOTPApi,
+  type TotpSetupResponse,
+} from "../../api/loginAPi/login";
+import { QRCodeSVG } from "qrcode.react";
+import { type UserCreationData } from "../../api/settingApi/userCreationApi/userCreationApi";
 import { formatDateTime } from "../../helper/dateFormatter";
 import { toast } from "react-toastify";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -16,6 +22,10 @@ import {
   Home,
   User,
   RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  Mail,
+  Copy,
 } from "lucide-react";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
@@ -50,6 +60,9 @@ const KNOWN_DISPLAYED_KEYS = new Set([
   "isDeleted",
   "is_deleted",
   "status",
+  "twoFactorEnabled",
+  "twoFactorMethod",
+  "isLocked",
 ]);
 
 const SENSITIVE_OR_INTERNAL_KEYS = new Set([
@@ -115,6 +128,27 @@ const Profile: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>(() =>
     location.pathname.includes("change-password") ? "password" : "details",
   );
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      return Boolean(stored?.twoFactorEnabled);
+    } catch {
+      return false;
+    }
+  });
+  const [twoFactorMethod, setTwoFactorMethod] = useState<"EMAIL" | "TOTP">(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      return stored?.twoFactorMethod === "TOTP" ? "TOTP" : "EMAIL";
+    } catch {
+      return "EMAIL";
+    }
+  });
+  const [twoFactorPassword, setTwoFactorPassword] = useState("");
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
+  const [totpSetup, setTotpSetup] = useState<TotpSetupResponse | null>(null);
+  const [totpOtp, setTotpOtp] = useState("");
+  const [totpConfirmLoading, setTotpConfirmLoading] = useState(false);
 
   useEffect(() => {
     if (location.pathname.includes("change-password")) {
@@ -144,20 +178,27 @@ const Profile: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    const userId = payload?.user_id || storedUser?.id || storedUser?.user_id;
 
-    if (!isAdminUser(payload?.userType) || !userId) {
-      return;
-    }
-
-    getUsersApi("", 1, 1, { id: userId })
-      .then((res) => {
-        if (!isMounted) return;
-        const matched =
-          res?.results?.find((u) => Number(u.id) === Number(userId)) ||
-          res?.results?.[0];
-        if (matched) {
-          setFetchedUser(matched);
+    getCurrentUserInformationApi()
+      .then((freshUser) => {
+        if (!isMounted || !freshUser) return;
+        setFetchedUser(freshUser);
+        if (typeof freshUser.twoFactorEnabled === "boolean") {
+          setTwoFactorEnabled(freshUser.twoFactorEnabled);
+        }
+        if (freshUser.twoFactorMethod) {
+          setTwoFactorMethod(
+            freshUser.twoFactorMethod === "TOTP" ? "TOTP" : "EMAIL",
+          );
+        }
+        try {
+          const stored = JSON.parse(localStorage.getItem("user") || "{}");
+          localStorage.setItem(
+            "user",
+            JSON.stringify({ ...stored, ...freshUser }),
+          );
+        } catch {
+          // ignore localStorage write errors
         }
       })
       .catch(() => {
@@ -167,7 +208,7 @@ const Profile: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [payload?.user_id, payload?.userType, storedUser?.id, storedUser?.user_id]);
+  }, [payload?.user_id]);
 
   const userDetails = useMemo(() => {
     const merged: UserRecord = {
@@ -292,6 +333,95 @@ const Profile: React.FC = () => {
       toast.error(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const syncStored2FA = (enabled: boolean, method: "EMAIL" | "TOTP") => {
+    setTwoFactorEnabled(enabled);
+    setTwoFactorMethod(method);
+    try {
+      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          ...stored,
+          twoFactorEnabled: enabled,
+          twoFactorMethod: method,
+        }),
+      );
+    } catch {
+      // ignore localStorage parse error
+    }
+  };
+
+  const handleToggleEmail2FA = async (targetEnabled: boolean) => {
+    if (!twoFactorPassword) {
+      toast.error("Please enter your current password to confirm.");
+      return;
+    }
+    setTwoFactorLoading(true);
+    try {
+      const res = await toggle2FAApi(targetEnabled, twoFactorPassword);
+      const nextEnabled = Boolean(res?.twoFactorEnabled ?? targetEnabled);
+      syncStored2FA(nextEnabled, "EMAIL");
+      setTwoFactorPassword("");
+      setTotpSetup(null);
+      setTotpOtp("");
+      toast.success(
+        res?.detail ||
+          (nextEnabled
+            ? "Email OTP 2-step verification enabled."
+            : "2-step verification disabled."),
+      );
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.detail ||
+          "Failed to update 2-step verification.",
+      );
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
+
+  const handleStartTotpSetup = async () => {
+    if (!twoFactorPassword) {
+      toast.error("Please enter your current password to start Authenticator setup.");
+      return;
+    }
+    setTwoFactorLoading(true);
+    try {
+      const res = await setupTOTPApi(twoFactorPassword);
+      setTotpSetup(res);
+      setTotpOtp("");
+      setTwoFactorPassword("");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.detail || "Failed to initialize Authenticator setup.",
+      );
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
+
+  const handleConfirmTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (totpOtp.trim().length !== 6) {
+      toast.error("Please enter the 6-digit code from your Authenticator app.");
+      return;
+    }
+    setTotpConfirmLoading(true);
+    try {
+      const res = await confirmTOTPApi(totpOtp.trim());
+      syncStored2FA(true, "TOTP");
+      setTotpSetup(null);
+      setTotpOtp("");
+      toast.success(res?.detail || "Authenticator App 2-step verification enabled.");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.detail || "Invalid 6-digit code. Please try again.",
+      );
+    } finally {
+      setTotpConfirmLoading(false);
     }
   };
 
@@ -436,6 +566,177 @@ const Profile: React.FC = () => {
                   </dl>
                 </div>
               )}
+
+              {/* Two-Step Verification (Email OTP & Authenticator App) */}
+              <div className="pt-4 border-t border-gray-100 dark:border-gray-700/60">
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-primary" />
+                    <h3 className="text-sm font-semibold text-text-primary dark:text-white">
+                      Two-Step Verification (2FA)
+                    </h3>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      twoFactorEnabled
+                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                        : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                    }`}
+                  >
+                    {twoFactorEnabled
+                      ? twoFactorMethod === "TOTP"
+                        ? "Enabled — Authenticator App"
+                        : "Enabled — Email OTP"
+                      : "Disabled"}
+                  </span>
+                </div>
+                <p className="text-xs text-text-secondary dark:text-gray-400 mb-4">
+                  Protect your account with an{" "}
+                  <span className="font-medium text-text-primary dark:text-gray-200">
+                    Authenticator App
+                  </span>{" "}
+                  (Google Authenticator / Authy — recommended) or{" "}
+                  <span className="font-medium text-text-primary dark:text-gray-200">
+                    Email OTP
+                  </span>{" "}
+                  ({userDetails.email !== "—" ? userDetails.email : "requires email"}).
+                </p>
+
+                {totpSetup ? (
+                  <form
+                    onSubmit={handleConfirmTotp}
+                    className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 max-w-xl space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row items-center gap-5">
+                      <div className="p-3 bg-white rounded-xl border border-gray-200 shadow-sm shrink-0">
+                        <QRCodeSVG value={totpSetup.otpauthUrl} size={168} />
+                      </div>
+                      <div className="space-y-2 text-xs text-text-secondary dark:text-gray-300">
+                        <p className="font-semibold text-sm text-text-primary dark:text-white">
+                          Scan this QR code in your Authenticator app
+                        </p>
+                        <p>
+                          1. Open Google Authenticator, Authy, or Microsoft Authenticator.
+                        </p>
+                        <p>2. Tap "+" → Scan a QR code (or enter the key manually below).</p>
+                        <p>3. Enter the 6-digit code shown in the app to activate.</p>
+                        <div className="pt-1">
+                          <span className="block text-[11px] text-gray-400 mb-1">
+                            Manual setup key:
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <code className="px-2.5 py-1 rounded bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-mono text-xs text-text-primary dark:text-white select-all break-all">
+                              {totpSetup.secret}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(totpSetup.secret);
+                                toast.success("Secret key copied.");
+                              }}
+                              className="p-1.5 rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500"
+                              title="Copy secret key"
+                            >
+                              <Copy size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-2 border-t border-gray-200/70 dark:border-gray-700/60">
+                      <div className="flex-1">
+                        <Input
+                          id="totp-confirm-code"
+                          label="6-Digit Authenticator Code"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={totpOtp}
+                          onChange={(e) =>
+                            setTotpOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                          }
+                          placeholder="000000"
+                          className="tracking-[0.35em] text-center font-semibold"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        isLoading={totpConfirmLoading}
+                        disabled={totpConfirmLoading || totpOtp.length !== 6}
+                      >
+                        Verify & Activate
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          setTotpSetup(null);
+                          setTotpOtp("");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="space-y-3 max-w-2xl">
+                    <div className="max-w-sm">
+                      <Input
+                        id="two-factor-confirm-password"
+                        label="Confirm Password"
+                        type="password"
+                        value={twoFactorPassword}
+                        onChange={(e) => setTwoFactorPassword(e.target.value)}
+                        placeholder="Enter your current password"
+                        autoComplete="current-password"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        leftIcon={<Smartphone size={15} />}
+                        isLoading={twoFactorLoading}
+                        disabled={twoFactorLoading || !twoFactorPassword}
+                        onClick={handleStartTotpSetup}
+                      >
+                        {twoFactorEnabled && twoFactorMethod === "TOTP"
+                          ? "Re-configure Authenticator App"
+                          : "Setup Authenticator App"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        leftIcon={<Mail size={15} />}
+                        isLoading={twoFactorLoading}
+                        disabled={
+                          twoFactorLoading ||
+                          !twoFactorPassword ||
+                          userDetails.email === "—"
+                        }
+                        onClick={() => handleToggleEmail2FA(true)}
+                      >
+                        {twoFactorEnabled && twoFactorMethod === "EMAIL"
+                          ? "Email OTP Active"
+                          : "Use Email OTP"}
+                      </Button>
+                      {twoFactorEnabled && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          isLoading={twoFactorLoading}
+                          disabled={twoFactorLoading || !twoFactorPassword}
+                          onClick={() => handleToggleEmail2FA(false)}
+                        >
+                          Disable 2FA
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -247,6 +247,18 @@ export const CustomDashboard: React.FC = () => {
     e.preventDefault();
   };
 
+  const handleQuickUpdateWidget = (id: string, patch: Partial<CustomWidgetDefinition>) => {
+    setTabs((prev) =>
+      prev.map((tab) => {
+        if (tab.id !== activeTabId) return tab;
+        return {
+          ...tab,
+          widgets: tab.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+        };
+      })
+    );
+  };
+
   const handleDrop = (targetId: string) => {
     if (!draggedWidgetId || draggedWidgetId === targetId) {
       setDraggedWidgetId(null);
@@ -512,6 +524,7 @@ export const CustomDashboard: React.FC = () => {
                     }}
                     onRemove={handleRemoveWidget}
                     onResize={handleResizeWidget}
+                    onQuickUpdate={handleQuickUpdateWidget}
                     onEnableDrag={(id) => setReorderWidgetId(id)}
                     onDisableDrag={() => {
                       if (!draggedWidgetId) setReorderWidgetId(null);

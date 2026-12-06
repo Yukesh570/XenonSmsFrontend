@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Home, Plus, Edit, Trash, Eye } from "lucide-react";
+import { Home, Plus, Edit, Trash, Eye, Lock, ShieldAlert } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -8,6 +8,7 @@ import {
   type UserCreationData,
 } from "../../api/settingApi/userCreationApi/userCreationApi";
 import { UserCreationModal } from "../../components/modals/Settings/UserCreationModal";
+import { UserAccessAttemptsModal } from "../../components/modals/Settings/UserAccessAttemptsModal";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
@@ -66,6 +67,7 @@ const UserCreation: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserCreationData | null>(null);
+  const [attemptsUser, setAttemptsUser] = useState<UserCreationData | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleteUsername, setDeleteUsername] = useState<string>("");
   const [isViewMode, setIsViewMode] = useState(false);
@@ -363,6 +365,11 @@ const UserCreation: React.FC = () => {
               },
             ]
           : []),
+        {
+          label: "Access Attempts",
+          icon: <ShieldAlert size={16} />,
+          onClick: () => setAttemptsUser(selectedRowUser),
+        },
         ...(canDelete
           ? [
               {
@@ -556,10 +563,30 @@ const userIdentifier = selectedRowUser
                 return (
                   <td
                     key={col.key}
-                    className="px-4 py-4 text-sm font-semibold text-primary cursor-pointer hover:underline whitespace-nowrap"
-                    onClick={() => handleEdit(user)}
+                    className="px-4 py-4 text-sm font-semibold text-primary whitespace-nowrap"
                   >
-                    {user.username || "-"}
+                    <div className="inline-flex items-center gap-2">
+                      <span
+                        className="cursor-pointer hover:underline"
+                        onClick={() => handleEdit(user)}
+                      >
+                        {user.username || "-"}
+                      </span>
+                      {user.isLocked && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setAttemptsUser(user);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60 transition-colors cursor-pointer"
+                          title="View access attempts & unlock"
+                        >
+                          <Lock size={11} />
+                          Locked
+                        </button>
+                      )}
+                    </div>
                   </td>
                 );
               }
@@ -589,6 +616,14 @@ const userIdentifier = selectedRowUser
         moduleName={routeName}
         editingUser={editingUser}
         isViewMode={isViewMode}
+      />
+
+      <UserAccessAttemptsModal
+        isOpen={!!attemptsUser}
+        onClose={() => setAttemptsUser(null)}
+        username={attemptsUser?.username || ""}
+        canUnlock={canUpdate}
+        onChanged={fetchUsers}
       />
 
       <DeleteModal

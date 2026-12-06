@@ -1,10 +1,11 @@
 import React, { useState, useContext, useEffect } from "react";
-import { Eye, EyeOff, AlertCircle, Sun, Moon, Palette } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, Sun, Moon, Palette, ShieldCheck } from "lucide-react";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeContext } from "../../context/themeContext";
 import FullLogo from "../../assets/logos/logo.svg";
+import { resend2FAApi, type TwoFactorChallengeResponse } from "../../api/loginAPi/login";
 
 import { 
   getPublicGeneralSettingsApi, 
@@ -18,11 +19,15 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [twoFactor, setTwoFactor] = useState<TwoFactorChallengeResponse | null>(null);
+  const [otp, setOtp] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [infoMessage, setInfoMessage] = useState("");
 
   const [companyName, setCompanyName] = useState(() => localStorage.getItem("app_login_name") || "Xenon SMS");
   const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem("app_login_logo") || FullLogo);
 
-  const { login } = useAuth();
+  const { login, verify2FA } = useAuth();
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
@@ -69,6 +74,12 @@ const Login = () => {
     return () => window.removeEventListener("BrandingUpdated", handleBrandingUpdate);
   }, [companyName, logoUrl]); 
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (errorMessage) setErrorMessage("");
@@ -78,8 +89,20 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     setErrorMessage("");
+    setInfoMessage("");
     try {
-      await login({ username: formData.username, password: formData.password });
+      const result = await login({ username: formData.username, password: formData.password });
+      if (result && result.requires2FA) {
+        setTwoFactor(result);
+        setOtp("");
+        if (result.method === "TOTP") {
+          setResendCooldown(0);
+          setInfoMessage("Open your Authenticator app (Google Authenticator / Authy) and enter the 6-digit code.");
+        } else {
+          setResendCooldown(60);
+          setInfoMessage(`We sent a 6-digit verification code to ${result.maskedEmail}`);
+        }
+      }
     } catch (error: any) {
       if (!error?.response) {
         if (error?.code === "ECONNABORTED") {
@@ -88,7 +111,10 @@ const Login = () => {
           setErrorMessage("Unable to connect to the server. Please verify the backend is running.");
         }
       } else if (error.response.status >= 500 || error.response.status === 404) {
-        setErrorMessage("Server is currently unavailable. Please try again later.");
+        setErrorMessage(
+          error.response?.data?.detail ||
+            "Server is currently unavailable. Please try again later."
+        );
       } else {
         const backendMessage =
           error.response?.data?.detail || error.response?.data?.error;
@@ -98,6 +124,39 @@ const Login = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFactor) return;
+    setLoading(true);
+    setErrorMessage("");
+    try {
+      await verify2FA(twoFactor.challengeToken, otp.trim());
+    } catch (error: any) {
+      const backendMessage =
+        error?.response?.data?.detail || error?.response?.data?.error;
+      setErrorMessage(backendMessage || "Invalid or expired verification code.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!twoFactor || resendCooldown > 0) return;
+    setErrorMessage("");
+    setInfoMessage("");
+    try {
+      const res = await resend2FAApi(twoFactor.challengeToken);
+      setResendCooldown(60);
+      setInfoMessage(
+        `A new 6-digit code was sent to ${res.maskedEmail || twoFactor.maskedEmail}`
+      );
+    } catch (error: any) {
+      setErrorMessage(
+        error?.response?.data?.detail || "Could not resend verification code."
+      );
     }
   };
 
@@ -130,13 +189,91 @@ const Login = () => {
           </div>
 
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white relative z-10 mt-3">
-            {companyName} Login
+            {twoFactor ? "Two-Step Verification" : `${companyName} Login`}
           </h1>
           <p className="text-sm text-text-secondary dark:text-gray-400 mt-2">
-            Enter your credentials to access your account
+            {twoFactor
+              ? twoFactor.method === "TOTP"
+                ? "Enter the 6-digit code from your Authenticator app"
+                : "Enter the 6-digit code sent to your email"
+              : "Enter your credentials to access your account"}
           </p>
         </div>
 
+        {twoFactor ? (
+          <form className="space-y-6" onSubmit={handleVerifyOtp}>
+            {infoMessage && (
+              <div className="flex items-start p-3.5 text-sm bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-900/20 dark:border-blue-800">
+                <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 mr-3 flex-shrink-0" />
+                <p className="text-blue-700 dark:text-blue-300">{infoMessage}</p>
+              </div>
+            )}
+            {errorMessage && (
+              <div className="flex items-start p-4 text-sm bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/10 dark:border-red-800 animate-in fade-in slide-in-from-top-2">
+                <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 mr-3 flex-shrink-0" />
+                <div className="flex-1">
+                  <h3 className="font-medium text-red-800 dark:text-red-300">Verification Failed</h3>
+                  <p className="mt-1 text-red-700 dark:text-red-400">{errorMessage}</p>
+                </div>
+              </div>
+            )}
+
+            <Input
+              label="Verification Code"
+              type="text"
+              name="otp"
+              id="otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otp}
+              onChange={(e) => {
+                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                if (errorMessage) setErrorMessage("");
+              }}
+              placeholder="000000"
+              required
+              className="py-3 text-center tracking-[0.4em] text-lg font-semibold"
+            />
+
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full py-3 text-base font-semibold transition-all duration-200"
+              style={{ boxShadow: `0 8px 20px -6px ${primaryColor}80` }}
+              disabled={loading || otp.length !== 6}
+            >
+              {loading ? "Verifying..." : "Verify & Sign In"}
+            </Button>
+
+            <div className="flex items-center justify-between text-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setTwoFactor(null);
+                  setOtp("");
+                  setErrorMessage("");
+                  setInfoMessage("");
+                  setResendCooldown(0);
+                }}
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                ← Back to Login
+              </button>
+
+              {twoFactor.method !== "TOTP" && (
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0}
+                  onClick={handleResendOtp}
+                  className="text-primary font-medium hover:underline disabled:opacity-50 disabled:no-underline"
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend Code"}
+                </button>
+              )}
+            </div>
+          </form>
+        ) : (
         <form className="space-y-6" onSubmit={handleSubmit}>
           {errorMessage && (
             <div className="flex items-start p-4 text-sm bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/10 dark:border-red-800 animate-in fade-in slide-in-from-top-2">
@@ -163,6 +300,7 @@ const Login = () => {
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
+        )}
 
         <div className="mt-8 text-center">
           <p className="text-xs text-gray-400 dark:text-gray-500">

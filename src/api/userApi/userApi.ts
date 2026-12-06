@@ -49,3 +49,8 @@ export const getallAMUserApi = async () => {
     const response = await api.get("/allAMUser/");
     return response.data;
 };
+
+export const getCurrentUserInformationApi = async () => {
+    const response = await api.get("/userInformation/");
+    return response.data;
+};

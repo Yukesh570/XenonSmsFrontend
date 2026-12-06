@@ -17,8 +17,11 @@ export interface UserCreationData {
   password?: string;
   confirm_password?: string;
   userType: UserTypeEnum | string;
+  twoFactorEnabled?: boolean;
+  twoFactorMethod?: "EMAIL" | "TOTP" | string;
   date_joined?: string;
   isDeleted?: boolean;
+  isLocked?: boolean;
 }
 
 export interface RegisterPayload {
