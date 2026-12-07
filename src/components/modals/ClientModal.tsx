@@ -661,6 +661,9 @@ export const ClientModal: React.FC<ClientModalProps> = ({
               value={formData.smppPassword}
               onChange={handleChange}
               disabled={isViewMode}
+              autoComplete="new-password"
+              data-lpignore="true"
+              data-1p-ignore="true"
               placeholder="SMPP Password"
               required
               rightIcon={

@@ -46,13 +46,14 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setShowPassword(false);
       if (editingServer) {
         setFormData({
           name: editingServer.name,
           smtpHost: editingServer.smtpHost,
           smtpPort: editingServer.smtpPort,
           smtpUser: editingServer.smtpUser,
-          smtpPassword: editingServer.smtpPassword,
+          smtpPassword: "",
           security: editingServer.security,
         });
       } else {
@@ -89,7 +90,17 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
     setIsSubmitting(true);
     try {
       if (editingServer) {
-        await updateSmtpServerApi(editingServer.id!, formData, moduleName);
+        const payload: Partial<Omit<SmtpServerData, "id">> = {
+          name: formData.name,
+          smtpHost: formData.smtpHost,
+          smtpPort: formData.smtpPort,
+          smtpUser: formData.smtpUser,
+          security: formData.security,
+        };
+        if (formData.smtpPassword && formData.smtpPassword.trim()) {
+          payload.smtpPassword = formData.smtpPassword;
+        }
+        await updateSmtpServerApi(editingServer.id!, payload, moduleName);
         toast.success("Email Host updated successfully!");
       } else {
         await createSmtpServerApi(formData, moduleName);
@@ -115,11 +126,11 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
         isViewMode
           ? "View Email Host"
           : editingServer
-          ? "Edit Email Host"
-          : "Add New Email Host"
+            ? "Edit Email Host"
+            : "Add New Email Host"
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <form className="space-y-5" onSubmit={handleSubmit} autoComplete="off">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Input
             label="Email"
@@ -165,6 +176,9 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
           value={formData.name}
           onChange={handleChange}
           placeholder="Work Email"
+          autoComplete="off"
+          data-lpignore="true"
+          data-1p-ignore="true"
           required
           disabled={isViewMode}
         />
@@ -173,19 +187,32 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
           label="Password"
           name="smtpPassword"
           type={showPassword ? "text" : "password"}
-          value={formData.smtpPassword}
+          value={formData.smtpPassword || ""}
           onChange={handleChange}
-          placeholder="••••••••"
-          rightIcon={
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="text-gray-500 hover:text-gray-700"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+          autoComplete="new-password"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          placeholder={
+            isViewMode
+              ? editingServer?.hasPassword
+                ? "•••••••• (Saved)"
+                : "Not set"
+              : editingServer
+                ? "Leave blank to keep existing password"
+                : "••••••••"
           }
-          required
+          rightIcon={
+            !isViewMode ? (
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            ) : undefined
+          }
+          required={!editingServer}
           disabled={isViewMode}
         />
 
@@ -198,8 +225,8 @@ export const SmtpModal: React.FC<SmtpModalProps> = ({
               {isSubmitting
                 ? "Saving"
                 : editingServer
-                ? "Save Changes"
-                : "Save Host"}
+                  ? "Save Changes"
+                  : "Save Host"}
             </Button>
           )}
         </div>

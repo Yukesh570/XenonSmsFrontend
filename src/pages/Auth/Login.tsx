@@ -247,7 +247,6 @@ const Login = () => {
               value={otp}
               onChange={(e) => {
                 setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                if (errorMessage) setErrorMessage("");
               }}
               placeholder="000000"
               required

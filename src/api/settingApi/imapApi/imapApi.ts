@@ -6,7 +6,8 @@ export interface ImapServerData {
   imapHost: string;
   imapPort: number;
   imapUser: string;
-  imapPassword?: string; // Optional on frontend to prevent displaying plaintext
+  imapPassword?: string;
+  hasPassword?: boolean;
   security: "TLS" | "SSL" | "NONE";
   active?: boolean;
   lastError?: string | null;
@@ -45,7 +46,7 @@ export const createImapServerApi = async (
 
 export const updateImapServerApi = async (
   id: number,
-  data: Omit<ImapServerData, "id">,
+  data: Partial<Omit<ImapServerData, "id">>,
   _module?: string,
 ): Promise<ImapServerData> => {
   const response = await api.patch(`/imapHost/${id}/`, data);

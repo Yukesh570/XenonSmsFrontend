@@ -6,6 +6,7 @@ export interface SmppData {
   smppPort: number;
   systemID: string;
   password?: string;
+  hasPassword?: boolean;
   bindMode: 'TRANSMITTER' | 'RECEIVER' | 'TRANSCEIVER';
   sourceTON: number; 
   sourceNPI: number; 

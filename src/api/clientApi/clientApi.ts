@@ -34,6 +34,7 @@ export interface ClientData {
   session: string;
   smppUsername?: string;
   smppPassword?: string;
+  hasSmppPassword?: boolean;
   internalNotes?: string;
   createdAt?: string;
   clientPolicy?: ClientPolicyData;
@@ -115,7 +116,7 @@ export const generateCredentialsApi = async (companyName?: string, routeType?: s
 
 // --- NEW: Send Details Email API ---
 export const sendClientDetailsEmailApi = async (data: {
-  templateName: string;
+  templateName?: string;
   clientId: number;
 }) => {
   const response = await api.post(`/sendMailToClient/`, data);

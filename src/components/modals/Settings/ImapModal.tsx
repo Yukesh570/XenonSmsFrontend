@@ -50,13 +50,14 @@ export const ImapModal: React.FC<ImapModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setShowPassword(false);
       if (editingServer) {
         setFormData({
           name: editingServer.name,
           imapHost: editingServer.imapHost,
           imapPort: editingServer.imapPort,
           imapUser: editingServer.imapUser,
-          imapPassword: editingServer.imapPassword || "",
+          imapPassword: "",
           security: editingServer.security,
           active: editingServer.active !== false,
         });
@@ -100,7 +101,18 @@ export const ImapModal: React.FC<ImapModalProps> = ({
     setIsSubmitting(true);
     try {
       if (editingServer) {
-        await updateImapServerApi(editingServer.id!, formData, moduleName);
+        const payload: Partial<Omit<ImapServerData, "id">> = {
+          name: formData.name,
+          imapHost: formData.imapHost,
+          imapPort: formData.imapPort,
+          imapUser: formData.imapUser,
+          security: formData.security,
+          active: formData.active,
+        };
+        if (formData.imapPassword && formData.imapPassword.trim()) {
+          payload.imapPassword = formData.imapPassword;
+        }
+        await updateImapServerApi(editingServer.id!, payload, moduleName);
         toast.success("IMAP Host updated successfully!");
       } else {
         await createImapServerApi(formData, moduleName);
@@ -130,7 +142,7 @@ export const ImapModal: React.FC<ImapModalProps> = ({
             : "Add New IMAP Host"
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <form className="space-y-5" onSubmit={handleSubmit} autoComplete="off">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Input
             label="User Name (Email)"
@@ -185,22 +197,34 @@ export const ImapModal: React.FC<ImapModalProps> = ({
           label="Password"
           name="imapPassword"
           type={showPassword ? "text" : "password"}
-          value={formData.imapPassword}
+          value={formData.imapPassword || ""}
           onChange={handleChange}
-          placeholder="••••••••"
+          placeholder={
+            isViewMode
+              ? editingServer?.hasPassword
+                ? "•••••••• (Saved)"
+                : "Not set"
+              : editingServer
+                ? "Leave blank to keep existing password"
+                : "••••••••"
+          }
           isClearable={false}
           rightIcon={
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="text-gray-500 hover:text-gray-700"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
+            !isViewMode ? (
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            ) : undefined
           }
           required={!editingServer}
           disabled={isViewMode}
           autoComplete="new-password"
+          data-lpignore="true"
+          data-1p-ignore="true"
         />
 
         <div className={isViewMode ? "pointer-events-none opacity-50" : ""}>
@@ -218,7 +242,7 @@ export const ImapModal: React.FC<ImapModalProps> = ({
               name="consecutiveFailures"
               type="text"
               value={`${editingServer.consecutiveFailures ?? 0} / 3`}
-              onChange={() => {}}
+              onChange={() => { }}
               disabled
               isClearable={false}
             />
@@ -226,7 +250,7 @@ export const ImapModal: React.FC<ImapModalProps> = ({
               label="Last Error"
               name="lastError"
               value={editingServer.lastError || "-"}
-              onChange={() => {}}
+              onChange={() => { }}
               rows={2}
               disabled
             />

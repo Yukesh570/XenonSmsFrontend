@@ -299,7 +299,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
         toast.error("System ID is required.");
         return;
       }
-      if (!formData.password) {
+      if (!formData.password.trim()) {
         toast.error("Password is required.");
         return;
       }
@@ -311,17 +311,19 @@ export const VendorModal: React.FC<VendorModalProps> = ({
       let createdSmppId = formData.smppId;
 
       if (formData.connectionType === "SMPP") {
-        const smppPayload = {
+        const smppPayload: Record<string, any> = {
           smppHost: formData.smppHost,
           smppPort: Number(formData.smppPort),
           systemID: formData.systemID,
-          password: formData.password,
           bindMode: formData.bindMode,
           sourceTON: formData.sourceTON !== "" ? Number(formData.sourceTON) : 1,
           sourceNPI: formData.sourceNPI !== "" ? Number(formData.sourceNPI) : 1,
           destTON: formData.destTON !== "" ? Number(formData.destTON) : 1,
           destNPI: formData.destNPI !== "" ? Number(formData.destNPI) : 1,
         };
+        if (formData.password.trim()) {
+          smppPayload.password = formData.password;
+        }
 
         if (editingVendor && createdSmppId) {
           await updateSmppApi(createdSmppId, smppPayload, "smpp");
@@ -596,6 +598,9 @@ export const VendorModal: React.FC<VendorModalProps> = ({
                 type={showPassword ? "text" : "password"}
                 value={formData.password}
                 onChange={handleChange}
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 placeholder="Secret"
                 required
                 disabled={isViewMode || isLoadingDetails}

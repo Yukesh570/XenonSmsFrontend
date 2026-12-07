@@ -6,7 +6,8 @@ export interface SmtpServerData {
   smtpHost: string;
   smtpPort: number;
   smtpUser: string;
-  smtpPassword: string;
+  smtpPassword?: string;
+  hasPassword?: boolean;
   security: "TLS" | "SSL";
 }
 
@@ -42,7 +43,7 @@ export const createSmtpServerApi = async (
 
 export const updateSmtpServerApi = async (
   id: number,
-  data: Omit<SmtpServerData, "id">,
+  data: Partial<Omit<SmtpServerData, "id">>,
   _module?: string,
 ): Promise<SmtpServerData> => {
   const response = await api.patch(`/emailHost/${id}/`, data);

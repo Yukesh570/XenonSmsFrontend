@@ -50,6 +50,7 @@ export const SmppModal: React.FC<SmppModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setShowPassword(false);
       if (editingSmpp) {
         setFormData({
           smppHost: editingSmpp.smppHost,
@@ -95,9 +96,14 @@ export const SmppModal: React.FC<SmppModalProps> = ({
       return;
     }
 
+    if (!editingSmpp && !formData.password.trim()) {
+      toast.error("Password is required.");
+      return;
+    }
+
     setIsSubmitting(true);
 
-    const payload = {
+    const payload: Record<string, any> = {
       ...formData,
       smppPort: Number(formData.smppPort),
       sourceTON: Number(formData.sourceTON),
@@ -105,6 +111,9 @@ export const SmppModal: React.FC<SmppModalProps> = ({
       destTON: Number(formData.destTON),
       destNPI: Number(formData.destNPI),
     };
+    if (editingSmpp && !formData.password.trim()) {
+      delete payload.password;
+    }
 
     try {
       if (editingSmpp) {
@@ -134,12 +143,12 @@ export const SmppModal: React.FC<SmppModalProps> = ({
         isViewMode
           ? "View Connectivity"
           : editingSmpp
-          ? "Edit Connectivity"
-          : "Add Connectivity"
+            ? "Edit Connectivity"
+            : "Add Connectivity"
       }
       className="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label="SMPP Host"
@@ -177,7 +186,11 @@ export const SmppModal: React.FC<SmppModalProps> = ({
             type={showPassword ? "text" : "password"}
             value={formData.password}
             onChange={handleChange}
+            autoComplete="new-password"
+            data-lpignore="true"
+            data-1p-ignore="true"
             placeholder="Secret"
+            required
             disabled={isViewMode}
             rightIcon={
               <button

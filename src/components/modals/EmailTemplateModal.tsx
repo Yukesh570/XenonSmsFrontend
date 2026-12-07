@@ -1,9 +1,40 @@
 import React, { useState, useEffect, useRef } from "react";
 // @ts-ignore
-import ReactQuill from "react-quill-new";
+import ReactQuill, { Quill } from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import "../../quillDark.css";
 import { toast } from "react-toastify";
+
+// Allow Quill's built-in Image blot to preserve the HTML `width` attribute
+// (respected by Gmail, Outlook, and Apple Mail when rendering emails).
+try {
+  const BaseImage: any = Quill.import("formats/image");
+  class ResizableImage extends BaseImage {
+    static formats(domNode: HTMLElement) {
+      const formats: Record<string, string> = {};
+      if (domNode.hasAttribute("width")) {
+        formats.width = domNode.getAttribute("width") || "";
+      }
+      return formats;
+    }
+    format(name: string, value: any) {
+      if (name === "width") {
+        if (value) {
+          this.domNode.setAttribute("width", String(value));
+          this.domNode.style.height = "auto";
+        } else {
+          this.domNode.removeAttribute("width");
+          this.domNode.style.height = "";
+        }
+      } else {
+        super.format(name, value);
+      }
+    }
+  }
+  Quill.register(ResizableImage, true);
+} catch {
+  // Fallback safely if already registered
+}
 import {
   createEmailTemplateApi,
   updateEmailTemplateApi,
@@ -33,7 +64,7 @@ const quillModules = {
     ["bold", "italic", "underline", "strike"],
     [{ color: [] }],
     [{ list: "ordered" }, { list: "bullet" }],
-    ["link"],
+    ["link", "image"],
     ["clean"],
   ],
 };
@@ -47,6 +78,8 @@ const quillFormats = [
   "color",
   "list",
   "link",
+  "image",
+  "width",
   "clean",
 ];
 
@@ -69,6 +102,14 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
   // FIXED: Added state to memorize the exact cursor position before focus is lost
   const [cursorPosition, setCursorPosition] = useState<number | null>(null);
   const quillRef = useRef<any>(null);
+  const editorWrapperRef = useRef<HTMLDivElement | null>(null);
+  const selectedImgRef = useRef<HTMLImageElement | null>(null);
+  const [imgOverlay, setImgOverlay] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     const loadDropdownData = async () => {
@@ -101,6 +142,8 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
     if (isOpen) {
       setIsDataReady(false);
       setCursorPosition(null); // Reset cursor on open
+      selectedImgRef.current = null;
+      setImgOverlay(null);
 
       if (editingTemplate) {
         setFormData({
@@ -132,6 +175,89 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
 
   // Track which field was last focused so we know where to insert the variable
   const [lastFocusedField, setLastFocusedField] = useState<"subject" | "content">("content");
+
+  const syncImgOverlay = () => {
+    const img = selectedImgRef.current;
+    const wrapper = editorWrapperRef.current;
+    if (!img || !wrapper || !wrapper.contains(img)) {
+      selectedImgRef.current = null;
+      setImgOverlay(null);
+      return;
+    }
+    const imgRect = img.getBoundingClientRect();
+    const wrapRect = wrapper.getBoundingClientRect();
+    setImgOverlay({
+      top: imgRect.top - wrapRect.top,
+      left: imgRect.left - wrapRect.left,
+      width: Math.round(imgRect.width),
+      height: Math.round(imgRect.height),
+    });
+  };
+
+  useEffect(() => {
+    if (!imgOverlay) return;
+    const qlEditor = editorWrapperRef.current?.querySelector(".ql-editor");
+    const onScrollOrResize = () => syncImgOverlay();
+    qlEditor?.addEventListener("scroll", onScrollOrResize);
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      qlEditor?.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [imgOverlay !== null]);
+
+  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isViewMode) return;
+    const target = e.target as HTMLElement;
+    if (target && target.tagName === "IMG") {
+      selectedImgRef.current = target as HTMLImageElement;
+      syncImgOverlay();
+    } else if (!target.closest("[data-img-resize-handle='true']")) {
+      selectedImgRef.current = null;
+      setImgOverlay(null);
+    }
+  };
+
+  const handleResizeMouseDown = (
+    e: React.MouseEvent<HTMLDivElement>,
+    direction: 1 | -1
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const img = selectedImgRef.current;
+    if (!img || !quillRef.current) return;
+
+    const startX = e.clientX;
+    const startWidth = Math.round(img.getBoundingClientRect().width) || 200;
+    let finalWidth = startWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = (moveEvent.clientX - startX) * direction;
+      finalWidth = Math.max(30, Math.min(800, Math.round(startWidth + deltaX)));
+      img.setAttribute("width", String(finalWidth));
+      img.style.height = "auto";
+      syncImgOverlay();
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+
+      const editor = quillRef.current?.getEditor();
+      if (editor && selectedImgRef.current) {
+        const blot = Quill.find(selectedImgRef.current);
+        if (blot) {
+          const index = editor.getIndex(blot);
+          editor.formatText(index, 1, "width", String(finalWidth));
+          setQuillContent(editor.root.innerHTML);
+        }
+      }
+      syncImgOverlay();
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
 
   const handleInsertVariable = (tagString: string) => {
     if (!tagString) return;
@@ -327,7 +453,11 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
           <label className="mb-2 block text-sm font-medium text-text-secondary">
             Content
           </label>
-          <div className="quill-container dark:quill-dark mt-1">
+          <div
+            ref={editorWrapperRef}
+            className="quill-container dark:quill-dark mt-1 relative"
+            onClick={handleEditorClick}
+          >
             {isDataReady ? (
               <ReactQuill
                 ref={quillRef} 
@@ -348,6 +478,45 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
             ) : (
               <div className="h-40 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700 text-gray-400">
                 Loading editor...
+              </div>
+            )}
+
+            {!isViewMode && imgOverlay && (
+              <div
+                style={{
+                  top: imgOverlay.top,
+                  left: imgOverlay.left,
+                  width: imgOverlay.width,
+                  height: imgOverlay.height,
+                }}
+                className="pointer-events-none absolute z-20 border-2 border-primary"
+              >
+                {/* Live size indicator */}
+                <span className="absolute -top-6 left-0 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-white shadow whitespace-nowrap">
+                  {imgOverlay.width} × {imgOverlay.height} px
+                </span>
+
+                {/* 4 draggable corner handles */}
+                <div
+                  data-img-resize-handle="true"
+                  onMouseDown={(e) => handleResizeMouseDown(e, -1)}
+                  className="pointer-events-auto absolute -top-1.5 -left-1.5 h-3 w-3 rounded-xs border border-white bg-primary shadow cursor-nwse-resize"
+                />
+                <div
+                  data-img-resize-handle="true"
+                  onMouseDown={(e) => handleResizeMouseDown(e, 1)}
+                  className="pointer-events-auto absolute -top-1.5 -right-1.5 h-3 w-3 rounded-xs border border-white bg-primary shadow cursor-nesw-resize"
+                />
+                <div
+                  data-img-resize-handle="true"
+                  onMouseDown={(e) => handleResizeMouseDown(e, -1)}
+                  className="pointer-events-auto absolute -bottom-1.5 -left-1.5 h-3 w-3 rounded-xs border border-white bg-primary shadow cursor-nesw-resize"
+                />
+                <div
+                  data-img-resize-handle="true"
+                  onMouseDown={(e) => handleResizeMouseDown(e, 1)}
+                  className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3 w-3 rounded-xs border border-white bg-primary shadow cursor-nwse-resize"
+                />
               </div>
             )}
           </div>

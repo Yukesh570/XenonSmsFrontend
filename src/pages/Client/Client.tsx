@@ -605,7 +605,6 @@ const Client: React.FC = () => {
     const toastId = toast.loading("Sending client details...");
     try {
       await sendClientDetailsEmailApi({
-        templateName: "Welcome Mail",
         clientId: client.id,
       });
       toast.update(toastId, {

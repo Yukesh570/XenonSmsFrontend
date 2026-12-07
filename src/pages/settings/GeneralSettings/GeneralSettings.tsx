@@ -31,8 +31,7 @@ import {
 import { getCurrenciesApi } from "../../../api/settingApi/currencyApi/currencyApi";
 // @ts-ignore
 import { getTimezoneApi } from "../../../api/settingApi/timezoneApi/timezoneApi";
-// @ts-ignore
-import { getSmtpServersApi } from "../../../api/settingApi/smtpApi/smtpApi";
+import { getEmailTemplatesApi } from "../../../api/emailTemplateApi/emailTemplateApi";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -59,7 +58,7 @@ const GeneralSettings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"setup" | "image" | "encoding">("setup");
   const [currencyOptions, setCurrencyOptions] = useState<Option[]>([]);
   const [timezoneOptions, setTimezoneOptions] = useState<Option[]>([]);
-  const [emailHostOptions, setEmailHostOptions] = useState<Option[]>([]);
+  const [emailTemplateOptions, setEmailTemplateOptions] = useState<Option[]>([]);
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
@@ -78,7 +77,8 @@ const GeneralSettings: React.FC = () => {
     dateFormat: "YYYY-MM-DD",
     datetimeFormat: "YYYY-MM-DD HH:mm:ss",
     baseCurrency: "",
-    systemEmailHost: "",
+    twoFactorEmailTemplate: "",
+    clientWelcomeEmailTemplate: "",
     currencyApi: "",
     apiKey: "",
   });
@@ -108,14 +108,14 @@ const GeneralSettings: React.FC = () => {
       })
       .catch(console.error);
 
-    getSmtpServersApi("smtp", 1, 1000)
+    getEmailTemplatesApi("emailTemplate", 1, 1000)
       .then((res: any) => {
         const rawData = res?.results || res?.data?.results || res?.data || res;
         const list = Array.isArray(rawData) ? rawData : [];
-        setEmailHostOptions(
-          list.map((h: any) => ({
-            label: h.smtpUser ? `${h.name} (${h.smtpUser})` : String(h.name || `Host #${h.id}`),
-            value: String(h.id || ""),
+        setEmailTemplateOptions(
+          list.map((t: any) => ({
+            label: t.subject ? `${t.name} — ${t.subject}` : String(t.name || `Template #${t.id}`),
+            value: String(t.id || ""),
           }))
         );
       })
@@ -141,8 +141,9 @@ const GeneralSettings: React.FC = () => {
           defaultTimezone: response.defaultTimezone || "UTC",
           dateFormat: response.dateFormat || "YYYY-MM-DD",
           datetimeFormat: response.datetimeFormat || "YYYY-MM-DD HH:mm:ss",
-          baseCurrency: response.baseCurrency ? String(response.baseCurrency) : "", 
-          systemEmailHost: response.systemEmailHost ? String(response.systemEmailHost) : "",
+          baseCurrency: response.baseCurrency ? String(response.baseCurrency) : "",
+          twoFactorEmailTemplate: response.twoFactorEmailTemplate ? String(response.twoFactorEmailTemplate) : "",
+          clientWelcomeEmailTemplate: response.clientWelcomeEmailTemplate ? String(response.clientWelcomeEmailTemplate) : "",
           currencyApi: response.currencyApi || "",
           apiKey: response.apiKey || "",
         });
@@ -226,7 +227,8 @@ const GeneralSettings: React.FC = () => {
     const payload = {
       ...formData,
       baseCurrency: formData.baseCurrency ? Number(formData.baseCurrency) : null,
-      systemEmailHost: formData.systemEmailHost ? Number(formData.systemEmailHost) : null,
+      twoFactorEmailTemplate: formData.twoFactorEmailTemplate ? Number(formData.twoFactorEmailTemplate) : null,
+      clientWelcomeEmailTemplate: formData.clientWelcomeEmailTemplate ? Number(formData.clientWelcomeEmailTemplate) : null,
     };
 
     try {
@@ -363,13 +365,22 @@ const GeneralSettings: React.FC = () => {
                   </div>
                 </div>
                 <hr className="dark:border-gray-700" />
-                <Select
-                  label="System / 2FA Email Host (SMTP)"
-                  value={String(formData.systemEmailHost || "")}
-                  onChange={(v) => handleSelectChange("systemEmailHost", v)}
-                  options={emailHostOptions}
-                  placeholder="Select SMTP Host for 2-Step Verification Emails"
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Select
+                    label="2FA Email Template (Optional)"
+                    value={String(formData.twoFactorEmailTemplate || "")}
+                    onChange={(v) => handleSelectChange("twoFactorEmailTemplate", v)}
+                    options={emailTemplateOptions}
+                    placeholder="Default built-in 2FA template"
+                  />
+                  <Select
+                    label="Client Welcome Email Template"
+                    value={String(formData.clientWelcomeEmailTemplate || "")}
+                    onChange={(v) => handleSelectChange("clientWelcomeEmailTemplate", v)}
+                    options={emailTemplateOptions}
+                    placeholder="Select Client Welcome Email Template"
+                  />
+                </div>
                 <div className="pt-3 flex justify-end gap-3">
                   <Button type="submit" variant="primary" className="w-full md:w-auto text-base py-2.5 px-8" leftIcon={<Save size={18} />} disabled={isSubmitting || !canUpdate}>
                     {isSubmitting ? "Saving..." : "Save Setup"}
