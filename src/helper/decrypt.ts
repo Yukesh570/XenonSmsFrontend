@@ -1,6 +1,6 @@
 
 export function decodeJwtPayload(tokenStr?: string | null) {
-  const token = tokenStr !== undefined ? tokenStr : localStorage.getItem("accessToken");
+  const token = tokenStr !== undefined ? tokenStr : sessionStorage.getItem("accessToken");
   if (!token) return { token: null, payload: null };
 
   const parts = token.split('.');

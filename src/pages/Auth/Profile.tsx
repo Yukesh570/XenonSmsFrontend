@@ -133,7 +133,7 @@ const Profile: React.FC = () => {
   );
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      const stored = JSON.parse(sessionStorage.getItem("user") || "{}");
       return Boolean(stored?.twoFactorEnabled);
     } catch {
       return false;
@@ -141,7 +141,7 @@ const Profile: React.FC = () => {
   });
   const [twoFactorMethod, setTwoFactorMethod] = useState<"EMAIL" | "TOTP">(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      const stored = JSON.parse(sessionStorage.getItem("user") || "{}");
       return stored?.twoFactorMethod === "TOTP" ? "TOTP" : "EMAIL";
     } catch {
       return "EMAIL";
@@ -171,7 +171,7 @@ const Profile: React.FC = () => {
 
   const storedUser = useMemo<UserRecord | null>(() => {
     try {
-      const raw = localStorage.getItem("user");
+      const raw = sessionStorage.getItem("user");
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -194,8 +194,8 @@ const Profile: React.FC = () => {
           );
         }
         try {
-          const stored = JSON.parse(localStorage.getItem("user") || "{}");
-          localStorage.setItem(
+          const stored = JSON.parse(sessionStorage.getItem("user") || "{}");
+          sessionStorage.setItem(
             "user",
             JSON.stringify({ ...stored, ...freshUser }),
           );
@@ -342,8 +342,8 @@ const Profile: React.FC = () => {
     setTwoFactorEnabled(enabled);
     setTwoFactorMethod(method);
     try {
-      const stored = JSON.parse(localStorage.getItem("user") || "{}");
-      localStorage.setItem(
+      const stored = JSON.parse(sessionStorage.getItem("user") || "{}");
+      sessionStorage.setItem(
         "user",
         JSON.stringify({
           ...stored,

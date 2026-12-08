@@ -665,6 +665,10 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
     }
 
     let isMounted = true;
+    const accessToken = sessionStorage.getItem("accessToken") || "";
+    const wsUrl = accessToken
+      ? `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`
+      : `${wsBase}/ws/status/`;
     let ws: WebSocket;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
 

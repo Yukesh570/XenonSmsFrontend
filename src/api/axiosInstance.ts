@@ -8,9 +8,9 @@ const api = axios.create({
 
 // Helper to clear credentials and redirect to login
 const handleLogout = () => {
-  localStorage.removeItem("accessToken");
-  localStorage.removeItem("refreshToken");
-  localStorage.removeItem("user");
+  sessionStorage.removeItem("accessToken");
+  sessionStorage.removeItem("refreshToken");
+  sessionStorage.removeItem("user");
   localStorage.removeItem("sidebar_collapsed");
   window.dispatchEvent(new Event("storage"));
 
@@ -38,7 +38,7 @@ const processQueue = (error: any, token: string | null = null) => {
 
 // 1. Request Interceptor (Adds token)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
+  const token = sessionStorage.getItem("accessToken");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -135,7 +135,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = localStorage.getItem("refreshToken");
+      const refreshToken = sessionStorage.getItem("refreshToken");
       if (!refreshToken) {
         isRefreshing = false;
         handleLogout();
@@ -149,7 +149,7 @@ api.interceptors.response.use(
         );
 
         // If user logged out while refresh was in flight, do not restore tokens
-        if (localStorage.getItem("refreshToken") !== refreshToken) {
+        if (sessionStorage.getItem("refreshToken") !== refreshToken) {
           const logoutError = new Error("Session cleared during token refresh.");
           processQueue(logoutError, null);
           return Promise.reject(logoutError);
@@ -157,9 +157,9 @@ api.interceptors.response.use(
 
         const newAccessToken = refreshResponse.data.access;
 
-        localStorage.setItem("accessToken", newAccessToken);
+        sessionStorage.setItem("accessToken", newAccessToken);
         if (refreshResponse.data.refresh) {
-          localStorage.setItem("refreshToken", refreshResponse.data.refresh);
+          sessionStorage.setItem("refreshToken", refreshResponse.data.refresh);
         }
 
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;

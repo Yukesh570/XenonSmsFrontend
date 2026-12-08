@@ -30,6 +30,23 @@ interface AuthContextType {
 // Create the context
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// No mouse/keyboard activity for this long -> force logout, even if background
+// polling has kept the access token refreshed the whole time.
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
+// How often a real activity event is allowed to ping the backend. Must stay
+// comfortably below IDLE_TIMEOUT_MS / the server's JWT_IDLE_TIMEOUT so a
+// missed ping or two never causes a false idle-logout.
+const ACTIVITY_PING_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const ACTIVITY_EVENTS = [
+  "mousemove",
+  "mousedown",
+  "keydown",
+  "wheel",
+  "touchstart",
+  "scroll",
+] as const;
+
 // Create the "Provider" component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -37,6 +54,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true); // Start in loading state
   const authGenerationRef = useRef(0);
   const authChannelRef = useRef<BroadcastChannel | null>(null);
+  const lastActivityRef = useRef(Date.now());
+  const lastActivityPingRef = useRef(0);
+  const logoutRef = useRef<() => void>(() => {});
   const navigate = useNavigate();
 
   // This effect runs ONCE when the app loads
@@ -45,8 +65,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const generation = ++authGenerationRef.current;
       setIsLoading(true);
       try {
-        const accessToken = localStorage.getItem("accessToken");
-        const refreshToken = localStorage.getItem("refreshToken");
+        const accessToken = sessionStorage.getItem("accessToken");
+        const refreshToken = sessionStorage.getItem("refreshToken");
 
         if (!accessToken && !refreshToken) {
           setIsAuthenticated(false);
@@ -74,14 +94,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             // Abort if user logged out or another auth transition occurred while refreshing
             if (
               generation !== authGenerationRef.current ||
-              localStorage.getItem("refreshToken") !== refreshToken
+              sessionStorage.getItem("refreshToken") !== refreshToken
             ) {
               return;
             }
             const newAccessToken = refreshResponse.data.access;
-            localStorage.setItem("accessToken", newAccessToken);
+            sessionStorage.setItem("accessToken", newAccessToken);
             if (refreshResponse.data.refresh) {
-              localStorage.setItem("refreshToken", refreshResponse.data.refresh);
+              sessionStorage.setItem("refreshToken", refreshResponse.data.refresh);
             }
             const { payload } = decodeJwtPayload(newAccessToken);
             if (payload) {
@@ -102,9 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         // 3. If neither token is valid, wipe credentials cleanly
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("accessToken");
+        sessionStorage.removeItem("refreshToken");
+        sessionStorage.removeItem("user");
         localStorage.removeItem("sidebar_collapsed");
         setIsAuthenticated(false);
         setPayload(null);
@@ -124,14 +144,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     checkAuth();
 
-    // Listen for auth token changes in other tabs via storage event
+    // Listen for auth token changes in other documents sharing this tab's session
+    // storage area (e.g. a page duplicated from this tab).
     const handleStorage = (e: Event) => {
       if (e instanceof StorageEvent) {
         if (e.key !== null && e.key !== "accessToken" && e.key !== "refreshToken") {
           return;
         }
       }
-      if (!localStorage.getItem("accessToken") && !localStorage.getItem("refreshToken")) {
+      if (!sessionStorage.getItem("accessToken") && !sessionStorage.getItem("refreshToken")) {
         authGenerationRef.current += 1;
         setIsAuthenticated(false);
         setPayload(null);
@@ -175,9 +196,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const refreshToken = response.refresh;
     if (accessToken && refreshToken) {
       authGenerationRef.current += 1;
-      localStorage.setItem("accessToken", accessToken);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(response.user));
+      sessionStorage.setItem("accessToken", accessToken);
+      sessionStorage.setItem("refreshToken", refreshToken);
+      sessionStorage.setItem("user", JSON.stringify(response.user));
+      lastActivityRef.current = Date.now();
       const { payload } = decodeJwtPayload();
       setIsAuthenticated(true);
       setPayload(payload as AuthPayload);
@@ -204,8 +226,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Create the LOGOUT function
   const logout = () => {
-    const accessToken = localStorage.getItem("accessToken");
-    const refreshToken = localStorage.getItem("refreshToken");
+    const accessToken = sessionStorage.getItem("accessToken");
+    const refreshToken = sessionStorage.getItem("refreshToken");
     if (accessToken || refreshToken) {
       axios
         .post(
@@ -220,9 +242,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
     }
     authGenerationRef.current += 1;
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("user");
     localStorage.removeItem("sidebar_collapsed");
     sessionStorage.removeItem("app_open_tabs");
     setIsAuthenticated(false);
@@ -230,6 +252,64 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     authChannelRef.current?.postMessage({ type: "LOGOUT" });
     navigate("/login"); // Redirect to login
   };
+
+  // Keep a stable ref to the latest logout so the idle-check interval below
+  // (set up once per auth session) always calls the current implementation.
+  logoutRef.current = logout;
+
+  // Idle-timeout: force logout after IDLE_TIMEOUT_MS with no real mouse/keyboard
+  // activity. Background polling (dashboard metrics, websockets, etc.) does NOT
+  // count as activity and must not keep an unattended session alive.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
+    lastActivityRef.current = Date.now();
+    const markActivity = () => {
+      const now = Date.now();
+      lastActivityRef.current = now;
+
+      // Tell the backend a real interaction happened, throttled so every
+      // mousemove doesn't hit the network. This is what the server-side idle
+      // check (JWT_IDLE_TIMEOUT) actually keys off -- background polling
+      // never calls this, so it cannot keep an unattended session alive.
+      if (now - lastActivityPingRef.current >= ACTIVITY_PING_INTERVAL_MS) {
+        lastActivityPingRef.current = now;
+        axios
+          .post(
+            `${import.meta.env.VITE_API_BASE_URL}session/activity/`,
+            {},
+            {
+              headers: {
+                Authorization: `Bearer ${sessionStorage.getItem("accessToken")}`,
+              },
+            }
+          )
+          .catch(() => {
+            // Best-effort: a missed ping just means the next one (or the
+            // idle check itself) settles things.
+          });
+      }
+    };
+
+    ACTIVITY_EVENTS.forEach((evt) =>
+      window.addEventListener(evt, markActivity, { passive: true })
+    );
+
+    const intervalId = window.setInterval(() => {
+      if (Date.now() - lastActivityRef.current >= IDLE_TIMEOUT_MS) {
+        logoutRef.current();
+      }
+    }, IDLE_CHECK_INTERVAL_MS);
+
+    return () => {
+      ACTIVITY_EVENTS.forEach((evt) =>
+        window.removeEventListener(evt, markActivity)
+      );
+      window.clearInterval(intervalId);
+    };
+  }, [isAuthenticated]);
 
   // Provide all values to children
   return (
