@@ -8,9 +8,10 @@ const api = axios.create({
 
 // Helper to clear credentials and redirect to login
 const handleLogout = () => {
-  sessionStorage.removeItem("accessToken");
-  sessionStorage.removeItem("refreshToken");
-  sessionStorage.removeItem("user");
+  delete api.defaults.headers.common.Authorization;
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("user");
   localStorage.removeItem("sidebar_collapsed");
   window.dispatchEvent(new Event("storage"));
 
@@ -38,7 +39,7 @@ const processQueue = (error: any, token: string | null = null) => {
 
 // 1. Request Interceptor (Adds token)
 api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem("accessToken");
+  const token = localStorage.getItem("accessToken");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -135,7 +136,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = sessionStorage.getItem("refreshToken");
+      const refreshToken = localStorage.getItem("refreshToken");
       if (!refreshToken) {
         isRefreshing = false;
         handleLogout();
@@ -149,7 +150,7 @@ api.interceptors.response.use(
         );
 
         // If user logged out while refresh was in flight, do not restore tokens
-        if (sessionStorage.getItem("refreshToken") !== refreshToken) {
+        if (localStorage.getItem("refreshToken") !== refreshToken) {
           const logoutError = new Error("Session cleared during token refresh.");
           processQueue(logoutError, null);
           return Promise.reject(logoutError);
@@ -157,9 +158,9 @@ api.interceptors.response.use(
 
         const newAccessToken = refreshResponse.data.access;
 
-        sessionStorage.setItem("accessToken", newAccessToken);
+        localStorage.setItem("accessToken", newAccessToken);
         if (refreshResponse.data.refresh) {
-          sessionStorage.setItem("refreshToken", refreshResponse.data.refresh);
+          localStorage.setItem("refreshToken", refreshResponse.data.refresh);
         }
 
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;

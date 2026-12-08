@@ -683,8 +683,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
     const connectWebSocket = () => {
       // Read the latest accessToken on every connect/reconnect so a refreshed
       // JWT is always used instead of a stale/expired token from initial mount.
-      const accessToken =
-        sessionStorage.getItem("accessToken") || localStorage.getItem("accessToken") || "";
+      const accessToken = localStorage.getItem("accessToken") || "";
       if (!accessToken) {
         if (isMounted) {
           reconnectTimeout = setTimeout(connectWebSocket, 3000);

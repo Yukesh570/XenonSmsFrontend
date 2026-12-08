@@ -65,8 +65,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const generation = ++authGenerationRef.current;
       setIsLoading(true);
       try {
-        const accessToken = sessionStorage.getItem("accessToken");
-        const refreshToken = sessionStorage.getItem("refreshToken");
+        const accessToken = localStorage.getItem("accessToken");
+        const refreshToken = localStorage.getItem("refreshToken");
 
         if (!accessToken && !refreshToken) {
           setIsAuthenticated(false);
@@ -94,14 +94,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             // Abort if user logged out or another auth transition occurred while refreshing
             if (
               generation !== authGenerationRef.current ||
-              sessionStorage.getItem("refreshToken") !== refreshToken
+              localStorage.getItem("refreshToken") !== refreshToken
             ) {
               return;
             }
             const newAccessToken = refreshResponse.data.access;
-            sessionStorage.setItem("accessToken", newAccessToken);
+            localStorage.setItem("accessToken", newAccessToken);
             if (refreshResponse.data.refresh) {
-              sessionStorage.setItem("refreshToken", refreshResponse.data.refresh);
+              localStorage.setItem("refreshToken", refreshResponse.data.refresh);
             }
             const { payload } = decodeJwtPayload(newAccessToken);
             if (payload) {
@@ -122,9 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         // 3. If neither token is valid, wipe credentials cleanly
-        sessionStorage.removeItem("accessToken");
-        sessionStorage.removeItem("refreshToken");
-        sessionStorage.removeItem("user");
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
         localStorage.removeItem("sidebar_collapsed");
         setIsAuthenticated(false);
         setPayload(null);
@@ -144,15 +144,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     checkAuth();
 
-    // Listen for auth token changes in other documents sharing this tab's session
-    // storage area (e.g. a page duplicated from this tab).
+    // Listen for auth token changes in other tabs sharing localStorage
     const handleStorage = (e: Event) => {
       if (e instanceof StorageEvent) {
         if (e.key !== null && e.key !== "accessToken" && e.key !== "refreshToken") {
           return;
         }
       }
-      if (!sessionStorage.getItem("accessToken") && !sessionStorage.getItem("refreshToken")) {
+      if (!localStorage.getItem("accessToken") && !localStorage.getItem("refreshToken")) {
         authGenerationRef.current += 1;
         setIsAuthenticated(false);
         setPayload(null);
@@ -196,9 +195,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const refreshToken = response.refresh;
     if (accessToken && refreshToken) {
       authGenerationRef.current += 1;
-      sessionStorage.setItem("accessToken", accessToken);
-      sessionStorage.setItem("refreshToken", refreshToken);
-      sessionStorage.setItem("user", JSON.stringify(response.user));
+      localStorage.setItem("accessToken", accessToken);
+      localStorage.setItem("refreshToken", refreshToken);
+      localStorage.setItem("user", JSON.stringify(response.user));
       lastActivityRef.current = Date.now();
       const { payload } = decodeJwtPayload();
       setIsAuthenticated(true);
@@ -226,8 +225,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Create the LOGOUT function
   const logout = () => {
-    const accessToken = sessionStorage.getItem("accessToken");
-    const refreshToken = sessionStorage.getItem("refreshToken");
+    const accessToken = localStorage.getItem("accessToken");
+    const refreshToken = localStorage.getItem("refreshToken");
     if (accessToken || refreshToken) {
       axios
         .post(
@@ -242,9 +241,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
     }
     authGenerationRef.current += 1;
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("refreshToken");
-    sessionStorage.removeItem("user");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
     localStorage.removeItem("sidebar_collapsed");
     sessionStorage.removeItem("app_open_tabs");
     setIsAuthenticated(false);
@@ -282,7 +281,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             {},
             {
               headers: {
-                Authorization: `Bearer ${sessionStorage.getItem("accessToken")}`,
+                Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
               },
             }
           )
