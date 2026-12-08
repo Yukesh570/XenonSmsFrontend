@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import api from "../api/axiosInstance";
 import {
   loginApi,
   verify2FAApi,
@@ -32,6 +33,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // No mouse/keyboard activity for this long -> force logout, even if background
 // polling has kept the access token refreshed the whole time.
+const IDLE_LOGOUT_ENABLED = false;
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
 // How often a real activity event is allowed to ping the backend. Must stay
@@ -228,9 +230,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const accessToken = localStorage.getItem("accessToken");
     const refreshToken = localStorage.getItem("refreshToken");
     if (accessToken || refreshToken) {
+      const baseUrl = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
       axios
         .post(
-          `${import.meta.env.VITE_API_BASE_URL}logout/`,
+          `${baseUrl}/logout/`,
           { refresh: refreshToken },
           {
             headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
@@ -260,7 +263,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // activity. Background polling (dashboard metrics, websockets, etc.) does NOT
   // count as activity and must not keep an unattended session alive.
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!IDLE_LOGOUT_ENABLED || !isAuthenticated) {
       return;
     }
 
@@ -275,19 +278,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // never calls this, so it cannot keep an unattended session alive.
       if (now - lastActivityPingRef.current >= ACTIVITY_PING_INTERVAL_MS) {
         lastActivityPingRef.current = now;
-        axios
-          .post(
-            `${import.meta.env.VITE_API_BASE_URL}session/activity/`,
-            {},
-            {
-              headers: {
-                Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-              },
-            }
-          )
+        api
+          .post("/session/activity/", {})
           .catch(() => {
-            // Best-effort: a missed ping just means the next one (or the
-            // idle check itself) settles things.
+            // Reset throttle on failure so the next interaction retries the ping
+            lastActivityPingRef.current = 0;
           });
       }
     };

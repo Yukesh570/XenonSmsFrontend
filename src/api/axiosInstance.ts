@@ -112,11 +112,28 @@ api.interceptors.response.use(
 
     const isLoginRequest = originalRequest?.url?.includes("login/");
 
-    // Check if error is genuine token expiration (401 OR 403 with "Token expired")
+    // Check if error is an authentication failure (401, or legacy 403 with auth error detail)
     const responseDataStr = JSON.stringify(error.response.data || "").toLowerCase();
+    const isHardSessionEnd =
+      responseDataStr.includes("session expired") ||
+      responseDataStr.includes("inactivity") ||
+      responseDataStr.includes("has been revoked") ||
+      responseDataStr.includes("user not found");
+
     const isTokenExpired =
       error.response.status === 401 ||
-      (error.response.status === 403 && responseDataStr.includes("token expired"));
+      (error.response.status === 403 &&
+        (responseDataStr.includes("token expired") ||
+          responseDataStr.includes("invalid token") ||
+          responseDataStr.includes("token verification failed") ||
+          responseDataStr.includes("token decode failed") ||
+          isHardSessionEnd));
+
+    // Hard session termination (idle timeout, 12h cap, revoked) -> log out immediately
+    if (!isLoginRequest && isTokenExpired && isHardSessionEnd) {
+      handleLogout();
+      return Promise.reject(error);
+    }
 
     // Handle token expiration -> Refresh or Redirect to /login
     if (!isLoginRequest && isTokenExpired) {
@@ -144,8 +161,9 @@ api.interceptors.response.use(
       }
 
       try {
+        const baseUrl = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
         const refreshResponse = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL}refresh/`,
+          `${baseUrl}/refresh/`,
           { refresh: refreshToken }
         );
 
