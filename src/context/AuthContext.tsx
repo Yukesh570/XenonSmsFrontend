@@ -204,6 +204,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Create the LOGOUT function
   const logout = () => {
+    const accessToken = localStorage.getItem("accessToken");
+    const refreshToken = localStorage.getItem("refreshToken");
+    if (accessToken || refreshToken) {
+      axios
+        .post(
+          `${import.meta.env.VITE_API_BASE_URL}logout/`,
+          { refresh: refreshToken },
+          {
+            headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+          }
+        )
+        .catch(() => {
+          // Best-effort server-side revocation; never block local logout
+        });
+    }
     authGenerationRef.current += 1;
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
