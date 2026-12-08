@@ -665,7 +665,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
     }
 
     let isMounted = true;
-    const accessToken = localStorage.getItem("accessToken") || "";
+    const accessToken = sessionStorage.getItem("accessToken") || "";
     const wsUrl = accessToken
       ? `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`
       : `${wsBase}/ws/status/`;

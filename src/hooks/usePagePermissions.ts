@@ -8,7 +8,7 @@ export const isAdminUser = (payloadUserType?: string): boolean => {
     return payloadUserType.toUpperCase() === "ADMIN";
   }
   try {
-    const rawUser = localStorage.getItem("user");
+    const rawUser = sessionStorage.getItem("user");
     if (rawUser) {
       const parsed = JSON.parse(rawUser);
       return String(parsed?.userType || "").toUpperCase() === "ADMIN";

@@ -55,7 +55,7 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
   const currentUserInfo = useMemo(() => {
     let storedUser: { username?: string; userType?: string; name?: string } | null = null;
     try {
-      const raw = localStorage.getItem("user");
+      const raw = sessionStorage.getItem("user");
       storedUser = raw ? JSON.parse(raw) : null;
     } catch {
       storedUser = null;
