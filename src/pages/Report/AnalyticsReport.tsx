@@ -273,9 +273,11 @@ const AnalyticsReport: React.FC = () => {
 
   const [expandedAms, setExpandedAms] = useState<Record<string, boolean>>({});
   const [expandedCompanies, setExpandedCompanies] = useState<Record<string, boolean>>({});
+  const [expandedCountries, setExpandedCountries] = useState<Record<string, boolean>>({});
 
   const [companyData, setCompanyData] = useState<Record<string, any[]>>({});
   const [countryData, setCountryData] = useState<Record<string, any[]>>({});
+  const [vendorData, setVendorData] = useState<Record<string, any[]>>({});
 
   const [nodeLoading, setNodeLoading] = useState<Record<string, boolean>>({});
 
@@ -307,8 +309,10 @@ const AnalyticsReport: React.FC = () => {
 const resetTreeState = () => {
     setExpandedAms({});
     setExpandedCompanies({});
+    setExpandedCountries({});
     setCompanyData({});
     setCountryData({});
+    setVendorData({});
   };
 
   const getActiveFilterParams = (
@@ -536,6 +540,33 @@ const resetTreeState = () => {
       } catch (err) {
         console.error("Failed to load countries", err);
         toast.error(`Failed to load countries for ${companyName}`);
+      } finally {
+        setNodeLoading((prev) => ({ ...prev, [compositeKey]: false }));
+      }
+    }
+  };
+
+  const toggleCountry = async (amName: string, companyName: string, countryName: string) => {
+    const compositeKey = `${amName}__${companyName}__${countryName}`;
+    const isCurrentlyExpanded = !!expandedCountries[compositeKey];
+    setExpandedCountries((prev) => ({ ...prev, [compositeKey]: !isCurrentlyExpanded }));
+
+    if (!isCurrentlyExpanded && !vendorData[compositeKey]) {
+      setNodeLoading((prev) => ({ ...prev, [compositeKey]: true }));
+      try {
+        const filterParams = getActiveFilterParams();
+        const res = await getAnalyticsDataApi({
+          group_by: "vendor_company",
+          account_manager: amName,
+          client_company: companyName,
+          country_name: countryName,
+          ...filterParams,
+        });
+        const items = Array.isArray(res) ? res : res.results || [];
+        setVendorData((prev) => ({ ...prev, [compositeKey]: items }));
+      } catch (err) {
+        console.error("Failed to load vendors", err);
+        toast.error(`Failed to load vendors for ${countryName}`);
       } finally {
         setNodeLoading((prev) => ({ ...prev, [compositeKey]: false }));
       }
@@ -1464,44 +1495,103 @@ const resetTreeState = () => {
                                     sortedCountries.map((countryRow: any, coIdx: number) => {
                                       const countryName = countryRow.country || countryRow.country_name || `Country ${coIdx + 1}`;
                                       const countryKey = `${amName}__${companyName}__${countryName}`;
+                                      const isCountryExpanded = !!expandedCountries[countryKey];
+                                      const isCountryLoading = !!nodeLoading[countryKey];
+                                      const vendors = vendorData[countryKey] || [];
+                                      const sortedVendors = getSortedSubRows(vendors);
                                       const match = countryOptions.find((opt) => opt.label === countryName);
 
                                       return (
-                                        <tr
-                                          key={countryKey}
-                                          className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-gray-600 dark:text-gray-400 group/row"
-                                        >
-                                          {orderedColumnKeys.map((colKey) => {
-                                            if (colKey === "entity") {
-                                              const entityWidth = getEffectiveColWidth("entity");
-                                              return (
-                                                <td
-                                                  key="entity"
-                                                  style={{
-                                                    width: `${entityWidth}px`,
-                                                    minWidth: `${entityWidth}px`,
-                                                    maxWidth: `${entityWidth}px`,
-                                                  }}
-                                                  className="px-3 py-2 pl-12 whitespace-nowrap overflow-hidden border-r border-gray-200 dark:border-gray-700 sticky left-0 z-20 bg-white dark:bg-gray-800 group-hover/row:bg-gray-50 dark:group-hover/row:bg-gray-700 shadow-[1px_0_0_0_rgba(229,231,235,1)] dark:shadow-[1px_0_0_0_rgba(55,65,81,1)]"
-                                                >
-                                                  <div
-                                                    title={countryName}
-                                                    className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 text-left"
+                                        <React.Fragment key={countryKey}>
+                                          <tr className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-gray-600 dark:text-gray-400 group/row">
+                                            {orderedColumnKeys.map((colKey) => {
+                                              if (colKey === "entity") {
+                                                const entityWidth = getEffectiveColWidth("entity");
+                                                return (
+                                                  <td
+                                                    key="entity"
+                                                    style={{
+                                                      width: `${entityWidth}px`,
+                                                      minWidth: `${entityWidth}px`,
+                                                      maxWidth: `${entityWidth}px`,
+                                                    }}
+                                                    className="px-3 py-2 pl-12 whitespace-nowrap overflow-hidden border-r border-gray-200 dark:border-gray-700 sticky left-0 z-20 bg-white dark:bg-gray-800 group-hover/row:bg-gray-50 dark:group-hover/row:bg-gray-700 shadow-[1px_0_0_0_rgba(229,231,235,1)] dark:shadow-[1px_0_0_0_rgba(55,65,81,1)]"
                                                   >
-                                                    <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                                                      {match?.iso2 && <CountryFlag iso2={match.iso2} />}
-                                                      <span className="text-xs font-medium truncate min-w-0 flex-1">{countryName}</span>
-                                                    </div>
-                                                    <span className="text-[10px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0">
-                                                      COUNTRY
-                                                    </span>
-                                                  </div>
-                                                </td>
-                                              );
-                                            }
-                                            return renderMetricCell(colKey, countryRow, "country");
-                                          })}
-                                        </tr>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => toggleCountry(amName, companyName, countryName)}
+                                                      title={countryName}
+                                                      className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 hover:text-amber-600 focus:outline-none group/btn text-left"
+                                                    >
+                                                      <ExpandButton isExpanded={isCountryExpanded} />
+                                                      <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                                                        {match?.iso2 && <CountryFlag iso2={match.iso2} />}
+                                                        <span className="text-xs font-medium truncate min-w-0 flex-1">{countryName}</span>
+                                                      </div>
+                                                      <span className="text-[10px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded shrink-0">
+                                                        COUNTRY
+                                                      </span>
+                                                    </button>
+                                                  </td>
+                                                );
+                                              }
+                                              return renderMetricCell(colKey, countryRow, "country");
+                                            })}
+                                          </tr>
+
+                                          {/* LEVEL 3: VENDOR ROWS */}
+                                          {isCountryExpanded && (
+                                            isCountryLoading ? (
+                                              <tr className="group/row">
+                                                <td colSpan={orderedColumnKeys.length} className="py-2 pl-16 text-xs text-gray-500 italic sticky left-0 bg-white dark:bg-gray-800">Loading vendors...</td>
+                                              </tr>
+                                            ) : sortedVendors.length === 0 ? (
+                                              <tr className="group/row">
+                                                <td colSpan={orderedColumnKeys.length} className="py-2 pl-16 text-xs text-gray-400 italic sticky left-0 bg-white dark:bg-gray-800">No vendor data found.</td>
+                                              </tr>
+                                            ) : (
+                                              sortedVendors.map((vendorRow: any, vIdx: number) => {
+                                                const vendorName = vendorRow.vendor_company || vendorRow.vendor || `Vendor ${vIdx + 1}`;
+                                                const vendorKey = `${countryKey}__${vendorName}`;
+
+                                                return (
+                                                  <tr
+                                                    key={vendorKey}
+                                                    className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-gray-600 dark:text-gray-400 group/row"
+                                                  >
+                                                    {orderedColumnKeys.map((colKey) => {
+                                                      if (colKey === "entity") {
+                                                        const entityWidth = getEffectiveColWidth("entity");
+                                                        return (
+                                                          <td
+                                                            key="entity"
+                                                            style={{
+                                                              width: `${entityWidth}px`,
+                                                              minWidth: `${entityWidth}px`,
+                                                              maxWidth: `${entityWidth}px`,
+                                                            }}
+                                                            className="px-3 py-2 pl-16 whitespace-nowrap overflow-hidden border-r border-gray-200 dark:border-gray-700 sticky left-0 z-20 bg-white dark:bg-gray-800 group-hover/row:bg-gray-50 dark:group-hover/row:bg-gray-700 shadow-[1px_0_0_0_rgba(229,231,235,1)] dark:shadow-[1px_0_0_0_rgba(55,65,81,1)]"
+                                                          >
+                                                            <div
+                                                              title={vendorName}
+                                                              className="flex items-center gap-2 w-full max-w-full min-w-0 text-text-primary dark:text-gray-300 text-left"
+                                                            >
+                                                              <span className="text-xs font-medium truncate min-w-0 flex-1">{vendorName}</span>
+                                                              <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 px-1.5 py-0.5 rounded shrink-0">
+                                                                VENDOR
+                                                              </span>
+                                                            </div>
+                                                          </td>
+                                                        );
+                                                      }
+                                                      return renderMetricCell(colKey, vendorRow, "vendor");
+                                                    })}
+                                                  </tr>
+                                                );
+                                              })
+                                            )
+                                          )}
+                                        </React.Fragment>
                                       );
                                     })
                                   )

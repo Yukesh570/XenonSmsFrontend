@@ -665,10 +665,6 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
     }
 
     let isMounted = true;
-    const accessToken = localStorage.getItem("accessToken") || "";
-    const wsUrl = accessToken
-      ? `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`
-      : `${wsBase}/ws/status/`;
     let ws: WebSocket;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
 
@@ -685,7 +681,16 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
 
 
     const connectWebSocket = () => {
-      console.log(`Attempting to connect to WebSocket at: ${wsUrl}`);
+      // Read the latest accessToken on every connect/reconnect so a refreshed
+      // JWT is always used instead of a stale/expired token from initial mount.
+      const accessToken = localStorage.getItem("accessToken") || "";
+      if (!accessToken) {
+        if (isMounted) {
+          reconnectTimeout = setTimeout(connectWebSocket, 3000);
+        }
+        return;
+      }
+      const wsUrl = `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`;
       ws = new WebSocket(wsUrl);
 
       ws.onopen = () => {
