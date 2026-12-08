@@ -185,7 +185,9 @@ export const CustomerRateTableModal: React.FC<CustomerRateTableModalProps> = ({
   const fetchLatestRates = async (background = false) => {
     if (!background) setIsLoading(true);
     try {
-      const searchParams: Record<string, any> = { rateGroup__name: rateGroup };
+      const searchParams: Record<string, any> = rateGroupId
+        ? { rateGroup: rateGroupId }
+        : { rateGroup__name: rateGroup };
       Object.keys(apiFilters).forEach((key) => {
         const val = apiFilters[key];
         if (!val) return;

@@ -1,0 +1,69 @@
+name: CI/CD Deploy React Frontend (Demo)
+
+on:
+  push:
+    branches:
+      - demo
+
+jobs:
+  deploy-demo-frontend:
+    runs-on: ubuntu-latest
+
+    env:
+      REMOTE_DIR: ${{ secrets.XENON_REMOTE_DEMO_DIR }}
+      SSH_USER: ${{ secrets.SSH_XENON_PROD_USER }}
+      SSH_HOST: ${{ secrets.SSH_XENON_PROD_HOST }}
+      SSH_PORT: ${{ secrets.SSH_XENON_PROD_PORT }}
+      DEMO_IP: ${{ secrets.SSH_XENON_DEMO_HOST }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build React (Demo)
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL_DEMO }}
+          VITE_WS_BASE_URL: ${{ secrets.VITE_WS_BASE_URL_DEMO }}
+          VITE_IMAGE_URL: ${{ secrets.VITE_IMAGE_URL_DEMO }}
+        run: npm run build
+
+      - name: Prepare SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_XENON_PRIVATE_KEY_PROD }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p ${{ env.SSH_PORT }} ${{ env.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync built files (rsync dist/ to Demo)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rsync
+          ssh -p ${{ env.SSH_PORT }} ${{ env.SSH_USER }}@${{ env.SSH_HOST }} "mkdir -p ${REMOTE_DIR}"
+          /usr/bin/rsync -avz --delete \
+            --exclude 'node_modules/' \
+            --exclude '.env' \
+            --exclude '.git/' \
+            ./ ${{ env.SSH_USER }}@${{ env.SSH_HOST }}:${{ env.REMOTE_DIR }}/
+
+      - name: SSH → Deploy Demo Frontend Docker
+        run: |
+          ssh -o StrictHostKeyChecking=no -T -p ${{ env.SSH_PORT }} ${{ env.SSH_USER }}@${{ env.SSH_HOST }} "
+            set -e
+            cd \"${{ env.REMOTE_DIR }}\" &&
+            echo \"--- Deploying XenonSMS Demo Frontend ---\" &&
+            docker compose -p xenon-demo-frontend -f docker-compose-demo.yml up -d --build --remove-orphans &&
+            docker image prune -f &&
+            echo \"✅ Demo Frontend deployment completed! http://${{ env.DEMO_IP }}:3001\" &&
+            docker ps --filter name=demo
+          "
+
+      - name: Success
+        run: echo "Demo Frontend CI/CD completed! http://${{ env.DEMO_IP }}:3001"

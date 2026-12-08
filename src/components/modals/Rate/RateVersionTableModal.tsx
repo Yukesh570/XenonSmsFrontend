@@ -88,9 +88,9 @@ export const RateVersionTableModal: React.FC<RateVersionTableModalProps> = ({
     setIsLoading(true);
     try {
       // ⚡️ FIX: Build searchParams explicitly based on what backend requires
-      const searchParams: any = { 
-        rateGroup__name: ratePlan 
-      };
+      const searchParams: any = ratePlanFilter?.rateGroup
+        ? { rate_group: ratePlanFilter.rateGroup }
+        : { rateGroup__name: ratePlan };
 
       // Extract filter values from the passed object
       if (ratePlanFilter) {
