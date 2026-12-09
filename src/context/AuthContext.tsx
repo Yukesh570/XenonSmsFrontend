@@ -35,7 +35,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // No mouse/keyboard activity for this long -> force logout, even if background
 // polling has kept the access token refreshed the whole time.
 const IDLE_LOGOUT_ENABLED = true;
-const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 30 minutes
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
 // send ping to backend redis to reset the timer because the timer in backend will keep counting
 // if we dont send ping it will log us out. so we send ping to reset the timer.
