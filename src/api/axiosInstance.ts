@@ -7,13 +7,23 @@ const api = axios.create({
 });
 
 // Helper to clear credentials and redirect to login
-const handleLogout = () => {
+const handleLogout = (reason?: string) => {
+  const hadSession = Boolean(
+    localStorage.getItem("accessToken") || localStorage.getItem("refreshToken")
+  );
   delete api.defaults.headers.common.Authorization;
   localStorage.removeItem("accessToken");
   localStorage.removeItem("refreshToken");
   localStorage.removeItem("user");
   localStorage.removeItem("sidebar_collapsed");
   window.dispatchEvent(new Event("storage"));
+
+  if (hadSession) {
+    toast.dismiss();
+    if (reason) {
+      toast.warning(reason, { toastId: "session-expired", autoClose: 5000 });
+    }
+  }
 
   if (window.location.pathname !== "/login") {
     window.location.href = "/login";
@@ -131,8 +141,15 @@ api.interceptors.response.use(
 
     // Hard session termination (idle timeout, 12h cap, revoked) -> log out immediately
     if (!isLoginRequest && isTokenExpired && isHardSessionEnd) {
-      handleLogout();
-      return Promise.reject(error);
+      const logoutReason = responseDataStr.includes("inactivity")
+        ? "Session expired due to inactivity. Please log in again."
+        : responseDataStr.includes("has been revoked")
+        ? "Your session was ended. Please log in again."
+        : "Your session has expired. Please log in again.";
+      handleLogout(logoutReason);
+      // Keep the promise pending so in-flight page handlers don't fire
+      // confusing "Failed to fetch ..." toasts on top of the login screen.
+      return new Promise(() => {});
     }
 
     // Handle token expiration -> Refresh or Redirect to /login
@@ -156,8 +173,8 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem("refreshToken");
       if (!refreshToken) {
         isRefreshing = false;
-        handleLogout();
-        return Promise.reject(error);
+        handleLogout("Your session has expired. Please log in again.");
+        return new Promise(() => {});
       }
 
       try {
@@ -187,18 +204,23 @@ api.interceptors.response.use(
         processQueue(null, newAccessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
+        failedQueue = [];
+        let logoutReason = "Your session has expired. Please log in again.";
         if (axios.isAxiosError(refreshError)) {
           console.error(
             "Refresh API failed:",
             refreshError.response?.data || refreshError.message
           );
+          const refreshErrStr = JSON.stringify(refreshError.response?.data || "").toLowerCase();
+          if (refreshErrStr.includes("inactivity")) {
+            logoutReason = "Session expired due to inactivity. Please log in again.";
+          }
         } else {
           console.error("An unexpected error occurred during refresh:", refreshError);
         }
 
-        handleLogout();
-        return Promise.reject(refreshError);
+        handleLogout(logoutReason);
+        return new Promise(() => {});
       } finally {
         isRefreshing = false;
       }

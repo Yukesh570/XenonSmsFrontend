@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { toast } from "react-toastify";
 import api from "../api/axiosInstance";
 import {
   loginApi,
@@ -33,10 +34,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // No mouse/keyboard activity for this long -> force logout, even if background
 // polling has kept the access token refreshed the whole time.
-const IDLE_LOGOUT_ENABLED = false;
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+const IDLE_LOGOUT_ENABLED = true;
+const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 30 minutes
 const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
-// How often a real activity event is allowed to ping the backend. Must stay
+// send ping to backend redis to reset the timer because the timer in backend will keep counting
+// if we dont send ping it will log us out. so we send ping to reset the timer.
 // comfortably below IDLE_TIMEOUT_MS / the server's JWT_IDLE_TIMEOUT so a
 // missed ping or two never causes a false idle-logout.
 const ACTIVITY_PING_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
@@ -58,7 +60,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const authChannelRef = useRef<BroadcastChannel | null>(null);
   const lastActivityRef = useRef(Date.now());
   const lastActivityPingRef = useRef(0);
-  const logoutRef = useRef<() => void>(() => {});
+  const logoutRef = useRef<() => void>(() => { });
   const navigate = useNavigate();
 
   // This effect runs ONCE when the app loads
@@ -267,10 +269,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    lastActivityRef.current = Date.now();
+    const initNow = Date.now();
+    lastActivityRef.current = initNow;
+    localStorage.setItem("app_last_activity", String(initNow));
+    let lastStorageWrite = initNow;
+
     const markActivity = () => {
       const now = Date.now();
       lastActivityRef.current = now;
+      // Share latest real user activity across all open tabs (throttled every 10s)
+      // so an idle background tab never logs out a user actively working in another tab.
+      if (now - lastStorageWrite >= 10_000) {
+        lastStorageWrite = now;
+        localStorage.setItem("app_last_activity", String(now));
+      }
 
       // Tell the backend a real interaction happened, throttled so every
       // mousemove doesn't hit the network. This is what the server-side idle
@@ -292,7 +304,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
 
     const intervalId = window.setInterval(() => {
-      if (Date.now() - lastActivityRef.current >= IDLE_TIMEOUT_MS) {
+      const sharedLast = Number(localStorage.getItem("app_last_activity") || 0);
+      const effectiveLastActivity = Math.max(lastActivityRef.current, sharedLast);
+      if (Date.now() - effectiveLastActivity >= IDLE_TIMEOUT_MS) {
+        toast.dismiss();
+        toast.warning("Session expired due to inactivity. Please log in again.", {
+          toastId: "session-expired",
+          autoClose: 5000,
+        });
         logoutRef.current();
       }
     }, IDLE_CHECK_INTERVAL_MS);
