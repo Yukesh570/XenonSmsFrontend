@@ -24,6 +24,7 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
+import { StatusBadge } from "../../components/ui/StatusBadge";
 
 interface Option {
   label: string;
@@ -56,8 +57,26 @@ const userTypeOptions: Option[] = [
   { label: "Account Manager", value: "ACCOUNT_MANAGER" },
 ];
 
-const DEFAULT_SEARCH_COLUMNS = ["username", "email", "phone", "userType"];
-const DEFAULT_TABLE_COLUMNS = ["username", "email", "phone", "userType", "date_joined", "updatedAt"];
+const DEFAULT_SEARCH_COLUMNS = [
+  "username",
+  "email",
+  "phone",
+  "userType",
+  "twoFactorEnabled",
+  "twoFactorMethod",
+  "isLocked",
+];
+const DEFAULT_TABLE_COLUMNS = [
+  "username",
+  "email",
+  "phone",
+  "userType",
+  "isLocked",
+  "twoFactorEnabled",
+  "twoFactorMethod",
+  "date_joined",
+  "updatedAt",
+];
 
 const UserCreation: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = usePagePermissions();
@@ -179,6 +198,47 @@ const UserCreation: React.FC = () => {
       type: "date",
       filterKey: "updatedAt",
       render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
+    },
+    {
+      key: "twoFactorEnabled",
+      label: "2FA Enabled",
+      type: "select",
+      filterKey: "twoFactorEnabled",
+      isSearchable: true,
+      options: [
+        { label: "Enabled", value: "true" },
+        { label: "Disabled", value: "false" },
+      ],
+      render: (u: any) => (u.twoFactorEnabled ? "Enabled" : "Disabled"),
+    },
+    {
+      key: "twoFactorMethod",
+      label: "2FA Method",
+      type: "select",
+      filterKey: "twoFactorMethod",
+      isSearchable: true,
+      options: [
+        { label: "EMAIL", value: "EMAIL" },
+        { label: "TOTP", value: "TOTP" },
+      ],
+      render: (u: any) => u.twoFactorMethod || "-",
+    },
+    {
+      key: "isLocked",
+      label: "Locked",
+      type: "select",
+      filterKey: "isLocked",
+      isSearchable: true,
+      options: [
+        { label: "Locked", value: "true" },
+        { label: "Unlocked", value: "false" },
+      ],
+      render: (u: any) =>
+        u.isLocked ? (
+          <StatusBadge status="FAILED" customText="Locked" />
+        ) : (
+          <StatusBadge status="ACTIVE" customText="Unlocked" />
+        ),
     },
   ];
 
@@ -572,20 +632,6 @@ const userIdentifier = selectedRowUser
                       >
                         {user.username || "-"}
                       </span>
-                      {user.isLocked && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setAttemptsUser(user);
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-900/60 transition-colors cursor-pointer"
-                          title="View access attempts & unlock"
-                        >
-                          <Lock size={11} />
-                          Locked
-                        </button>
-                      )}
                     </div>
                   </td>
                 );

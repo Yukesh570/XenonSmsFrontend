@@ -46,6 +46,7 @@ const EXPORT_FIELD_MAPPING: Record<string, string> = {
   destination: "destination",
   effective_destination: "effective_destination",
   final_vendor_destination: "final_vendor_destination",
+  original_text: "original_text",
   effective_text: "effective_text",
   final_vendor_text: "final_vendor_text",
   text_message_id: "text_message_id",
@@ -140,10 +141,7 @@ const DEFAULT_SEARCH_COLUMNS = [
   "vendor",
   "countryName",
   "destination",
-  "effective_destination",
-  "final_vendor_destination",
-  "effective_text",
-  "final_vendor_text",
+  "original_text",
   "text_message_id",
   "senderId",
   "countryMCC",
@@ -151,8 +149,6 @@ const DEFAULT_SEARCH_COLUMNS = [
   "submitStatus",
   "failure_reason",
   "request_time__gt_lt",
-  "effectiveSenderId",
-  "final_vendor_sender_id",
 ];
 const DEFAULT_TABLE_COLUMNS = [
   "text_message_id",
@@ -166,6 +162,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "final_vendor_sender_id",
   "countryName",
   "submitStatus",
+  "original_text",
   "content",
   "client",
   "company",
@@ -428,6 +425,25 @@ const allColumns: ColumnConfig[] = [
           }}
         >
           {log.content}
+        </div>
+      ),
+    },
+    {
+      key: "original_text",
+      label: "Original Text",
+      type: "text",
+      filterKey: "original_text__icontains",
+      render: (log) => (
+        <div
+          className="max-w-xs truncate text-sm text-text-secondary cursor-pointer hover:text-primary transition-colors"
+          title={(log as any).original_text || log.content || ""}
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewLog(log);
+            setIsModalOpen(true);
+          }}
+        >
+          {(log as any).original_text || log.content || "-"}
         </div>
       ),
     },

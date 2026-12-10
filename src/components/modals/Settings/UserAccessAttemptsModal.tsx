@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { ShieldAlert, Unlock, Lock, RefreshCw } from "lucide-react";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
+import { StatusBadge } from "../../ui/StatusBadge";
 import {
   getAccessAttemptsApi,
   deleteAccessAttemptApi,
@@ -99,53 +100,43 @@ export const UserAccessAttemptsModal: React.FC<UserAccessAttemptsModalProps> = (
       className="max-w-2xl"
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-400">
-            <ShieldAlert size={15} className="text-primary" />
+        {(isLoading || (canUnlock && attempts.length > 1)) && (
+          <div className="flex items-center justify-between gap-2">
             {isLoading ? (
-              <span>Loading access attempts...</span>
-            ) : attempts.length === 0 ? (
-              <span>No failed login attempts recorded for this user.</span>
+              <span className="text-xs text-text-secondary dark:text-gray-400">
+                Loading access attempts...
+              </span>
             ) : (
-              <>
-                <span>
-                  {attempts.length} attempt record
-                  {attempts.length > 1 ? "s" : ""} found
-                </span>
-                {isLocked && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                    <Lock size={11} />
-                    Locked Out
-                  </span>
-                )}
-              </>
+              <span />
             )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              leftIcon={<RefreshCw size={13} />}
-              onClick={fetchAttempts}
-              disabled={isLoading}
-            >
-              Refresh
-            </Button>
             {canUnlock && attempts.length > 1 && (
-              <button
+              <Button
                 type="button"
+                variant="accent"
+                size="sm"
+                leftIcon={<Unlock size={13} />}
                 disabled={unlockingId !== null}
                 onClick={handleUnlockAll}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 dark:hover:bg-amber-900/50 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Unlock size={12} />
                 {unlockingId === "all" ? "Unlocking..." : "Unlock All"}
-              </button>
+              </Button>
             )}
           </div>
-        </div>
+        )}
+
+        {!isLoading && attempts.length === 0 && (
+          <div className="rounded-lg border border-gray-200 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-800/40 px-4 py-7 text-center">
+            <div className="w-10 h-10 rounded-full bg-primary/10 text-primary mx-auto mb-3 flex items-center justify-center">
+              <ShieldAlert size={20} />
+            </div>
+            <p className="text-sm font-medium text-text-primary dark:text-white">
+              No Failed Login Attempts
+            </p>
+            <p className="text-xs text-text-secondary dark:text-gray-400 mt-1">
+              No failed login attempts have been recorded for <span className="font-medium text-text-primary dark:text-gray-200">{username}</span>.
+            </p>
+          </div>
+        )}
 
         {!isLoading && attempts.length > 0 && (
           <div className="space-y-2 max-h-96 overflow-y-auto pr-0.5">
@@ -172,13 +163,12 @@ export const UserAccessAttemptsModal: React.FC<UserAccessAttemptsModalProps> = (
                       {item.failures_since_start}/{item.failure_limit}
                     </span>
                     {item.is_locked ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                        Locked Out
-                      </span>
+                      <StatusBadge status="FAILED" customText="Locked Out" />
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-                        {item.remaining_attempts} Remaining
-                      </span>
+                      <StatusBadge
+                        status="WARNING"
+                        customText={`${item.remaining_attempts} Remaining`}
+                      />
                     )}
                     {canUnlock && (
                       <button

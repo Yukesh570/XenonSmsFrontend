@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy } from "lucide-react";
 import { toast } from "react-toastify";
@@ -21,6 +21,10 @@ const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
   onConfirm,
 }) => {
   const [otp, setOtp] = useState("");
+
+  useEffect(() => {
+    setOtp("");
+  }, [totpSetup]);
 
   const handleClose = () => {
     if (isLoading) return;

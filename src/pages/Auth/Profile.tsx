@@ -590,7 +590,11 @@ const Profile: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
-                    variant="primary"
+                    variant={
+                      twoFactorEnabled && twoFactorMethod === "TOTP"
+                        ? "primary"
+                        : "secondary"
+                    }
                     leftIcon={<Smartphone size={15} />}
                     onClick={() => setTwoFactorAction("totp")}
                   >
@@ -600,7 +604,11 @@ const Profile: React.FC = () => {
                   </Button>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant={
+                      twoFactorEnabled && twoFactorMethod === "EMAIL"
+                        ? "primary"
+                        : "secondary"
+                    }
                     leftIcon={<Mail size={15} />}
                     disabled={userDetails.email === "—"}
                     onClick={() => setTwoFactorAction("enable_email")}
@@ -612,7 +620,8 @@ const Profile: React.FC = () => {
                   {twoFactorEnabled && (
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="danger"
+                      className="sm:ml-auto"
                       onClick={() => setTwoFactorAction("disable")}
                     >
                       Disable 2FA

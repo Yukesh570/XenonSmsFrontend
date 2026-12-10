@@ -90,13 +90,10 @@ const DEFAULT_SEARCH_COLUMNS = [
   "countryName",
   "mccmnc",
   "destination",
-  "effectiveDestination",
   "message_id",
   "status",
   "source_addr",
   "vendorName",
-  "effectiveSenderId",
-  "finalVendorSenderId",
 ];
 const DEFAULT_TABLE_COLUMNS = [
   "message_id",
