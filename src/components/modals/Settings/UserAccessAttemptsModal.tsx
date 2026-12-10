@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { toast } from "react-toastify";
-import { ShieldAlert, Unlock, Lock, RefreshCw } from "lucide-react";
+import { ShieldAlert, Unlock } from "lucide-react";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import { StatusBadge } from "../../ui/StatusBadge";
@@ -89,8 +89,6 @@ export const UserAccessAttemptsModal: React.FC<UserAccessAttemptsModalProps> = (
   };
 
   if (!isOpen) return null;
-
-  const isLocked = attempts.some((a) => a.is_locked);
 
   return (
     <Modal

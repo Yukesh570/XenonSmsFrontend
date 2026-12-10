@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Home, Plus, Edit, Trash, Eye, Lock, ShieldAlert } from "lucide-react";
+import { Home, Plus, Edit, Trash, Eye, ShieldAlert } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -202,7 +202,7 @@ const UserCreation: React.FC = () => {
     {
       key: "twoFactorEnabled",
       label: "2FA Enabled",
-      type: "select",
+      type: "multi-select",
       filterKey: "twoFactorEnabled",
       isSearchable: true,
       options: [
@@ -214,7 +214,7 @@ const UserCreation: React.FC = () => {
     {
       key: "twoFactorMethod",
       label: "2FA Method",
-      type: "select",
+      type: "multi-select",
       filterKey: "twoFactorMethod",
       isSearchable: true,
       options: [
@@ -226,7 +226,7 @@ const UserCreation: React.FC = () => {
     {
       key: "isLocked",
       label: "Locked",
-      type: "select",
+      type: "multi-select",
       filterKey: "isLocked",
       isSearchable: true,
       options: [
