@@ -395,23 +395,32 @@ export function DataTable<T extends Record<string, any> = any>({
     activeTotal,
   )} of ${activeTotal}`;
 
-  // Check if first column is an S.N. column (non-reorderable serial number)
-  const firstHeaderRaw =
-    headers.length > 0 && typeof headers[0] === "string"
-      ? headers[0].trim().toUpperCase().replace(/[\s.]/g, "")
-      : "";
-  const hasSnColumn =
-    headers.length > 0 &&
-    (firstHeaderRaw === "SN" ||
-      firstHeaderRaw === "SNO" ||
-      firstHeaderRaw === "SLNO" ||
-      firstHeaderRaw === "SRNO" ||
-      firstHeaderRaw === "SERIALNO" ||
-      firstHeaderRaw === "SERIALNUMBER" ||
-      firstHeaderRaw === "#" ||
-      firstHeaderRaw === "NO" ||
-      firstHeaderRaw === "ID" ||
-      firstHeaderRaw === "SEQ");
+  // Check if leading columns are locked (e.g., blank Select column or S.N. column)
+  const isSnHeader = (h: unknown) => {
+    if (typeof h !== "string") return false;
+    const norm = h.trim().toUpperCase().replace(/[\s.]/g, "");
+    return (
+      norm === "SN" ||
+      norm === "SNO" ||
+      norm === "SLNO" ||
+      norm === "SRNO" ||
+      norm === "SERIALNO" ||
+      norm === "SERIALNUMBER" ||
+      norm === "#" ||
+      norm === "NO" ||
+      norm === "ID" ||
+      norm === "SEQ"
+    );
+  };
+  const isLockedHeader = (h: unknown) =>
+    (typeof h === "string" && h.trim() === "") || isSnHeader(h);
+  const lockedCount =
+    headers.length > 0 && isLockedHeader(headers[0])
+      ? headers.length > 1 && isLockedHeader(headers[1])
+        ? 2
+        : 1
+      : 0;
+  const hasSnColumn = lockedCount > 0;
   const columnOffset = hasSnColumn ? 1 : 0;
 
   // Drag Handlers
@@ -844,7 +853,7 @@ export function DataTable<T extends Record<string, any> = any>({
         >
           <colgroup>
             {headers.map((h, i) => {
-              const isSn = Boolean(hasSnColumn && i === 0);
+              const isSn = i < lockedCount;
               const isCompact = isCompactFixedCol(h);
               const w = getEffectiveColWidth(h, i);
               return (
@@ -879,7 +888,7 @@ export function DataTable<T extends Record<string, any> = any>({
                 const colWidth = getEffectiveColWidth(header, i);
                 const isBeingResized = resizingHeaderIdx === i;
 
-                const isSn = Boolean(hasSnColumn && i === 0);
+                const isSn = i < lockedCount;
                 const isCompact = isCompactFixedCol(header);
 
                 return (
@@ -950,7 +959,7 @@ export function DataTable<T extends Record<string, any> = any>({
                           isSorted ? "font-semibold text-primary dark:text-white" : ""
                         }`}
                       >
-                        {isSn ? "S.N." : header}
+                        {isSnHeader(header) ? "S.N." : header}
                       </span>
                       {isSortable && !isSn && (
                         <span className="inline-flex items-center shrink-0 ml-0.5">

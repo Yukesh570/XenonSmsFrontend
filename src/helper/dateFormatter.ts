@@ -566,3 +566,28 @@ export const convertZonedDateTimeToUTC = (
 
   return new Date(targetUtcMs).toISOString();
 };
+
+/**
+ * Parses a "YYYY-MM-DDTHH:mm:ss" (or "YYYY-MM-DD HH:mm:ss") wall-clock string
+ * in `timeZone` and returns the corresponding UTC ISO 8601 string.
+ */
+export const convertZonedDateTimeStringToUTC = (
+  dateTimeStr: string,
+  timeZone: string
+): string => {
+  const match = dateTimeStr
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!match) return dateTimeStr;
+
+  const [, y, m, d, hh, mm, ss = "00"] = match;
+  const localDate = new Date(
+    Number(y),
+    Number(m) - 1,
+    Number(d),
+    Number(hh),
+    Number(mm),
+    Number(ss)
+  );
+  return convertZonedDateTimeToUTC(localDate, timeZone);
+};

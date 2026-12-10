@@ -11,7 +11,6 @@ import {
   Laptop,
   LogOut,
   Monitor,
-  RefreshCw,
   ShieldAlert,
   Smartphone,
   Tablet,
@@ -39,7 +38,6 @@ import { useAuth } from "../../context/AuthContext";
 import { isAdminUser } from "../../hooks/usePagePermissions";
 import { formatDateTime } from "../../helper/dateFormatter";
 import StatusPage from "../../components/ui/StatusPage";
-import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
@@ -47,23 +45,18 @@ import DatePicker from "../../components/ui/DatePicker";
 import FilterCard from "../../components/ui/FilterCard";
 import DataTable from "../../components/ui/DataTable";
 import StatCard from "../../components/ui/StatCard";
-import ToggleSwitch from "../../components/ui/ToggleSwitch";
-import Modal from "../../components/ui/Modal";
+import { Tabs } from "../../components/ui/Tabs";
+import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { CountryFlag } from "../../components/ui/CountryFlag";
+import {
+  UserSessionDetailModal,
+  type DrawerTab,
+  type ConfirmModalTrigger,
+} from "../../components/modals/AdminSessions/UserSessionDetailModal";
+import { ForceLogoutConfirmModal } from "../../components/modals/AdminSessions/ForceLogoutConfirmModal";
 
 type MainTab = "live" | "history";
-type DrawerTab = "profile" | "sessions" | "history" | "security";
-
-interface ConfirmModalState {
-  mode: "single" | "all" | "bulk";
-  session?: AdminSessionRecord;
-  userId?: number;
-  username?: string;
-  sessionIds?: string[];
-  sessionCount: number;
-  includesSelf: boolean;
-}
 
 const ROLE_OPTIONS = [
   { label: "All Roles", value: "" },
@@ -110,18 +103,6 @@ const OUTCOME_OPTIONS = [
   { label: "Success", value: "SUCCESS" },
   { label: "Failed", value: "FAILED" },
   { label: "Idempotent", value: "IDEMPOTENT" },
-];
-
-const LIVE_HEADERS = [
-  "Select",
-  "User",
-  "Device / OS / Browser",
-  "Masked IP",
-  "Approx. Location",
-  "Login Time",
-  "Last Activity",
-  "Status",
-  "Action",
 ];
 
 const HISTORY_HEADERS = [
@@ -191,7 +172,7 @@ const AdminSessionControl: React.FC = () => {
   const isAdmin = isAdminUser(payload?.userType);
 
   const [activeTab, setActiveTab] = useState<MainTab>("live");
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh] = useState(true);
 
   // Overview KPIs
   const [overview, setOverview] = useState<SessionOverviewData | null>(null);
@@ -248,7 +229,22 @@ const AdminSessionControl: React.FC = () => {
   const [drawerLoading, setDrawerLoading] = useState(false);
 
   // Confirmation Modal
-  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalTrigger | null>(null);
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [contextSession, setContextSession] = useState<AdminSessionRecord | null>(null);
+  const [liveSort, setLiveSort] = useState<{ colIdx: number; direction: "asc" | "desc" } | null>(null);
+  const [historySort, setHistorySort] = useState<{ colIdx: number; direction: "asc" | "desc" } | null>(null);
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [liveColumnOrder, setLiveColumnOrder] = useState<string[]>([
+    "user",
+    "role",
+    "device",
+    "maskedIp",
+    "location",
+    "loginTime",
+    "lastActivity",
+    "status",
+  ]);
   const [revokeReason, setRevokeReason] = useState("");
   const [confirmSelfChecked, setConfirmSelfChecked] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
@@ -492,7 +488,7 @@ const AdminSessionControl: React.FC = () => {
     }
   };
 
-  const openRevokeModal = (state: ConfirmModalState) => {
+  const openRevokeModal = (state: ConfirmModalTrigger) => {
     setConfirmModal(state);
     setRevokeReason("");
     setConfirmSelfChecked(false);
@@ -563,9 +559,9 @@ const AdminSessionControl: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 pb-6 sm:px-6 lg:px-8 space-y-4">
+    <div className="container mx-auto space-y-4">
       {/* Page Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white">
             Session Control
@@ -575,36 +571,13 @@ const AdminSessionControl: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {activeTab === "live" && (
-            <ToggleSwitch
-              label="Live (WebSocket)"
-              checked={autoRefresh}
-              onChange={setAutoRefresh}
-            />
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<RefreshCw size={14} />}
-            onClick={() => {
-              fetchOverview();
-              if (activeTab === "live") fetchActiveSessions();
-              else fetchHistory();
-            }}
-          >
-            Refresh
-          </Button>
-          <div className="hidden md:flex items-center space-x-2 text-sm text-text-secondary">
-            <Home size={16} className="text-gray-400" />
-            <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">
-              Home
-            </NavLink>
-            <span>/</span>
-            <span className="text-text-primary dark:text-white font-medium">
-              Session Control
-            </span>
-          </div>
+        <div className="flex items-center space-x-2 text-sm text-text-secondary">
+          <Home size={16} className="text-gray-400" />
+          <NavLink to="/dashboard" className="text-gray-400 hover:text-primary">
+            Home
+          </NavLink>
+          <span>/</span>
+          <span className="text-text-primary dark:text-white">Session Control</span>
         </div>
       </div>
 
@@ -629,34 +602,27 @@ const AdminSessionControl: React.FC = () => {
         <StatCard
           title="Total Users"
           value={overview ? overview.totalUsers : "—"}
-          trendText={
-            overview ? `${overview.activeUsers} active · ${overview.disabledUsers} disabled` : undefined
-          }
           icon={<Users />}
         />
         <StatCard
           title="Online Users"
           value={overview ? (overview.onlineUsers !== null ? overview.onlineUsers : "N/A") : "—"}
-          trendText="<90s heartbeat"
           valueClassName="text-emerald-600 dark:text-emerald-400"
           icon={<UserCheck />}
         />
         <StatCard
           title="Active Sessions"
           value={overview ? overview.activeSessions : "—"}
-          trendText="Unexpired"
           icon={<Activity />}
         />
         <StatCard
           title="Multi-Device Users"
           value={overview ? overview.multiSessionUsers : "—"}
-          trendText="2+ sessions"
           icon={<Laptop />}
         />
         <StatCard
           title="Today Logins"
           value={overview ? overview.todaySuccessfulLogins : "—"}
-          trendText="Successful"
           icon={<CheckCircle2 />}
         />
         <StatCard
@@ -667,32 +633,15 @@ const AdminSessionControl: React.FC = () => {
       </div>
 
       {/* Main Tabs */}
-      <div className="border-b border-gray-200 dark:border-gray-700 flex items-center gap-6">
-        <button
-          type="button"
-          onClick={() => setActiveTab("live")}
-          className={`pb-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-            activeTab === "live"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-          }`}
-        >
-          <Activity size={16} />
-          <span>Live Sessions</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("history")}
-          className={`pb-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-            activeTab === "history"
-              ? "border-primary text-primary"
-              : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-          }`}
-        >
-          <History size={16} />
-          <span>Login &amp; Audit History</span>
-        </button>
-      </div>
+      <Tabs<MainTab>
+        tabs={[
+          { id: "live", label: "Live Sessions", icon: <Activity size={16} /> },
+          { id: "history", label: "Login & Audit History", icon: <History size={16} /> },
+        ]}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        variant="line"
+      />
 
       {/* TAB 1: LIVE SESSIONS */}
       {activeTab === "live" && (
@@ -751,127 +700,212 @@ const AdminSessionControl: React.FC = () => {
               setSelectedSessionIds(new Set());
             }}
             density="compact"
-            headers={LIVE_HEADERS}
+            headers={[
+              ...(isSelectMode ? [""] : []),
+              "S.N.",
+              ...liveColumnOrder.map((k) => {
+                const map: Record<string, string> = {
+                  user: "User",
+                  role: "Role",
+                  device: "Device / OS / Browser",
+                  maskedIp: "Masked IP",
+                  location: "Approx. Location",
+                  loginTime: "Login Time",
+                  lastActivity: "Last Activity",
+                  status: "Status",
+                };
+                return map[k] || k;
+              }),
+            ]}
+            onReorderColumns={(fromIdx, toIdx) => {
+              const offset = isSelectMode ? 2 : 1;
+              if (fromIdx < offset || toIdx < offset) return;
+              setLiveColumnOrder((prev) => {
+                const next = [...prev];
+                const [moved] = next.splice(fromIdx - offset, 1);
+                next.splice(toIdx - offset, 0, moved);
+                return next;
+              });
+            }}
+            sortColumnIndex={liveSort?.colIdx ?? null}
+            sortDirection={liveSort?.direction ?? null}
+            onSort={(colIdx) => {
+              const offset = isSelectMode ? 2 : 1;
+              if (colIdx < offset) return;
+              setLiveSort((prev) =>
+                prev?.colIdx === colIdx
+                  ? { colIdx, direction: prev.direction === "asc" ? "desc" : "asc" }
+                  : { colIdx, direction: "desc" }
+              );
+            }}
             isLoading={sessionsLoading}
             emptyMessage="No active sessions match the current filters."
             headerActions={
-              <div className="flex items-center gap-2">
-                {sessions.length > 0 && (
-                  <Button variant="secondary" size="sm" onClick={toggleSelectAllOnPage}>
-                    {allOnPageSelected ? "Deselect Page" : "Select Page"}
-                  </Button>
-                )}
-                {selectedSessionIds.size > 0 && (
+              isSelectMode ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-primary mr-1">
+                    {selectedSessionIds.size} selected
+                  </span>
+                  {sessions.length > 0 && (
+                    <Button variant="secondary" size="xs" onClick={toggleSelectAllOnPage}>
+                      {allOnPageSelected ? "Deselect All" : "Select All"}
+                    </Button>
+                  )}
+                  {selectedSessionIds.size > 0 && (
+                    <Button
+                      variant="danger"
+                      size="xs"
+                      leftIcon={<LogOut size={13} />}
+                      onClick={() => {
+                        const ids = Array.from(selectedSessionIds);
+                        const includesSelf = sessions.some(
+                          (s) => selectedSessionIds.has(s.id) && s.isCurrentSession
+                        );
+                        openRevokeModal({
+                          mode: "bulk",
+                          sessionIds: ids,
+                          sessionCount: ids.length,
+                          includesSelf,
+                        });
+                      }}
+                    >
+                      Force Logout ({selectedSessionIds.size})
+                    </Button>
+                  )}
                   <Button
-                    variant="danger"
-                    size="sm"
-                    leftIcon={<LogOut size={14} />}
+                    variant="secondary"
+                    size="xs"
                     onClick={() => {
-                      const ids = Array.from(selectedSessionIds);
-                      const includesSelf = sessions.some(
-                        (s) => selectedSessionIds.has(s.id) && s.isCurrentSession
-                      );
-                      openRevokeModal({
-                        mode: "bulk",
-                        sessionIds: ids,
-                        sessionCount: ids.length,
-                        includesSelf,
-                      });
+                      setIsSelectMode(false);
+                      setSelectedSessionIds(new Set());
                     }}
                   >
-                    Force Logout ({selectedSessionIds.size})
+                    Cancel
                   </Button>
-                )}
-              </div>
+                </div>
+              ) : undefined
             }
-            renderRow={(s) => (
+            renderRow={(s, idx) => (
               <tr
                 key={s.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-700/40 border-b border-gray-200 dark:border-gray-700 transition-colors"
+                onClick={() => {
+                  if (isSelectMode) toggleSelectSession(s.id);
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setContextSession(s);
+                  setContextMenuPos({ x: e.clientX, y: e.clientY });
+                }}
+                className={`hover:bg-gray-50 dark:hover:bg-gray-700/40 border-b border-gray-200 dark:border-gray-700 transition-colors ${
+                  isSelectMode ? "cursor-pointer" : "cursor-context-menu"
+                } ${selectedSessionIds.has(s.id) ? "bg-primary/5 dark:bg-primary/10" : ""} ${
+                  s.isCurrentSession ? "border-l-2 border-l-primary" : ""
+                }`}
               >
-                <td className="px-4 py-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={selectedSessionIds.has(s.id)}
-                    onChange={() => toggleSelectSession(s.id)}
-                    className="rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                  />
-                </td>
-                <td className="px-4 py-3 text-sm whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => openUserDrawer(s.userId, "sessions")}
-                    className="text-left group"
-                  >
-                    <div className="font-semibold text-primary group-hover:underline flex items-center gap-1.5">
-                      <span>{s.username}</span>
-                      {s.isCurrentSession && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                          Current
-                        </span>
-                      )}
+                {isSelectMode && (
+                  <td className="!px-0 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-center w-full">
+                      <input
+                        type="checkbox"
+                        checked={selectedSessionIds.has(s.id)}
+                        onChange={() => toggleSelectSession(s.id)}
+                        className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 accent-primary cursor-pointer"
+                      />
                     </div>
-                    <div className="text-xs text-text-secondary dark:text-gray-400">{s.role}</div>
-                  </button>
+                  </td>
+                )}
+                <td className="px-4 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                  {(sessionsPage - 1) * sessionsPerPage + idx + 1}
                 </td>
-                <td className="px-4 py-3 text-sm whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <DeviceIcon deviceClass={s.deviceClass} />
-                    <div>
-                      <div className="font-medium text-text-primary dark:text-gray-200">
-                        {s.browser} · {s.os}
-                      </div>
-                      <div className="text-xs text-text-secondary dark:text-gray-400">
-                        {s.deviceClass}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3 font-mono text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
-                  {s.maskedIp || "-"}
-                </td>
-                <td
-                  className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap"
-                  title="Approximate IP geolocation (VPN/proxy/NAT may misrepresent actual location)."
-                >
-                  <div className="flex items-center gap-1.5">
-                    {s.geoCountryCode ? (
-                      <CountryFlag iso2={s.geoCountryCode} name={s.geoCountry} />
-                    ) : (
-                      <Globe size={13} className="text-gray-400 shrink-0" />
-                    )}
-                    <span>{s.approximateLocation || "-"}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
-                  {formatDateTime(s.createdAt)}
-                </td>
-                <td className="px-4 py-3 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
-                  <div className="flex items-center gap-1" title={formatDateTime(s.lastActivityAt)}>
-                    <Clock size={12} className="text-gray-400 shrink-0" />
-                    <span>{formatRelativeTime(s.lastActivityAt)}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap">
-                  <StatusBadge status={s.status} />
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap">
-                  <Button
-                    variant="danger"
-                    size="xs"
-                    leftIcon={<LogOut size={12} />}
-                    onClick={() =>
-                      openRevokeModal({
-                        mode: "single",
-                        session: s,
-                        sessionCount: 1,
-                        includesSelf: s.isCurrentSession,
-                      })
-                    }
-                  >
-                    Force Logout
-                  </Button>
-                </td>
+                {liveColumnOrder.map((colKey) => {
+                  switch (colKey) {
+                    case "user":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 text-sm whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => openUserDrawer(s.userId, "sessions")}
+                            className="text-left group flex items-center gap-2"
+                          >
+                            <span className="font-semibold text-primary group-hover:underline">
+                              {s.username}
+                            </span>
+                            {s.isCurrentSession && (
+                              <span
+                                className="text-xs font-normal text-text-secondary dark:text-gray-400"
+                                title="Your current active session"
+                              >
+                                (You)
+                              </span>
+                            )}
+                          </button>
+                        </td>
+                      );
+                    case "role":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                          {s.role || "-"}
+                        </td>
+                      );
+                    case "device":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 text-sm whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <DeviceIcon deviceClass={s.deviceClass} />
+                            <span className="text-text-primary dark:text-gray-200">
+                              {s.browser} · {s.os}
+                            </span>
+                          </div>
+                        </td>
+                      );
+                    case "maskedIp":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 font-mono text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                          {s.maskedIp || "-"}
+                        </td>
+                      );
+                    case "location":
+                      return (
+                        <td
+                          key={colKey}
+                          className="px-4 py-2.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap"
+                          title="Approximate IP geolocation (VPN/proxy/NAT may misrepresent actual location)."
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {s.geoCountryCode ? (
+                              <CountryFlag iso2={s.geoCountryCode} name={s.geoCountry} />
+                            ) : (
+                              <Globe size={13} className="text-gray-400 shrink-0" />
+                            )}
+                            <span>{s.approximateLocation || "-"}</span>
+                          </div>
+                        </td>
+                      );
+                    case "loginTime":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                          {formatDateTime(s.createdAt)}
+                        </td>
+                      );
+                    case "lastActivity":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                          <div className="flex items-center gap-1" title={formatDateTime(s.lastActivityAt)}>
+                            <Clock size={12} className="text-gray-400 shrink-0" />
+                            <span>{formatRelativeTime(s.lastActivityAt)}</span>
+                          </div>
+                        </td>
+                      );
+                    case "status":
+                      return (
+                        <td key={colKey} className="px-4 py-2.5 whitespace-nowrap">
+                          <StatusBadge status={s.status} />
+                        </td>
+                      );
+                    default:
+                      return null;
+                  }
+                })}
               </tr>
             )}
           />
@@ -931,6 +965,16 @@ const AdminSessionControl: React.FC = () => {
             }}
             density="compact"
             headers={HISTORY_HEADERS}
+            sortColumnIndex={historySort?.colIdx ?? null}
+            sortDirection={historySort?.direction ?? null}
+            onSort={(colIdx) => {
+              if (colIdx === 0) return;
+              setHistorySort((prev) =>
+                prev?.colIdx === colIdx
+                  ? { colIdx, direction: prev.direction === "asc" ? "desc" : "asc" }
+                  : { colIdx, direction: "desc" }
+              );
+            }}
             isLoading={historyLoading}
             emptyMessage="No audit events match the selected filters."
             renderRow={(row, index) => (
@@ -994,397 +1038,71 @@ const AdminSessionControl: React.FC = () => {
         </div>
       )}
 
-      {/* USER DETAIL MODAL */}
-      <Modal
+      <UserSessionDetailModal
         isOpen={drawerUserId !== null}
         onClose={() => {
           setDrawerUserId(null);
           setDrawerData(null);
         }}
-        closeOnBackdropClick={true}
-        className="max-w-2xl"
-        title={
-          <div>
-            <div className="text-base font-semibold text-text-primary dark:text-white">
-              {drawerData?.profile.username || "User Details"}
-            </div>
-            {drawerData && (
-              <p className="text-xs font-normal text-text-secondary dark:text-gray-400 mt-0.5">
-                {drawerData.profile.role} · {drawerData.profile.email || "No email"}
-              </p>
-            )}
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {/* Modal Tabs */}
-          <div className="-mx-1 border-b border-gray-200 dark:border-gray-700 flex flex-wrap gap-5 text-xs font-semibold">
-            {(
-              [
-                ["profile", "Profile"],
-                ["sessions", `Active Sessions (${drawerData?.activeSessions.length ?? 0})`],
-                ["history", "Login History"],
-                ["security", "Security Activity"],
-              ] as [DrawerTab, string][]
-            ).map(([tabKey, label]) => (
-              <button
-                type="button"
-                key={tabKey}
-                onClick={() => setDrawerTab(tabKey)}
-                className={`pb-2.5 border-b-2 transition-colors ${
-                  drawerTab === tabKey
-                    ? "border-primary text-primary"
-                    : "border-transparent text-text-secondary hover:text-text-primary dark:text-gray-400"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        drawerData={drawerData}
+        drawerLoading={drawerLoading}
+        drawerTab={drawerTab}
+        onTabChange={setDrawerTab}
+        onOpenRevokeModal={openRevokeModal}
+        formatRelativeTime={formatRelativeTime}
+      />
 
-          {/* Modal Body */}
-          <div className="space-y-4">
-            {drawerLoading || !drawerData ? (
-              <div className="py-12 flex justify-center">
-                <LoadingSpinner text="Loading user details..." />
-              </div>
-            ) : (
-              <>
-                {drawerTab === "profile" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">Username</div>
-                      <div className="font-semibold text-text-primary dark:text-white mt-0.5">
-                        {drawerData.profile.username}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">Role</div>
-                      <div className="font-semibold text-text-primary dark:text-white mt-0.5">
-                        {drawerData.profile.role}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">Email</div>
-                      <div className="font-medium text-text-primary dark:text-white mt-0.5">
-                        {drawerData.profile.email || "-"}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">
-                        Account Status
-                      </div>
-                      <div className="mt-1">
-                        <StatusBadge
-                          status={drawerData.profile.isActive ? "ACTIVE" : "SUSPENDED"}
-                          customText={drawerData.profile.isActive ? "Active" : "Disabled"}
-                        />
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">
-                        2FA Enabled
-                      </div>
-                      <div className="mt-1">
-                        <StatusBadge
-                          status={drawerData.profile.twoFactorEnabled ? "ACTIVE" : "DRAFT"}
-                          customText={drawerData.profile.twoFactorEnabled ? "Enabled" : "Disabled"}
-                        />
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                      <div className="text-xs text-text-secondary dark:text-gray-400">
-                        Last Login
-                      </div>
-                      <div className="font-medium text-text-primary dark:text-white mt-0.5 text-xs">
-                        {formatDateTime(drawerData.profile.lastLogin)}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {drawerTab === "sessions" && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-text-secondary dark:text-gray-400">
-                        Full observed IP is shown inside this authorized Admin modal.
-                      </span>
-                      {drawerData.activeSessions.length > 0 && (
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          leftIcon={<LogOut size={13} />}
-                          onClick={() =>
-                            openRevokeModal({
-                              mode: "all",
-                              userId: drawerData.profile.id,
-                              username: drawerData.profile.username,
-                              sessionCount: drawerData.activeSessions.length,
-                              includesSelf: drawerData.activeSessions.some(
-                                (s) => s.isCurrentSession
-                              ),
-                            })
-                          }
-                        >
-                          Force Logout All ({drawerData.activeSessions.length})
-                        </Button>
-                      )}
-                    </div>
-
-                    {drawerData.activeSessions.length === 0 ? (
-                      <div className="py-10 text-center text-sm text-text-secondary dark:text-gray-400 border border-dashed border-gray-200 dark:border-gray-700 rounded-xl">
-                        No active sessions for this user.
-                      </div>
-                    ) : (
-                      drawerData.activeSessions.map((s) => (
-                        <div
-                          key={s.id}
-                          className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/60 flex items-start justify-between gap-3"
-                        >
-                          <div className="space-y-1 text-xs">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <DeviceIcon deviceClass={s.deviceClass} />
-                              <span className="font-semibold text-sm text-text-primary dark:text-white">
-                                {s.browser} on {s.os}
-                              </span>
-                              <StatusBadge status={s.status} />
-                              {s.isCurrentSession && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                                  Current
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-text-secondary dark:text-gray-300">
-                              IP:{" "}
-                              <span className="font-mono text-text-primary dark:text-gray-200">
-                                {s.ipAddress || s.maskedIp}
-                              </span>{" "}
-                              · {s.approximateLocation}
-                            </div>
-                            <div className="text-text-secondary dark:text-gray-400">
-                              Logged in: {formatDateTime(s.createdAt)} · Last active:{" "}
-                              {formatRelativeTime(s.lastActivityAt)}
-                            </div>
-                            <div className="text-gray-400">
-                              Expires: {formatDateTime(s.expiresAt)}
-                            </div>
-                          </div>
-
-                          <Button
-                            variant="danger"
-                            size="xs"
-                            leftIcon={<LogOut size={12} />}
-                            onClick={() =>
-                              openRevokeModal({
-                                mode: "single",
-                                session: s,
-                                sessionCount: 1,
-                                includesSelf: s.isCurrentSession,
-                              })
-                            }
-                          >
-                            Force Logout
-                          </Button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-
-                {drawerTab === "history" && (
-                  <div className="space-y-2.5">
-                    {drawerData.loginHistory.length === 0 ? (
-                      <div className="py-10 text-center text-sm text-text-secondary dark:text-gray-400">
-                        No login history recorded yet.
-                      </div>
-                    ) : (
-                      drawerData.loginHistory.map((h) => (
-                        <div
-                          key={h.id}
-                          className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-xs flex items-start justify-between gap-2"
-                        >
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <StatusBadge
-                                status={getEventBadgeStatus(h.eventType)}
-                                customText={h.eventType.replace(/_/g, " ")}
-                              />
-                              <span className="text-text-secondary dark:text-gray-400">
-                                {formatDateTime(h.createdAt)}
-                              </span>
-                            </div>
-                            <div className="text-text-primary dark:text-gray-300">
-                              {h.browser} / {h.os} ·{" "}
-                              <span className="font-mono">{h.ipAddress || h.maskedIp}</span> ·{" "}
-                              {h.approximateLocation}
-                            </div>
-                            {(h.actor || h.reason) && (
-                              <div className="text-text-secondary dark:text-gray-400">
-                                {h.actor ? `Actor: ${h.actor}` : ""}{" "}
-                                {h.reason ? `· Reason: ${h.reason}` : ""}
-                              </div>
-                            )}
-                          </div>
-                          <span className="font-mono text-[10px] text-gray-400 shrink-0">
-                            {h.correlationId ? h.correlationId.slice(0, 8) : "-"}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-
-                {drawerTab === "security" && (
-                  <div className="space-y-2.5">
-                    {drawerData.securityActivity.length === 0 ? (
-                      <div className="py-10 text-center text-sm text-text-secondary dark:text-gray-400">
-                        No security events (revocations, password changes, or disable actions) recorded yet.
-                      </div>
-                    ) : (
-                      drawerData.securityActivity.map((ev) => (
-                        <div
-                          key={ev.id}
-                          className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <StatusBadge
-                              status={getEventBadgeStatus(ev.eventType)}
-                              customText={ev.eventType.replace(/_/g, " ")}
-                            />
-                            <span className="text-text-secondary dark:text-gray-400">
-                              {formatDateTime(ev.createdAt)}
-                            </span>
-                          </div>
-                          <div className="text-text-primary dark:text-gray-300">
-                            Actor: <strong>{ev.actor || "System"}</strong> · Outcome:{" "}
-                            {ev.outcome}
-                          </div>
-                          {ev.reason && (
-                            <div className="text-text-secondary dark:text-gray-400">
-                              Reason: {ev.reason}
-                            </div>
-                          )}
-                          <div className="text-[11px] text-gray-400 font-mono">
-                            IP: {ev.ipAddress || ev.maskedIp} · Ref: {ev.correlationId}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </Modal>
-
-      {/* FORCE LOGOUT CONFIRMATION MODAL */}
-      <Modal
-        isOpen={Boolean(confirmModal)}
+      <ForceLogoutConfirmModal
+        confirmModal={confirmModal}
         onClose={() => setConfirmModal(null)}
-        title={
-          <span className="flex items-center gap-2 text-red-600 dark:text-red-400">
-            <ShieldAlert size={18} />
-            <span>
-              {confirmModal?.mode === "single"
-                ? "Confirm Force Logout"
-                : confirmModal?.mode === "all"
-                ? "Confirm Force Logout All"
-                : "Confirm Bulk Force Logout"}
-            </span>
-          </span>
+        revokeReason={revokeReason}
+        onReasonChange={setRevokeReason}
+        confirmSelfChecked={confirmSelfChecked}
+        onConfirmSelfChange={setConfirmSelfChecked}
+        isRevoking={isRevoking}
+        onConfirm={executeRevocation}
+      />
+
+      <ContextMenu
+        position={contextMenuPos}
+        onClose={() => setContextMenuPos(null)}
+        items={
+          contextSession
+            ? ([
+                {
+                  label: "View User Details",
+                  icon: <Users size={14} />,
+                  onClick: () => openUserDrawer(contextSession.userId, "sessions"),
+                },
+                {
+                  label: isSelectMode ? "Exit Select Mode" : "Select Rows",
+                  icon: <CheckCircle2 size={14} />,
+                  onClick: () => {
+                    if (isSelectMode) {
+                      setIsSelectMode(false);
+                      setSelectedSessionIds(new Set());
+                    } else {
+                      setIsSelectMode(true);
+                      toggleSelectSession(contextSession.id);
+                    }
+                  },
+                },
+                {
+                  label: "Force Logout Session",
+                  icon: <LogOut size={14} />,
+                  variant: "danger",
+                  onClick: () =>
+                    openRevokeModal({
+                      mode: "single",
+                      session: contextSession,
+                      sessionCount: 1,
+                      includesSelf: contextSession.isCurrentSession,
+                    }),
+                },
+              ] as ContextMenuItem[])
+            : []
         }
-        className="max-w-md"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setConfirmModal(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<LogOut size={14} />}
-              isLoading={isRevoking}
-              disabled={isRevoking || Boolean(confirmModal?.includesSelf && !confirmSelfChecked)}
-              onClick={executeRevocation}
-            >
-              Force Logout
-            </Button>
-          </div>
-        }
-      >
-        {confirmModal && (
-          <div className="space-y-4 text-sm">
-            {confirmModal.mode === "single" && confirmModal.session && (
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 space-y-1 text-xs">
-                <div>
-                  <strong>User:</strong> {confirmModal.session.username} ({confirmModal.session.role})
-                </div>
-                <div>
-                  <strong>Device:</strong> {confirmModal.session.browser} on{" "}
-                  {confirmModal.session.os} ({confirmModal.session.deviceClass})
-                </div>
-                <div>
-                  <strong>IP / Location:</strong>{" "}
-                  {confirmModal.session.ipAddress || confirmModal.session.maskedIp} ·{" "}
-                  {confirmModal.session.approximateLocation}
-                </div>
-              </div>
-            )}
-
-            {confirmModal.mode === "all" && (
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-text-secondary dark:text-gray-300">
-                This will immediately terminate all{" "}
-                <strong className="text-text-primary dark:text-white">
-                  {confirmModal.sessionCount}
-                </strong>{" "}
-                active session(s), refresh tokens, and open WebSockets for{" "}
-                <strong className="text-text-primary dark:text-white">
-                  {confirmModal.username}
-                </strong>
-                .
-              </div>
-            )}
-
-            {confirmModal.mode === "bulk" && (
-              <div className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs text-text-secondary dark:text-gray-300">
-                This will immediately terminate{" "}
-                <strong className="text-text-primary dark:text-white">
-                  {confirmModal.sessionCount}
-                </strong>{" "}
-                selected session(s), revoke their refresh tokens, and disconnect active WebSockets.
-              </div>
-            )}
-
-            {confirmModal.includesSelf && (
-              <div className="p-3 rounded-xl border border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-2">
-                <div className="font-semibold flex items-center gap-1.5">
-                  <AlertTriangle size={14} />
-                  <span>Warning: Includes Your Current Session</span>
-                </div>
-                <p>Proceeding will immediately log you out of this browser tab as well.</p>
-                <label className="flex items-center gap-2 font-medium cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={confirmSelfChecked}
-                    onChange={(e) => setConfirmSelfChecked(e.target.checked)}
-                    className="rounded border-red-400 text-red-600 focus:ring-red-500"
-                  />
-                  <span>I understand and want to revoke my own current session</span>
-                </label>
-              </div>
-            )}
-
-            <Input
-              label="Reason (optional — recorded in Audit Log)"
-              value={revokeReason}
-              onChange={(e) => setRevokeReason(e.target.value)}
-              maxLength={255}
-              placeholder="e.g., Suspicious login, device lost, role change..."
-            />
-          </div>
-        )}
-      </Modal>
+      />
     </div>
   );
 };

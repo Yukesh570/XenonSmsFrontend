@@ -28,6 +28,7 @@ import {
   getPresetDateRange,
   formatLocalDate,
   formatLocalDateTime,
+  convertZonedDateTimeStringToUTC,
 } from "../../helper/dateFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { CountryFlag } from "../../components/ui/CountryFlag";
@@ -35,6 +36,7 @@ import { getCountriesApi } from "../../api/settingApi/countryApi/countryApi";
 import { getClientsApi } from "../../api/clientApi/clientApi";
 import { getCompaniesApi } from "../../api/companyApi/companyApi";
 import { getVendorsApi } from "../../api/connectivityApi/vendorApi";
+import { getTimezoneApi } from "../../api/settingApi/timezoneApi/timezoneApi";
 
 interface Option {
   label: string;
@@ -222,15 +224,18 @@ const DetailedReport: React.FC = () => {
   const [clientOptions, setClientOptions] = useState<Option[]>([]);
   const [companyOptions, setCompanyOptions] = useState<Option[]>([]);
   const [vendorOptions, setVendorOptions] = useState<Option[]>([]);
+  const [timezoneOptions, setTimezoneOptions] = useState<Option[]>([]);
+  const [selectedTimezone, setSelectedTimezone] = useState<string>("");
 
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [countriesRes, clientsRes, companiesRes, vendorsRes] = await Promise.all([
+        const [countriesRes, clientsRes, companiesRes, vendorsRes, timezonesRes] = await Promise.all([
           getCountriesApi("country", 1, 1000),
           getClientsApi("client", 1, 1000),
           getCompaniesApi("company", 1, 1000),
-          getVendorsApi("vendor", 1, 1000)
+          getVendorsApi("vendor", 1, 1000),
+          getTimezoneApi("timezone", 1, 1000),
         ]);
 
         const formatOptions = (res: any, extraFormat?: (item: any) => any) => {
@@ -251,6 +256,16 @@ const DetailedReport: React.FC = () => {
           label: item.profileName || item.company_name || "Unknown",
           value: item.profileName || String(item.id)
         })));
+        const rawTz = (timezonesRes as any)?.results || (timezonesRes as any)?.data?.results || (timezonesRes as any)?.data || timezonesRes;
+        const tzList = Array.isArray(rawTz) ? rawTz : [];
+        setTimezoneOptions(
+          tzList
+            .filter((t: any) => t?.name)
+            .map((t: any) => ({
+              label: t.utcOffset ? `${t.name} (${t.utcOffset})` : String(t.name),
+              value: String(t.name),
+            }))
+        );
       } catch (error) {
         console.error("Failed to fetch dropdown options", error);
       }
@@ -749,6 +764,7 @@ const allColumns: ColumnConfig[] = [
     page: number = 1,
     append: boolean = false,
     presetOverride?: DatePresetKey,
+    timezoneOverride?: string,
   ) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const newController = new AbortController();
@@ -759,6 +775,10 @@ const allColumns: ColumnConfig[] = [
 
     try {
       const activeFilters = filters || filterValues;
+      const activeTimezone =
+        timezoneOverride !== undefined ? timezoneOverride : selectedTimezone;
+      const toBackendDateTime = (dtStr: string) =>
+        activeTimezone ? convertZonedDateTimeStringToUTC(dtStr, activeTimezone) : dtStr;
       const currentSearchParams: Record<string, string> = {};
 
       searchColumns.forEach((key) => {
@@ -781,13 +801,13 @@ const allColumns: ColumnConfig[] = [
             if (value.includes("T")) {
               const [datePart, timePart] = value.split("T");
               if (timePart === "00:00:00") {
-                currentSearchParams[`${baseKey}__range`] = `${datePart}T00:00:00,${datePart}T23:59:59`;
+                currentSearchParams[`${baseKey}__range`] = `${toBackendDateTime(`${datePart}T00:00:00`)},${toBackendDateTime(`${datePart}T23:59:59`)}`;
               } else {
                 const [hh, mm] = timePart.split(":");
-                currentSearchParams[`${baseKey}__range`] = `${datePart}T${hh}:${mm}:00,${datePart}T${hh}:${mm}:59`;
+                currentSearchParams[`${baseKey}__range`] = `${toBackendDateTime(`${datePart}T${hh}:${mm}:00`)},${toBackendDateTime(`${datePart}T${hh}:${mm}:59`)}`;
               }
             } else {
-              currentSearchParams[`${baseKey}__range`] = `${value}T00:00:00,${value}T23:59:59`;
+              currentSearchParams[`${baseKey}__range`] = `${toBackendDateTime(`${value}T00:00:00`)},${toBackendDateTime(`${value}T23:59:59`)}`;
             }
           } else if (columnDef?.type === "date_gt_lt") {
             const rawKey = columnDef.filterKey || key;
@@ -797,24 +817,24 @@ const allColumns: ColumnConfig[] = [
               .replace(/__range$/, "");
             const [gt, lt] = value.split(",");
             if (gt && gt.trim() !== "") {
+              let gtStr = gt;
               if (!gt.includes("T")) {
-                currentSearchParams[`${baseKey}__gte`] = `${gt}T00:00:00`;
+                gtStr = `${gt}T00:00:00`;
               } else if (gt.split(":").length === 2) {
-                currentSearchParams[`${baseKey}__gte`] = `${gt}:00`;
-              } else {
-                currentSearchParams[`${baseKey}__gte`] = gt;
+                gtStr = `${gt}:00`;
               }
+              currentSearchParams[`${baseKey}__gte`] = toBackendDateTime(gtStr);
             }
             if (lt && lt.trim() !== "") {
+              let ltStr = lt;
               if (!lt.includes("T")) {
-                currentSearchParams[`${baseKey}__lte`] = `${lt}T23:59:59`;
+                ltStr = `${lt}T23:59:59`;
               } else if (lt.endsWith("T00:00:00")) {
-                currentSearchParams[`${baseKey}__lte`] = lt.replace(/T00:00:00$/, "T23:59:59");
+                ltStr = lt.replace(/T00:00:00$/, "T23:59:59");
               } else if (lt.split(":").length === 2) {
-                currentSearchParams[`${baseKey}__lte`] = `${lt}:59`;
-              } else {
-                currentSearchParams[`${baseKey}__lte`] = lt;
+                ltStr = `${lt}:59`;
               }
+              currentSearchParams[`${baseKey}__lte`] = toBackendDateTime(ltStr);
             }
           } else if (
             columnDef?.type === "text" ||
@@ -839,9 +859,9 @@ const allColumns: ColumnConfig[] = [
         currentSearchParams["request_time"];
 
       if (!hasExplicitRequestTime && currentPreset && currentPreset !== "custom") {
-        const range = getPresetDateRange(currentPreset);
+        const range = getPresetDateRange(currentPreset, activeTimezone || undefined);
         if (range) {
-          currentSearchParams["request_time__range"] = `${range.start},${range.end}`;
+          currentSearchParams["request_time__range"] = `${toBackendDateTime(range.start)},${toBackendDateTime(range.end)}`;
         }
       }
 
@@ -914,7 +934,7 @@ const allColumns: ColumnConfig[] = [
 
     scrollEl.addEventListener("scroll", handleScroll);
     return () => scrollEl.removeEventListener("scroll", handleScroll);
-  }, [isLoading, isFetchingMore, hasMore, loadedPage, filterValues, reports.length]);
+  }, [isLoading, isFetchingMore, hasMore, loadedPage, filterValues, reports.length, selectedTimezone]);
 
   const handleSearch = () => {
     const hasExplicitDate = Object.entries(filterValues).some(([k, v]) => {
@@ -934,7 +954,8 @@ const allColumns: ColumnConfig[] = [
   const handleClearFilters = () => {
     setActivePreset("today");
     setFilterValues({});
-    fetchReports({}, 1, false, "today");
+    setSelectedTimezone("");
+    fetchReports({}, 1, false, "today", "");
   };
 
   const handleContextMenu = (e: React.MouseEvent, log: DetailedReportData) => {
@@ -1124,6 +1145,13 @@ const allColumns: ColumnConfig[] = [
             />
           );
         })}
+        <Select
+          label="Timezone"
+          value={selectedTimezone}
+          onChange={(val) => setSelectedTimezone(val)}
+          options={timezoneOptions}
+          placeholder="Select Timezone"
+        />
       </FilterCard>
 
       <div ref={tableWrapperRef}>

@@ -1,0 +1,357 @@
+import React, { useMemo, useState } from "react";
+import { LogOut, Monitor, Smartphone, Tablet, Terminal } from "lucide-react";
+import type {
+  AdminSessionRecord,
+  AdminUserSessionsDetailResponse,
+  SessionAuditRecord,
+} from "../../../api/sessionControlApi/sessionControlApi";
+import { formatDateTime } from "../../../helper/dateFormatter";
+import Modal from "../../ui/Modal";
+import Button from "../../ui/Button";
+import Input from "../../ui/Input";
+import LoadingSpinner from "../../ui/LoadingSpinner";
+import ModalDataTable from "../../ui/ModalDataTable";
+import { StatusBadge } from "../../ui/StatusBadge";
+import { Tabs } from "../../ui/Tabs";
+
+export type DrawerTab = "profile" | "sessions" | "history" | "security";
+
+export interface ConfirmModalTrigger {
+  mode: "single" | "all" | "bulk";
+  session?: AdminSessionRecord;
+  userId?: number;
+  username?: string;
+  sessionIds?: string[];
+  sessionCount: number;
+  includesSelf: boolean;
+}
+
+interface UserSessionDetailModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  drawerData: AdminUserSessionsDetailResponse | null;
+  drawerLoading: boolean;
+  drawerTab: DrawerTab;
+  onTabChange: (tab: DrawerTab) => void;
+  onOpenRevokeModal: (state: ConfirmModalTrigger) => void;
+  formatRelativeTime: (iso?: string | null) => string;
+}
+
+const DeviceIcon: React.FC<{ deviceClass?: string }> = ({ deviceClass }) => {
+  switch ((deviceClass || "").toUpperCase()) {
+    case "MOBILE":
+      return <Smartphone size={14} className="text-gray-500 shrink-0" />;
+    case "TABLET":
+      return <Tablet size={14} className="text-gray-500 shrink-0" />;
+    case "API":
+      return <Terminal size={14} className="text-gray-500 shrink-0" />;
+    default:
+      return <Monitor size={14} className="text-gray-500 shrink-0" />;
+  }
+};
+
+export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
+  isOpen,
+  onClose,
+  drawerData,
+  drawerLoading,
+  drawerTab,
+  onTabChange,
+  onOpenRevokeModal,
+  formatRelativeTime,
+}) => {
+  const [historySort, setHistorySort] = useState<{ key: string; direction: "asc" | "desc" } | null>(
+    null
+  );
+
+  const modalTabs = [
+    { id: "profile" as DrawerTab, label: "Profile" },
+    {
+      id: "sessions" as DrawerTab,
+      label: "Active Sessions",
+      badge: drawerData?.activeSessions.length ?? 0,
+    },
+    { id: "history" as DrawerTab, label: "Login History" },
+    { id: "security" as DrawerTab, label: "Security Activity" },
+  ];
+
+  const sortedLoginHistory = useMemo(() => {
+    const list = [...(drawerData?.loginHistory || [])];
+    if (!historySort) return list;
+    return list.sort((a, b) => {
+      const valA = String((a as unknown as Record<string, unknown>)[historySort.key] ?? "");
+      const valB = String((b as unknown as Record<string, unknown>)[historySort.key] ?? "");
+      return historySort.direction === "asc"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    });
+  }, [drawerData?.loginHistory, historySort]);
+
+  const sortedSecurityActivity = useMemo(() => {
+    const list = [...(drawerData?.securityActivity || [])];
+    if (!historySort) return list;
+    return list.sort((a, b) => {
+      const valA = String((a as unknown as Record<string, unknown>)[historySort.key] ?? "");
+      const valB = String((b as unknown as Record<string, unknown>)[historySort.key] ?? "");
+      return historySort.direction === "asc"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    });
+  }, [drawerData?.securityActivity, historySort]);
+
+  const loginHistoryKeys = ["sn", "eventType", "browser", "ipAddress", "reason", "createdAt"];
+  const securityKeys = ["sn", "eventType", "actor", "outcome", "reason", "ipAddress", "createdAt"];
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdropClick={true}
+      className="max-w-5xl"
+      title={drawerData ? `User Details — ${drawerData.profile.username}` : "User Details"}
+    >
+      <div className="space-y-4">
+        <Tabs<DrawerTab>
+          tabs={modalTabs}
+          activeTab={drawerTab}
+          onChange={(t) => {
+            setHistorySort(null);
+            onTabChange(t);
+          }}
+          variant="line"
+          size="sm"
+        />
+
+        <div className="space-y-4">
+          {drawerLoading || !drawerData ? (
+            <div className="py-12 flex justify-center">
+              <LoadingSpinner text="Loading user details..." />
+            </div>
+          ) : (
+            <>
+              {drawerTab === "profile" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input label="Username" value={drawerData.profile.username || "-"} disabled />
+                  <Input label="Role" value={drawerData.profile.role || "-"} disabled />
+                  <Input label="Email" value={drawerData.profile.email || "-"} disabled />
+                  <Input
+                    label="Account Status"
+                    value={drawerData.profile.isActive ? "Active" : "Disabled"}
+                    disabled
+                  />
+                  <Input
+                    label="2FA Enabled"
+                    value={drawerData.profile.twoFactorEnabled ? "Enabled" : "Disabled"}
+                    disabled
+                  />
+                  <Input
+                    label="Last Login"
+                    value={formatDateTime(drawerData.profile.lastLogin) || "-"}
+                    disabled
+                  />
+                </div>
+              )}
+
+              {drawerTab === "sessions" && (
+                <ModalDataTable
+                  data={drawerData.activeSessions}
+                  headers={["S.N.", "Device / OS", "IP / Location", "Logged In", "Last Active", "Status", "Action"]}
+                  columnKeys={["sn", "device", "ip", "createdAt", "lastActivityAt", "status", "action"]}
+                  storageKey="admin_session_modal_active_sessions"
+                  serverSide={false}
+                  emptyMessage="No active sessions for this user."
+                  headerActions={
+                    drawerData.activeSessions.length > 0 ? (
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        className="text-red-600 border-red-200 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
+                        leftIcon={<LogOut size={12} />}
+                        onClick={() =>
+                          onOpenRevokeModal({
+                            mode: "all",
+                            userId: drawerData.profile.id,
+                            username: drawerData.profile.username,
+                            sessionCount: drawerData.activeSessions.length,
+                            includesSelf: drawerData.activeSessions.some(
+                              (s) => s.isCurrentSession
+                            ),
+                          })
+                        }
+                      >
+                        Force Logout All ({drawerData.activeSessions.length})
+                      </Button>
+                    ) : undefined
+                  }
+                  renderRow={(s: AdminSessionRecord, idx: number) => (
+                    <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {idx + 1}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <DeviceIcon deviceClass={s.deviceClass} />
+                          <span className="font-medium text-text-primary dark:text-white">
+                            {s.browser} · {s.os}
+                          </span>
+                          {s.isCurrentSession && (
+                            <span className="text-[11px] text-text-secondary dark:text-gray-400">
+                              (You)
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-xs whitespace-nowrap">
+                        <div className="font-mono text-text-primary dark:text-gray-200">
+                          {s.ipAddress || s.maskedIp}
+                        </div>
+                        <div className="text-[11px] text-text-secondary dark:text-gray-400">
+                          {s.approximateLocation}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {formatDateTime(s.createdAt)}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {formatRelativeTime(s.lastActivityAt)}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusBadge status={s.status} />
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-right">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                          title="Force Logout"
+                          onClick={() =>
+                            onOpenRevokeModal({
+                              mode: "single",
+                              session: s,
+                              sessionCount: 1,
+                              includesSelf: s.isCurrentSession,
+                            })
+                          }
+                        >
+                          <LogOut size={14} />
+                        </Button>
+                      </td>
+                    </tr>
+                  )}
+                />
+              )}
+
+              {drawerTab === "history" && (
+                <ModalDataTable
+                  data={sortedLoginHistory}
+                  headers={["S.N.", "Event", "Device / OS", "IP / Location", "Reason", "Timestamp"]}
+                  columnKeys={loginHistoryKeys}
+                  storageKey="admin_session_modal_login_history"
+                  serverSide={false}
+                  sortColumnIndex={
+                    historySort ? loginHistoryKeys.indexOf(historySort.key) : null
+                  }
+                  sortDirection={historySort?.direction || null}
+                  onSort={(colIdx) => {
+                    if (colIdx === 0) return;
+                    const key = loginHistoryKeys[colIdx];
+                    if (!key) return;
+                    setHistorySort((prev) =>
+                      prev?.key === key
+                        ? { key, direction: prev.direction === "asc" ? "desc" : "asc" }
+                        : { key, direction: "desc" }
+                    );
+                  }}
+                  emptyMessage="No login history recorded yet."
+                  renderRow={(ev: SessionAuditRecord, idx: number) => (
+                    <tr key={ev.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {idx + 1}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusBadge status={ev.eventType} />
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                        {ev.browser || "-"} / {ev.os || "-"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs whitespace-nowrap">
+                        <div className="font-mono text-text-primary dark:text-gray-200">
+                          {ev.ipAddress || ev.maskedIp || "-"}
+                        </div>
+                        <div className="text-[11px] text-text-secondary dark:text-gray-400">
+                          {ev.approximateLocation || "-"}
+                        </div>
+                      </td>
+                      <td
+                        className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-300 max-w-[180px] truncate"
+                        title={ev.reason}
+                      >
+                        {ev.reason || "-"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {formatDateTime(ev.createdAt)}
+                      </td>
+                    </tr>
+                  )}
+                />
+              )}
+
+              {drawerTab === "security" && (
+                <ModalDataTable
+                  data={sortedSecurityActivity}
+                  headers={["S.N.", "Event", "Actor", "Outcome", "Reason", "IP", "Timestamp"]}
+                  columnKeys={securityKeys}
+                  storageKey="admin_session_modal_security_activity"
+                  serverSide={false}
+                  sortColumnIndex={
+                    historySort ? securityKeys.indexOf(historySort.key) : null
+                  }
+                  sortDirection={historySort?.direction || null}
+                  onSort={(colIdx) => {
+                    if (colIdx === 0) return;
+                    const key = securityKeys[colIdx];
+                    if (!key) return;
+                    setHistorySort((prev) =>
+                      prev?.key === key
+                        ? { key, direction: prev.direction === "asc" ? "desc" : "asc" }
+                        : { key, direction: "desc" }
+                    );
+                  }}
+                  emptyMessage="No security revocation activity recorded yet."
+                  renderRow={(ev: SessionAuditRecord, idx: number) => (
+                    <tr key={ev.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {idx + 1}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusBadge status={ev.eventType} />
+                      </td>
+                      <td className="px-3 py-2.5 text-xs font-medium text-text-primary dark:text-white whitespace-nowrap">
+                        {ev.actor || "System"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                        {ev.outcome || "-"}
+                      </td>
+                      <td
+                        className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-300 max-w-[180px] truncate"
+                        title={ev.reason}
+                      >
+                        {ev.reason || "-"}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {ev.ipAddress || ev.maskedIp || "-"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
+                        {formatDateTime(ev.createdAt)}
+                      </td>
+                    </tr>
+                  )}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+};
