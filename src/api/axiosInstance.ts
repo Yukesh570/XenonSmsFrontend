@@ -7,7 +7,7 @@ const api = axios.create({
 });
 
 // Helper to clear credentials and redirect to login
-const handleLogout = (reason?: string) => {
+export const handleLogout = (reason?: string) => {
   const hadSession = Boolean(
     localStorage.getItem("accessToken") || localStorage.getItem("refreshToken")
   );
@@ -127,7 +127,10 @@ api.interceptors.response.use(
     const isHardSessionEnd =
       responseDataStr.includes("session expired") ||
       responseDataStr.includes("inactivity") ||
+      responseDataStr.includes("ended by an administrator") ||
+      responseDataStr.includes("account disabled") ||
       responseDataStr.includes("has been revoked") ||
+      responseDataStr.includes("has been logged out") ||
       responseDataStr.includes("user not found");
 
     const isTokenExpired =
@@ -139,9 +142,11 @@ api.interceptors.response.use(
           responseDataStr.includes("token decode failed") ||
           isHardSessionEnd));
 
-    // Hard session termination (idle timeout, 12h cap, revoked) -> log out immediately
+    // Hard session termination (admin revoke, idle timeout, 12h cap, revoked) -> log out immediately
     if (!isLoginRequest && isTokenExpired && isHardSessionEnd) {
-      const logoutReason = responseDataStr.includes("inactivity")
+      const logoutReason = responseDataStr.includes("ended by an administrator") || responseDataStr.includes("account disabled")
+        ? "Your session was ended by an administrator."
+        : responseDataStr.includes("inactivity")
         ? "Session expired due to inactivity. Please log in again."
         : responseDataStr.includes("has been revoked")
         ? "Your session was ended. Please log in again."
@@ -212,7 +217,9 @@ api.interceptors.response.use(
             refreshError.response?.data || refreshError.message
           );
           const refreshErrStr = JSON.stringify(refreshError.response?.data || "").toLowerCase();
-          if (refreshErrStr.includes("inactivity")) {
+          if (refreshErrStr.includes("ended by an administrator") || refreshErrStr.includes("account disabled")) {
+            logoutReason = "Your session was ended by an administrator.";
+          } else if (refreshErrStr.includes("inactivity")) {
             logoutReason = "Session expired due to inactivity. Please log in again.";
           }
         } else {

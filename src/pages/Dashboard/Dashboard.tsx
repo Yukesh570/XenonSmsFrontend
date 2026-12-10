@@ -22,6 +22,7 @@ import StatCard from "../../components/ui/StatCard";
 import DataTable from "../../components/ui/DataTable";
 import { CountryFlag } from "../../components/ui/CountryFlag";
 import { NavItemsContext } from "../../context/navItemsContext";
+import { handleLogout } from "../../api/axiosInstance";
 import {
   AreaChart,
   Area,
@@ -693,6 +694,7 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
       const wsUrl = `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`;
       ws = new WebSocket(wsUrl);
 
+      let wasRevoked = false;
       ws.onopen = () => {
         console.log("WebSocket connected successfully!");
       };
@@ -702,7 +704,11 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
       };
 
       ws.onclose = (event) => {
-        console.warn("WebSocket closed.", event.reason);
+        console.warn("WebSocket closed.", event.code, event.reason);
+        if (wasRevoked || event.code === 4003) {
+          handleLogout("Your session was ended by an administrator.");
+          return;
+        }
         if (isMounted) {
           reconnectTimeout = setTimeout(connectWebSocket, 3000);
         }
@@ -712,6 +718,17 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
         try {
           const payload = JSON.parse(event.data);
           // console.log("WebSocket Message Received:", payload); // Keep it less spammy in console too
+
+          if (payload.action === "session_revoked") {
+            wasRevoked = true;
+            try {
+              ws?.close();
+            } catch {
+              // ignore
+            }
+            handleLogout(payload.reason || "Your session was ended by an administrator.");
+            return;
+          }
 
           if ((payload.username && payload.status) || payload.type === "session_count_change") {
             debouncedFetch();

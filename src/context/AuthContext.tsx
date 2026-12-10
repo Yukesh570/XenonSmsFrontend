@@ -37,6 +37,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const IDLE_LOGOUT_ENABLED = true;
 const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
+// Lightweight presence heartbeat (45s) — updates Redis presence TTL (90s)
+// so Admin Session Control knows this tab is open. Does NOT extend idle timeout.
+const SESSION_HEARTBEAT_INTERVAL_MS = 45 * 1000;
 // send ping to backend redis to reset the timer because the timer in backend will keep counting
 // if we dont send ping it will log us out. so we send ping to reset the timer.
 // comfortably below IDLE_TIMEOUT_MS / the server's JWT_IDLE_TIMEOUT so a
@@ -321,6 +324,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         window.removeEventListener(evt, markActivity)
       );
       window.clearInterval(intervalId);
+    };
+  }, [isAuthenticated]);
+
+  // Presence heartbeat: sends lightweight POST /sessions/heartbeat/ every 45s
+  // while the app tab is visible. Separate from human activity / idle timeout.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
+    const sendHeartbeat = () => {
+      if (document.hidden || !localStorage.getItem("accessToken")) {
+        return;
+      }
+      api.post("/sessions/heartbeat/", {}).catch(() => {
+        // Non-blocking; 401/revocation is already handled by axiosInstance interceptor
+      });
+    };
+
+    sendHeartbeat();
+    const heartbeatInterval = window.setInterval(
+      sendHeartbeat,
+      SESSION_HEARTBEAT_INTERVAL_MS
+    );
+
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        sendHeartbeat();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(heartbeatInterval);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [isAuthenticated]);
 

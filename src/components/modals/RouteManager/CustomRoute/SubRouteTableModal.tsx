@@ -721,6 +721,51 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
     }
   };
 
+  const handleChangeRoutingType = async (
+    section: Section,
+    newVal: "PRIORITY" | "PERCENTAGE"
+  ) => {
+    const countryId = String(section.config.country);
+    if (section.config.routingType === newVal) return;
+
+    // If the country has no routes yet, persist the routingType change immediately
+    // (just like LCP toggle) so the user isn't stuck with no Save button and
+    // subsequent "+ Add Route" calls match the backend's routingType.
+    if (section.routes.length === 0 && section.newRows.length === 0 && section.config.id) {
+      try {
+        const updated = await updateRouteGroupCountryApi(
+          section.config.id,
+          { routingType: newVal },
+          moduleName
+        );
+        setSections((prev) =>
+          prev.map((s) =>
+            String(s.config.country) === countryId ? { ...s, config: updated } : s
+          )
+        );
+        toast.success(
+          `Routing type changed to ${newVal === "PERCENTAGE" ? "Percentage" : "Priority"} for ${section.config.countryName}.`
+        );
+      } catch {
+        toast.error("Failed to update routing type.");
+      }
+      return;
+    }
+
+    setSections((prev) =>
+      prev.map((s) => {
+        if (String(s.config.country) === countryId) {
+          return {
+            ...s,
+            config: { ...s.config, routingType: newVal },
+            routes: s.routes.map((r) => ({ ...r, isModified: true })),
+          };
+        }
+        return s;
+      })
+    );
+  };
+
   const handleToggleLowCostPolicy = async (config: RouteGroupCountryData, newValue: boolean) => {
     if (!config.id) return;
     try {
@@ -1294,6 +1339,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
           MNC: row.MNC,
           network: row.network,
           terminatingVendor: Number(row.terminatingVendor),
+          routingType: section.config.routingType,
           ...(isPercentage
             ? { trafficPercentage: Number(row.trafficPercentage) }
             : { priority: Number(row.priority) }),
@@ -1791,16 +1837,10 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                             value={section.config.routingType}
                             onChange={(val) => {
                               if (!canUpdate) return;
-                              setSections(prev => prev.map(s => {
-                                if (String(s.config.country) === countryId) {
-                                  return {
-                                    ...s,
-                                    config: { ...s.config, routingType: val as any },
-                                    routes: s.routes.map(r => ({ ...r, isModified: true }))
-                                  };
-                                }
-                                return s;
-                              }));
+                              handleChangeRoutingType(
+                                section,
+                                val as "PRIORITY" | "PERCENTAGE"
+                              );
                             }}
                             options={routingTypeOptions}
                             disabled={!canUpdate}

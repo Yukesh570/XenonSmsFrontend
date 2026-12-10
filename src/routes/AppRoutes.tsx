@@ -76,6 +76,7 @@ import FindRoute from "../pages/RouteManager/FindRoute";
 import PrefixLookup from "../pages/MccMncPrefix/PrefixLookup";
 import AnalyticsReport from "../pages/Report/AnalyticsReport";
 import UserCreation from "../pages/UserCreation/UserCreation";
+import AdminSessionControl from "../pages/AdminSessions/AdminSessionControl";
 import VendorCampaign from "../pages/Campaign/VendorCampaign";
 import SenderIdManagementModule from "../pages/SenderIdManagement/SenderIdManagementModule";
 import MessageFilterManagementModule from "../pages/MessageFilterManagement/MessageFilterManagementModule";
@@ -163,6 +164,7 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   prefixLookup: PrefixLookup,
   analyticsReport: AnalyticsReport,
   userCreation: UserCreation,
+  sessionControl: AdminSessionControl,
   vendorCampaign: VendorCampaign,
   senderIdManagement: SenderIdManagementModule,
   messageFilter: MessageFilterManagementModule,
