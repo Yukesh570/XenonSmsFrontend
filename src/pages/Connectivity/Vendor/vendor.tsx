@@ -184,7 +184,9 @@ const Vendor: React.FC = () => {
     let reconnectTimeout: any;
 
     const connectWebSocket = () => {
-      ws = new WebSocket(`${wsBase}/ws/status/`);
+      const accessToken = localStorage.getItem("accessToken") || "";
+      if (!accessToken) return;
+      ws = new WebSocket(`${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`);
 
       ws.onopen = () => console.log("✅ Vendor Table linked to live SMPP feed");
 

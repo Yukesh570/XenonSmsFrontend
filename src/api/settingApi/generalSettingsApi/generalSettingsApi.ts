@@ -12,6 +12,10 @@ export interface GeneralSettingsData {
   baseCurrency_code?: string;
   twoFactorEmailTemplate?: number | string | null;
   clientWelcomeEmailTemplate?: number | string | null;
+  jwtIdleTimeoutMinutes?: number | string;
+  sessionHeartbeatTtlSeconds?: number | string;
+  sessionIdleDisplaySeconds?: number | string;
+  trustedProxyCidrs?: string;
   currencyApi?: string;
   apiKey?: string;
   updatedBy?: number;

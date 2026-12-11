@@ -334,10 +334,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    let lastHeartbeatSentAt = 0;
+    const MIN_HEARTBEAT_GAP_MS = 20 * 1000;
+
     const sendHeartbeat = () => {
       if (document.hidden || !localStorage.getItem("accessToken")) {
         return;
       }
+      const now = Date.now();
+      if (now - lastHeartbeatSentAt < MIN_HEARTBEAT_GAP_MS) {
+        return;
+      }
+      lastHeartbeatSentAt = now;
       api.post("/sessions/heartbeat/", {}).catch(() => {
         // Non-blocking; 401/revocation is already handled by axiosInstance interceptor
       });

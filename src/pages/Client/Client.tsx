@@ -471,7 +471,9 @@ const Client: React.FC = () => {
 
   useEffect(() => {
     const wsBase = import.meta.env.VITE_WS_BASE_URL;
-    const ws = new WebSocket(`${wsBase}/ws/status/`);
+    const accessToken = localStorage.getItem("accessToken") || "";
+    if (!accessToken) return;
+    const ws = new WebSocket(`${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`);
     ws.onopen = () => console.log("✅ Client Table linked to live SMPP feed");
 
     ws.onmessage = (event) => {

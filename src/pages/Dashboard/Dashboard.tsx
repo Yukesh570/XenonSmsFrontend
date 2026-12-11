@@ -813,13 +813,20 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
 
     connectWebSocket();
 
-    const wsDashboardUrl = `${wsBase}/ws/dashboard/`;
-    let wsDashboard: WebSocket;
+    let wsDashboard: WebSocket | null = null;
     let reconnectDashboardTimeout: ReturnType<typeof setTimeout>;
 
     const connectDashboardWebSocket = () => {
-      console.log(`Attempting to connect to Dashboard WebSocket at: ${wsDashboardUrl}`);
+      const accessToken = localStorage.getItem("accessToken") || "";
+      if (!accessToken) {
+        if (isMounted) {
+          reconnectDashboardTimeout = setTimeout(connectDashboardWebSocket, 3000);
+        }
+        return;
+      }
+      const wsDashboardUrl = `${wsBase}/ws/dashboard/?token=${encodeURIComponent(accessToken)}`;
       wsDashboard = new WebSocket(wsDashboardUrl);
+      let wasDashRevoked = false;
 
       wsDashboard.onopen = () => {
         console.log("Dashboard WebSocket connected successfully!");
@@ -830,7 +837,11 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
       };
 
       wsDashboard.onclose = (event) => {
-        console.warn("Dashboard WebSocket closed.", event.reason);
+        console.warn("Dashboard WebSocket closed.", event.code, event.reason);
+        if (wasDashRevoked || event.code === 4003) {
+          handleLogout("Your session was ended by an administrator.");
+          return;
+        }
         if (isMounted) {
           reconnectDashboardTimeout = setTimeout(connectDashboardWebSocket, 3000);
         }
@@ -839,6 +850,16 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
       wsDashboard.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          if (data.action === "session_revoked") {
+            wasDashRevoked = true;
+            try {
+              wsDashboard?.close();
+            } catch {
+              // ignore
+            }
+            handleLogout(data.reason || "Your session was ended by an administrator.");
+            return;
+          }
           if (data.action === "new_notification" && data.notification) {
             console.log("Got a live notification:", data.notification);
             const notif = data.notification;

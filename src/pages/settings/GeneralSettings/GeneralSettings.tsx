@@ -11,7 +11,8 @@ import {
   Eye, 
   EyeOff,
   Building2,
-  Code
+  Code,
+  Shield
 } from "lucide-react";
 import Tabs from "../../../components/ui/Tabs";
 import { NavLink, useLocation } from "react-router-dom";
@@ -79,6 +80,10 @@ const GeneralSettings: React.FC = () => {
     baseCurrency: "",
     twoFactorEmailTemplate: "",
     clientWelcomeEmailTemplate: "",
+    jwtIdleTimeoutMinutes: 15,
+    sessionHeartbeatTtlSeconds: 90,
+    sessionIdleDisplaySeconds: 300,
+    trustedProxyCidrs: "",
     currencyApi: "",
     apiKey: "",
   });
@@ -144,6 +149,10 @@ const GeneralSettings: React.FC = () => {
           baseCurrency: response.baseCurrency ? String(response.baseCurrency) : "",
           twoFactorEmailTemplate: response.twoFactorEmailTemplate ? String(response.twoFactorEmailTemplate) : "",
           clientWelcomeEmailTemplate: response.clientWelcomeEmailTemplate ? String(response.clientWelcomeEmailTemplate) : "",
+          jwtIdleTimeoutMinutes: response.jwtIdleTimeoutMinutes ?? 15,
+          sessionHeartbeatTtlSeconds: response.sessionHeartbeatTtlSeconds ?? 90,
+          sessionIdleDisplaySeconds: response.sessionIdleDisplaySeconds ?? 300,
+          trustedProxyCidrs: response.trustedProxyCidrs || "",
           currencyApi: response.currencyApi || "",
           apiKey: response.apiKey || "",
         });
@@ -229,6 +238,19 @@ const GeneralSettings: React.FC = () => {
       baseCurrency: formData.baseCurrency ? Number(formData.baseCurrency) : null,
       twoFactorEmailTemplate: formData.twoFactorEmailTemplate ? Number(formData.twoFactorEmailTemplate) : null,
       clientWelcomeEmailTemplate: formData.clientWelcomeEmailTemplate ? Number(formData.clientWelcomeEmailTemplate) : null,
+      jwtIdleTimeoutMinutes:
+        formData.jwtIdleTimeoutMinutes !== "" && formData.jwtIdleTimeoutMinutes !== undefined
+          ? Number(formData.jwtIdleTimeoutMinutes)
+          : 15,
+      sessionHeartbeatTtlSeconds:
+        formData.sessionHeartbeatTtlSeconds !== "" && formData.sessionHeartbeatTtlSeconds !== undefined
+          ? Number(formData.sessionHeartbeatTtlSeconds)
+          : 90,
+      sessionIdleDisplaySeconds:
+        formData.sessionIdleDisplaySeconds !== "" && formData.sessionIdleDisplaySeconds !== undefined
+          ? Number(formData.sessionIdleDisplaySeconds)
+          : 300,
+      trustedProxyCidrs: (formData.trustedProxyCidrs || "").trim(),
     };
 
     try {
@@ -380,6 +402,64 @@ const GeneralSettings: React.FC = () => {
                     options={emailTemplateOptions}
                     placeholder="Select Client Welcome Email Template"
                   />
+                </div>
+                <hr className="dark:border-gray-700" />
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Shield size={16} className="text-primary" />
+                    <div>
+                      <h3 className="text-sm font-semibold text-text-primary dark:text-white">
+                        Session &amp; Security Control
+                      </h3>
+                      <p className="text-xs text-text-secondary dark:text-gray-400">
+                        Configure idle logout timeout, live heartbeat TTL, idle display threshold, and trusted reverse proxies.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <Input
+                      label="Idle Logout Timeout (Minutes)"
+                      name="jwtIdleTimeoutMinutes"
+                      type="number"
+                      min={1}
+                      value={formData.jwtIdleTimeoutMinutes ?? ""}
+                      onChange={handleChange}
+                      placeholder="15"
+                      required
+                    />
+                    <Input
+                      label="Heartbeat TTL (Seconds)"
+                      name="sessionHeartbeatTtlSeconds"
+                      type="number"
+                      min={10}
+                      value={formData.sessionHeartbeatTtlSeconds ?? ""}
+                      onChange={handleChange}
+                      placeholder="90"
+                      required
+                    />
+                    <Input
+                      label="Idle Display Threshold (Seconds)"
+                      name="sessionIdleDisplaySeconds"
+                      type="number"
+                      min={10}
+                      value={formData.sessionIdleDisplaySeconds ?? ""}
+                      onChange={handleChange}
+                      placeholder="300"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      label="Trusted Proxy CIDRs"
+                      name="trustedProxyCidrs"
+                      value={formData.trustedProxyCidrs || ""}
+                      onChange={handleChange}
+                      placeholder="e.g. 127.0.0.1/32,::1/128"
+                    />
+                    <p className="text-[11px] text-text-secondary dark:text-gray-400 mt-1">
+                      Comma-separated proxy IPs or CIDR ranges trusted for client IP resolution (X-Forwarded-For).
+                    </p>
+                  </div>
                 </div>
                 <div className="pt-3 flex justify-end gap-3">
                   <Button type="submit" variant="primary" className="w-full md:w-auto text-base py-2.5 px-8" leftIcon={<Save size={18} />} disabled={isSubmitting || !canUpdate}>

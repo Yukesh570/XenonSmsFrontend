@@ -415,8 +415,18 @@ const AdminSessionControl: React.FC = () => {
 
     connect();
 
+    // Quiet 60s reconciliation sweep (only while tab is visible) to catch silent
+    // Redis TTL transitions (Online -> Idle / Online -> Offline) and keep
+    // relative "Last Activity" labels fresh without continuous polling.
+    const reconcileInterval = window.setInterval(() => {
+      if (!isMounted || document.hidden) return;
+      fetchOverview();
+      fetchActiveSessions(true);
+    }, 60_000);
+
     return () => {
       isMounted = false;
+      window.clearInterval(reconcileInterval);
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       if (debounceTimer) window.clearTimeout(debounceTimer);
       if (ws) {
