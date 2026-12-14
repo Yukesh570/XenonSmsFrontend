@@ -537,26 +537,33 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
           <label className="block text-sm font-medium text-text-primary dark:text-gray-200 mb-1.5">
             Last Working Date <span className="text-red-500">*</span>
           </label>
-          <DatePicker
-            selected={
-              formData.lastWorkingDate
-                ? new Date(`${formData.lastWorkingDate}T00:00:00`)
-                : null
-            }
-            onChange={(date) => {
-              if (isViewMode) return;
-              if (!date) {
-                handleFieldChange("lastWorkingDate", "");
-                return;
+          {isViewMode ? (
+            <Input
+              id="user-creation-last-working-date-view"
+              name="user_creation_last_working_date_view"
+              value={formData.lastWorkingDate || "-"}
+              disabled
+            />
+          ) : (
+            <DatePicker
+              selected={
+                formData.lastWorkingDate
+                  ? new Date(`${formData.lastWorkingDate}T00:00:00`)
+                  : null
               }
-              const y = date.getFullYear();
-              const m = String(date.getMonth() + 1).padStart(2, "0");
-              const d = String(date.getDate()).padStart(2, "0");
-              handleFieldChange("lastWorkingDate", `${y}-${m}-${d}`);
-            }}
-            placeholderText="Select last working date"
-            disabled={isViewMode}
-          />
+              onChange={(date) => {
+                if (!date) {
+                  handleFieldChange("lastWorkingDate", "");
+                  return;
+                }
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, "0");
+                const d = String(date.getDate()).padStart(2, "0");
+                handleFieldChange("lastWorkingDate", `${y}-${m}-${d}`);
+              }}
+              placeholder="Select last working date"
+            />
+          )}
         </div>
         <Input
           id="user-creation-remarks"

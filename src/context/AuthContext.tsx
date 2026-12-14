@@ -16,6 +16,9 @@ import { decodeJwtPayload, isTokenExpired } from "../helper/decrypt";
 interface AuthPayload {
   user_id: number;
   username: string;
+  first_name?: string;
+  last_name?: string;
+  full_name?: string;
   userType: string;
 }
 

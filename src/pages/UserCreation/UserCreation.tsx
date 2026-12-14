@@ -24,7 +24,6 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
-import { formatUserFullName } from "../../helper/userFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
 interface Option {
@@ -176,7 +175,7 @@ const UserCreation: React.FC = () => {
     {
       key: "is_active",
       label: "Status",
-      type: "select",
+      type: "boolean",
       filterKey: "is_active",
       options: [
         { label: "Active", value: "true" },
@@ -187,7 +186,7 @@ const UserCreation: React.FC = () => {
         return (
           <StatusBadge
             status={active ? "ACTIVE" : "INACTIVE"}
-            label={active ? "Active" : "Inactive"}
+            customText={active ? "Active" : "Inactive"}
           />
         );
       },
