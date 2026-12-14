@@ -546,6 +546,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
             />
           ) : (
             <DatePicker
+              label=""
               selected={
                 formData.lastWorkingDate
                   ? new Date(`${formData.lastWorkingDate}T00:00:00`)
