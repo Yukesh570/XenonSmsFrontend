@@ -112,7 +112,8 @@ const HISTORY_HEADERS = [
   "User",
   "Admin Actor",
   "Device",
-  "Masked IP / Location",
+  "Masked IP",
+  "Approx. Location",
   "Reason",
   "Ref",
 ];
@@ -1025,12 +1026,20 @@ const AdminSessionControl: React.FC = () => {
                 <td className="px-4 py-3 text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
                   {row.browser || row.os ? `${row.browser} / ${row.os}` : "-"}
                 </td>
-                <td className="px-4 py-3 text-xs whitespace-nowrap">
-                  <div className="font-mono text-text-primary dark:text-gray-200">
-                    {row.maskedIp || "-"}
-                  </div>
-                  <div className="text-[11px] text-text-secondary dark:text-gray-400">
-                    {row.approximateLocation || "-"}
+                <td className="px-4 py-3 font-mono text-xs text-text-secondary dark:text-gray-300 whitespace-nowrap">
+                  {row.maskedIp || "-"}
+                </td>
+                <td
+                  className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap"
+                  title="Approximate IP geolocation (VPN/proxy/NAT may misrepresent actual location)."
+                >
+                  <div className="flex items-center gap-1.5">
+                    {row.geoCountryCode ? (
+                      <CountryFlag iso2={row.geoCountryCode} name={row.geoCountry} />
+                    ) : (
+                      <Globe size={13} className="text-gray-400 shrink-0" />
+                    )}
+                    <span>{row.approximateLocation || "-"}</span>
                   </div>
                 </td>
                 <td

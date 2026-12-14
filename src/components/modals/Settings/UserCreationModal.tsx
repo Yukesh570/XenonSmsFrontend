@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Modal from "../../ui/Modal";
 import Input from "../../ui/Input";
 import Select from "../../ui/Select";
+import DatePicker from "../../ui/DatePicker";
 import Button from "../../ui/Button";
 import { StatusBadge } from "../../ui/StatusBadge";
 import ToggleSwitch from "../../ui/ToggleSwitch";
@@ -37,6 +38,21 @@ const userTypeOptions = [
   { value: "ACCOUNT_MANAGER", label: "ACCOUNT MANAGER" },
 ];
 
+const statusOptions = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+];
+
+const deactivationReasonOptions = [
+  { value: "RESIGNED", label: "Resigned" },
+  { value: "TERMINATED", label: "Terminated" },
+  { value: "LONG_LEAVE", label: "Long Leave" },
+  { value: "OTHER", label: "Other" },
+];
+
+const NAME_REGEX = /^[\p{L}\s\-'.]+$/u;
+const MAX_NAME_LENGTH = 50;
+
 export const UserCreationModal: React.FC<UserCreationModalProps> = ({
   isOpen,
   onClose,
@@ -46,18 +62,25 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
   isViewMode = false,
 }) => {
   const [formData, setFormData] = useState<UserCreationData>({
+    first_name: "",
+    last_name: "",
     username: "",
     email: "",
     phone: "",
     password: "",
     confirm_password: "",
     userType: "ADMIN",
+    is_active: true,
+    deactivationReason: "RESIGNED",
+    lastWorkingDate: "",
+    deactivationRemarks: "",
     twoFactorEnabled: false,
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
 
   const passwordCriteria = useMemo(
     () => validatePassword(formData.password || ""),
@@ -70,22 +93,34 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
       setShowConfirmPassword(false);
       if (editingUser) {
         setFormData({
+          first_name: editingUser.first_name || "",
+          last_name: editingUser.last_name || "",
           username: editingUser.username || "",
           email: editingUser.email || "",
           phone: editingUser.phone || "",
           password: "",
           confirm_password: "",
           userType: editingUser.userType || "ADMIN",
+          is_active: editingUser.is_active !== false && !editingUser.isDeleted,
+          deactivationReason: editingUser.deactivationReason || "RESIGNED",
+          lastWorkingDate: editingUser.lastWorkingDate || "",
+          deactivationRemarks: editingUser.deactivationRemarks || "",
           twoFactorEnabled: Boolean(editingUser.twoFactorEnabled),
         });
       } else {
         setFormData({
+          first_name: "",
+          last_name: "",
           username: "",
           email: "",
           phone: "",
           password: "",
           confirm_password: "",
           userType: "ADMIN",
+          is_active: true,
+          deactivationReason: "RESIGNED",
+          lastWorkingDate: "",
+          deactivationRemarks: "",
           twoFactorEnabled: false,
         });
       }
@@ -103,6 +138,39 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isViewMode) return;
+
+    const trimmedFirstName = (formData.first_name || "").trim();
+    const trimmedLastName = (formData.last_name || "").trim();
+
+    if (!trimmedFirstName) {
+      toast.error("First Name is required.");
+      return;
+    }
+    if (trimmedFirstName.length > MAX_NAME_LENGTH) {
+      toast.error(`First Name must be at most ${MAX_NAME_LENGTH} characters.`);
+      return;
+    }
+    if (!NAME_REGEX.test(trimmedFirstName)) {
+      toast.error(
+        "First Name may only contain letters, spaces, hyphens, apostrophes, and dots.",
+      );
+      return;
+    }
+
+    if (!trimmedLastName) {
+      toast.error("Last Name is required.");
+      return;
+    }
+    if (trimmedLastName.length > MAX_NAME_LENGTH) {
+      toast.error(`Last Name must be at most ${MAX_NAME_LENGTH} characters.`);
+      return;
+    }
+    if (!NAME_REGEX.test(trimmedLastName)) {
+      toast.error(
+        "Last Name may only contain letters, spaces, hyphens, apostrophes, and dots.",
+      );
+      return;
+    }
 
     if (!formData.username.trim()) {
       toast.error("Username is required.");
@@ -144,10 +212,20 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
     setIsSubmitting(true);
     try {
       const payload: any = {
+        first_name: trimmedFirstName,
+        last_name: trimmedLastName,
         username: formData.username,
         email: formData.email,
         phone: formData.phone || "",
         userType: formData.userType,
+        is_active: formData.is_active ?? true,
+        ...(formData.is_active === false
+          ? {
+              deactivationReason: formData.deactivationReason || "RESIGNED",
+              lastWorkingDate: formData.lastWorkingDate || "",
+              deactivationRemarks: (formData.deactivationRemarks || "").trim(),
+            }
+          : {}),
         twoFactorEnabled: Boolean(formData.twoFactorEnabled),
       };
 
@@ -187,7 +265,8 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <Modal
+    <>
+      <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={
@@ -211,12 +290,34 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
           </legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
+              id="user-creation-first-name"
+              label="First Name"
+              name="user_creation_first_name"
+              value={formData.first_name}
+              onChange={(e) => handleFieldChange("first_name", e.target.value)}
+              placeholder="e.g. Alex"
+              maxLength={MAX_NAME_LENGTH}
+              required
+              disabled={isViewMode}
+            />
+            <Input
+              id="user-creation-last-name"
+              label="Last Name"
+              name="user_creation_last_name"
+              value={formData.last_name}
+              onChange={(e) => handleFieldChange("last_name", e.target.value)}
+              placeholder="e.g. Morgan"
+              maxLength={MAX_NAME_LENGTH}
+              required
+              disabled={isViewMode}
+            />
+            <Input
               id="user-creation-username"
               label="Username"
               name="user_creation_username"
               value={formData.username}
               onChange={(e) => handleFieldChange("username", e.target.value)}
-              placeholder="e.g. john_doe"
+              placeholder="e.g. alex_morgan"
               autoComplete="new-password"
               data-lpignore="true"
               data-1p-ignore="true"
@@ -255,6 +356,38 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
               options={userTypeOptions}
               disabled={isViewMode}
             />
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Select
+                  label="Status"
+                  value={formData.is_active === false ? "INACTIVE" : "ACTIVE"}
+                  onChange={(val) => {
+                    if (val === "INACTIVE") {
+                      setIsDeactivateModalOpen(true);
+                    } else {
+                      setFormData((prev) => ({
+                        ...prev,
+                        is_active: true,
+                      }));
+                    }
+                  }}
+                  options={statusOptions}
+                  disabled={isViewMode}
+                />
+              </div>
+              {formData.is_active === false && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsDeactivateModalOpen(true)}
+                  className="mb-0.5 flex items-center gap-1.5 whitespace-nowrap"
+                  title="View deactivation details"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>{isViewMode ? "View" : "Details"}</span>
+                </Button>
+              )}
+            </div>
           </div>
         </fieldset>
 
@@ -384,5 +517,99 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
         </div>
       </form>
     </Modal>
+
+    <Modal
+      isOpen={isDeactivateModalOpen}
+      onClose={() => setIsDeactivateModalOpen(false)}
+      title={isViewMode ? "Deactivation Details" : "Deactivate User"}
+      className="max-w-md"
+    >
+      <div className="space-y-4 px-1">
+        <Select
+          label="Reason"
+          value={formData.deactivationReason || "RESIGNED"}
+          onChange={(val) => handleSelectChange("deactivationReason", val)}
+          options={deactivationReasonOptions}
+          required
+          disabled={isViewMode}
+        />
+        <div>
+          <label className="block text-sm font-medium text-text-primary dark:text-gray-200 mb-1.5">
+            Last Working Date <span className="text-red-500">*</span>
+          </label>
+          <DatePicker
+            selected={
+              formData.lastWorkingDate
+                ? new Date(`${formData.lastWorkingDate}T00:00:00`)
+                : null
+            }
+            onChange={(date) => {
+              if (isViewMode) return;
+              if (!date) {
+                handleFieldChange("lastWorkingDate", "");
+                return;
+              }
+              const y = date.getFullYear();
+              const m = String(date.getMonth() + 1).padStart(2, "0");
+              const d = String(date.getDate()).padStart(2, "0");
+              handleFieldChange("lastWorkingDate", `${y}-${m}-${d}`);
+            }}
+            placeholderText="Select last working date"
+            disabled={isViewMode}
+          />
+        </div>
+        <Input
+          id="user-creation-remarks"
+          label="Remarks"
+          name="user_creation_remarks"
+          value={formData.deactivationRemarks || ""}
+          onChange={(e) =>
+            handleFieldChange("deactivationRemarks", e.target.value)
+          }
+          placeholder="Optional remarks..."
+          disabled={isViewMode}
+        />
+        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100 dark:border-gray-700">
+          {isViewMode ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsDeactivateModalOpen(false)}
+            >
+              Close
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setIsDeactivateModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  if (!formData.deactivationReason) {
+                    toast.error("Please select a deactivation reason.");
+                    return;
+                  }
+                  if (!formData.lastWorkingDate) {
+                    toast.error("Please select the last working date.");
+                    return;
+                  }
+                  setFormData((prev) => ({ ...prev, is_active: false }));
+                  setIsDeactivateModalOpen(false);
+                }}
+              >
+                Confirm
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </Modal>
+    </>
   );
 };

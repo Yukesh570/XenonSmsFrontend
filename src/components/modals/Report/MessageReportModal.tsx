@@ -96,6 +96,24 @@ export const MessageReportModal: React.FC<MessageReportModalProps> = ({
           </div>
         </fieldset>
 
+        {/* HTTP API & DLR */}
+        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+          <legend className="text-sm font-semibold text-primary px-2">
+            HTTP API & DLR
+          </legend>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Input label="Submission Channel" value={viewLog.submission_channel || "-"} disabled />
+            <Input label="Client Reference ID" value={viewLog.client_reference_id || "-"} disabled />
+            <Input label="Client DLR Pushed" value={viewLog.clientDlrPushed ? "Yes" : "No"} disabled />
+            <Input label="HTTP API Key" value={viewLog.http_api_key !== null && viewLog.http_api_key !== undefined ? String(viewLog.http_api_key) : "-"} disabled />
+            <Input label="HTTP API Key Name" value={viewLog.http_api_key_name || "-"} disabled />
+            <Input label="HTTP API Key Prefix" value={viewLog.http_api_key_prefix || "-"} disabled />
+            <div className="md:col-span-2 lg:col-span-3">
+              <Input label="DLR Webhook URL" value={viewLog.dlr_webhook_url || "-"} disabled />
+            </div>
+          </div>
+        </fieldset>
+
         {/* Vendor & Routing */}
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">

@@ -51,6 +51,14 @@ export interface MessageLogData {
   vendor_route_group_id?: number | null;
   smppName?: string;
   systemId?: string;
+  submission_channel?: string | null;
+  dlr_webhook_url?: string | null;
+  client_reference_id?: string | null;
+  http_api_key?: number | null;
+  http_api_key_name?: string | null;
+  http_api_key_prefix?: string | null;
+  sendClientDlr?: boolean;
+  clientDlrPushed?: boolean;
   createdAt?: string;
   queued_at?: string | null;
   submitted_at?: string | null;

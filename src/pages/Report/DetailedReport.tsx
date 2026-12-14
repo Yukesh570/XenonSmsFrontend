@@ -311,6 +311,81 @@ const allColumns: ColumnConfig[] = [
       filterKey: "message__failure_reason__icontains",
     },
     {
+      key: "submission_channel",
+      label: "Submission Channel",
+      type: "text",
+      filterKey: "message__submission_channel__icontains",
+      render: (log) => (
+        <span className="font-mono text-xs">{log.submission_channel || "-"}</span>
+      ),
+    },
+    {
+      key: "client_reference_id",
+      label: "Client Reference ID",
+      type: "text",
+      filterKey: "message__client_reference_id__icontains",
+      render: (log) => (
+        <span className="font-mono text-xs">{log.client_reference_id || "-"}</span>
+      ),
+    },
+    {
+      key: "dlr_webhook_url",
+      label: "DLR Webhook URL",
+      type: "text",
+      filterKey: "message__dlr_webhook_url__icontains",
+      render: (log) => (
+        <span className="text-xs break-all">{log.dlr_webhook_url || "-"}</span>
+      ),
+    },
+    {
+      key: "http_api_key_id",
+      label: "HTTP API Key ID",
+      type: "text",
+      isSearchable: false,
+      render: (log) => (
+        <span>
+          {log.http_api_key_id !== null && log.http_api_key_id !== undefined
+            ? log.http_api_key_id
+            : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "http_api_key_name",
+      label: "HTTP API Key Name",
+      type: "text",
+      filterKey: "message__http_api_key__name__icontains",
+      render: (log) => <span>{log.http_api_key_name || "-"}</span>,
+    },
+    {
+      key: "http_api_key_prefix",
+      label: "HTTP API Key Prefix",
+      type: "text",
+      filterKey: "message__http_api_key__key_prefix__icontains",
+      isSearchOnly: true,
+    },
+    {
+      key: "clientDlrPushed",
+      label: "Client DLR Pushed",
+      type: "text",
+      options: [
+        { label: "Yes", value: "true" },
+        { label: "No", value: "false" },
+      ],
+      filterKey: "message__clientDlrPushed",
+      render: (log) => (
+        <span
+          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+            log.clientDlrPushed
+              ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+              : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
+          }`}
+        >
+          {log.clientDlrPushed ? "Yes" : "No"}
+        </span>
+      ),
+    },
+    {
       key: "countryName",
       label: "Country",
       type: "text",

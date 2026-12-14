@@ -53,7 +53,14 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
   const { navItems } = useContext(NavItemsContext);
 
   const currentUserInfo = useMemo(() => {
-    let storedUser: { username?: string; userType?: string; name?: string } | null = null;
+    let storedUser: {
+      username?: string;
+      userType?: string;
+      name?: string;
+      first_name?: string;
+      last_name?: string;
+      full_name?: string;
+    } | null = null;
     try {
       const raw = localStorage.getItem("user");
       storedUser = raw ? JSON.parse(raw) : null;
@@ -66,9 +73,16 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
       storedUser?.username ||
       storedUser?.name ||
       "";
+    const firstName = payload?.first_name || storedUser?.first_name || "";
+    const lastName = payload?.last_name || storedUser?.last_name || "";
+    const fullName =
+      payload?.full_name ||
+      storedUser?.full_name ||
+      [firstName, lastName].filter(Boolean).join(" ").trim() ||
+      username;
     const userType = payload?.userType || storedUser?.userType || "";
 
-    return { username, userType };
+    return { username, fullName, userType };
   }, [payload]);
 
   const [notificationData, setNotificationData] = useState<LocalNotificationData[]>(
@@ -559,7 +573,7 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
                 </div>
                 <div className="hidden sm:flex flex-col items-center justify-center text-center min-w-0 gap-1.5">
                   <span className="text-sm font-medium text-gray-900 dark:text-white max-w-[140px] truncate leading-none">
-                    {currentUserInfo.username || currentUserInfo.userType || "User"}
+                    {currentUserInfo.fullName || currentUserInfo.username || currentUserInfo.userType || "User"}
                   </span>
                   {currentUserInfo.userType && currentUserInfo.username && (
                     <span className="inline-flex items-center justify-center rounded-full bg-primary-light dark:bg-gray-700 border border-primary/20 dark:border-gray-600 px-2 py-[2px] text-[9px] leading-none font-semibold uppercase tracking-wide text-primary dark:text-gray-200">
@@ -587,7 +601,7 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
                   </p>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                      {currentUserInfo.username || currentUserInfo.userType || "User"}
+                      {currentUserInfo.fullName || currentUserInfo.username || currentUserInfo.userType || "User"}
                     </p>
                     {currentUserInfo.userType && (
                       <span className="shrink-0 rounded-full bg-primary-light dark:bg-gray-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary dark:text-gray-200">

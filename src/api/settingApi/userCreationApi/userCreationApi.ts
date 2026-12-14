@@ -11,6 +11,9 @@ export type UserTypeEnum =
 
 export interface UserCreationData {
   id?: number;
+  first_name: string;
+  last_name: string;
+  full_name?: string;
   username: string;
   email: string;
   phone?: string;
@@ -20,17 +23,27 @@ export interface UserCreationData {
   twoFactorEnabled?: boolean;
   twoFactorMethod?: "EMAIL" | "TOTP" | string;
   date_joined?: string;
+  is_active?: boolean;
+  deactivationReason?: string | null;
+  lastWorkingDate?: string | null;
+  deactivationRemarks?: string | null;
   isDeleted?: boolean;
   isLocked?: boolean;
 }
 
 export interface RegisterPayload {
+  first_name: string;
+  last_name: string;
   username: string;
   email: string;
   phone: string;
   password?: string;
   confirm_password?: string;
   userType: string;
+  is_active?: boolean;
+  deactivationReason?: string;
+  lastWorkingDate?: string;
+  deactivationRemarks?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -62,12 +75,22 @@ export const createUserApi = async (
   _module?: string,
 ): Promise<any> => {
   const payload: RegisterPayload = {
+    first_name: data.first_name,
+    last_name: data.last_name,
     username: data.username,
     email: data.email,
     phone: data.phone || "",
     password: data.password || "",
     confirm_password: data.confirm_password || "",
     userType: data.userType,
+    is_active: data.is_active ?? true,
+    ...(data.is_active === false
+      ? {
+          deactivationReason: data.deactivationReason || "RESIGNED",
+          lastWorkingDate: data.lastWorkingDate || "",
+          deactivationRemarks: data.deactivationRemarks || "",
+        }
+      : {}),
   };
   const response = await api.post(`/register/`, payload);
   return response.data;

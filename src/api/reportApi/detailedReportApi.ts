@@ -70,6 +70,13 @@ export interface DetailedReportData {
   delivery_time?: string;
   text_message_id: string;
   vendor_msg_id: string;
+  submission_channel?: string | null;
+  dlr_webhook_url?: string | null;
+  client_reference_id?: string | null;
+  http_api_key_id?: number | null;
+  http_api_key_name?: string | null;
+  http_api_key_prefix?: string | null;
+  clientDlrPushed?: boolean | null;
 }
 
 export interface PaginatedResponse<T> {

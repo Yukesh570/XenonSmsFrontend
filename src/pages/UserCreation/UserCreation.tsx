@@ -24,6 +24,7 @@ import ContextMenu, {
   type ContextMenuItem,
 } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
+import { formatUserFullName } from "../../helper/userFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
 interface Option {
@@ -58,6 +59,9 @@ const userTypeOptions: Option[] = [
 ];
 
 const DEFAULT_SEARCH_COLUMNS = [
+  "name",
+  "first_name",
+  "last_name",
   "username",
   "email",
   "phone",
@@ -67,10 +71,14 @@ const DEFAULT_SEARCH_COLUMNS = [
   "isLocked",
 ];
 const DEFAULT_TABLE_COLUMNS = [
+  "name",
+  "first_name",
+  "last_name",
   "username",
   "email",
   "phone",
   "userType",
+  "is_active",
   "isLocked",
   "twoFactorEnabled",
   "twoFactorMethod",
@@ -136,6 +144,53 @@ const UserCreation: React.FC = () => {
       filterKey: "id",
       isSearchable: true,
       render: (u: UserCreationData) => u.id ?? "-",
+    },
+    {
+      key: "name",
+      label: "Full Name",
+      type: "text",
+      filterKey: "search",
+      render: (u: UserCreationData) => (
+        <span className="font-medium text-text-primary dark:text-white">
+          {u.full_name ||
+            [u.first_name, u.last_name].filter(Boolean).join(" ").trim() ||
+            u.username ||
+            "-"}
+        </span>
+      ),
+    },
+    {
+      key: "first_name",
+      label: "First Name",
+      type: "text",
+      filterKey: "first_name__icontains",
+      render: (u: UserCreationData) => u.first_name || "-",
+    },
+    {
+      key: "last_name",
+      label: "Last Name",
+      type: "text",
+      filterKey: "last_name__icontains",
+      render: (u: UserCreationData) => u.last_name || "-",
+    },
+    {
+      key: "is_active",
+      label: "Status",
+      type: "select",
+      filterKey: "is_active",
+      options: [
+        { label: "Active", value: "true" },
+        { label: "Inactive", value: "false" },
+      ],
+      render: (u: UserCreationData) => {
+        const active = u.is_active !== false && !u.isDeleted;
+        return (
+          <StatusBadge
+            status={active ? "ACTIVE" : "INACTIVE"}
+            label={active ? "Active" : "Inactive"}
+          />
+        );
+      },
     },
     {
       key: "username",
@@ -307,7 +362,9 @@ const UserCreation: React.FC = () => {
       if (sortConfig) {
         const columnDef = allColumns.find((c: any) => c.key === sortConfig.key);
         let sortKey = sortConfig.key;
-        if (columnDef && columnDef.filterKey) {
+        if (sortConfig.key === "name") {
+          sortKey = "first_name";
+        } else if (columnDef && columnDef.filterKey) {
           sortKey = columnDef.filterKey.replace(/__(icontains|exact|range|gt_lt|gte|lte)$/, "");
         }
         currentSearchParams["ordering"] = sortConfig.direction === "desc" ? `-${sortKey}` : sortKey;

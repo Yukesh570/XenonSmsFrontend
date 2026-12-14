@@ -49,6 +49,7 @@ const KNOWN_DISPLAYED_KEYS = new Set([
   "name",
   "first_name",
   "last_name",
+  "full_name",
   "email",
   "phone",
   "userType",
@@ -259,6 +260,8 @@ const Profile: React.FC = () => {
     return {
       userId: userId ?? "—",
       username,
+      firstName: (merged.first_name || payload?.first_name || "") as string,
+      lastName: (merged.last_name || payload?.last_name || "") as string,
       fullName,
       email,
       phone,
@@ -506,10 +509,12 @@ const Profile: React.FC = () => {
                 <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4">
                   <DetailField label="User ID" value={String(userDetails.userId)} />
                   <DetailField label="Username" value={userDetails.username} />
+                  <DetailField label="Email Address" value={userDetails.email} />
+                  <DetailField label="First Name" value={userDetails.firstName || "—"} />
+                  <DetailField label="Last Name" value={userDetails.lastName || "—"} />
                   {userDetails.fullName && (
                     <DetailField label="Full Name" value={userDetails.fullName} />
                   )}
-                  <DetailField label="Email Address" value={userDetails.email} />
                   <DetailField label="Phone Number" value={userDetails.phone} />
                   <DetailField
                     label="User Type"

@@ -286,6 +286,21 @@ const MessageReport: React.FC = () => {
         filterKey: "smpp__smppHost__icontains",
       },
       { key: "systemId", label: "System ID", type: "text", filterKey: "systemId__icontains" },
+      { key: "submission_channel", label: "Submission Channel", type: "text", filterKey: "submission_channel__icontains" },
+      { key: "client_reference_id", label: "Client Reference ID", type: "text", filterKey: "client_reference_id__icontains" },
+      { key: "dlr_webhook_url", label: "DLR Webhook URL", type: "text", filterKey: "dlr_webhook_url__icontains" },
+      { key: "http_api_key_name", label: "HTTP API Key Name", type: "text", filterKey: "http_api_key__name__icontains" },
+      { key: "http_api_key_prefix", label: "HTTP API Key Prefix", type: "text", filterKey: "http_api_key__key_prefix__icontains" },
+      {
+        key: "clientDlrPushed",
+        label: "Client DLR Pushed",
+        type: "text",
+        options: [
+          { label: "Yes", value: "true" },
+          { label: "No", value: "false" },
+        ],
+        filterKey: "clientDlrPushed",
+      },
       { key: "failure_reason", label: "Failure Reason", type: "text", filterKey: "failure_reason__icontains" },
       {
         key: "createdAt__gt_lt",
@@ -556,6 +571,68 @@ const MessageReport: React.FC = () => {
         render: (log: any) => (
           <span>
             {log.failed_at ? formatDateTime(log.failed_at) : "-"}
+          </span>
+        ),
+      },
+      {
+        key: "submission_channel",
+        label: "Submission Channel",
+        type: "text",
+        render: (log: any) => (
+          <span className="font-mono text-xs">{log.submission_channel || "-"}</span>
+        ),
+      },
+      {
+        key: "client_reference_id",
+        label: "Client Reference ID",
+        type: "text",
+        render: (log: any) => (
+          <span className="font-mono text-xs">{log.client_reference_id || "-"}</span>
+        ),
+      },
+      {
+        key: "dlr_webhook_url",
+        label: "DLR Webhook URL",
+        type: "text",
+        render: (log: any) => (
+          <span className="text-xs break-all">{log.dlr_webhook_url || "-"}</span>
+        ),
+      },
+      {
+        key: "http_api_key",
+        label: "HTTP API Key",
+        type: "text",
+        render: (log: any) => (
+          <span>{log.http_api_key !== null && log.http_api_key !== undefined ? log.http_api_key : "-"}</span>
+        ),
+      },
+      {
+        key: "http_api_key_name",
+        label: "HTTP API Key Name",
+        type: "text",
+        render: (log: any) => <span>{log.http_api_key_name || "-"}</span>,
+      },
+      {
+        key: "http_api_key_prefix",
+        label: "HTTP API Key Prefix",
+        type: "text",
+        render: (log: any) => (
+          <span className="font-mono text-xs">{log.http_api_key_prefix || "-"}</span>
+        ),
+      },
+      {
+        key: "clientDlrPushed",
+        label: "Client DLR Pushed",
+        type: "text",
+        render: (log: any) => (
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+              log.clientDlrPushed
+                ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
+            }`}
+          >
+            {log.clientDlrPushed ? "Yes" : "No"}
           </span>
         ),
       },
