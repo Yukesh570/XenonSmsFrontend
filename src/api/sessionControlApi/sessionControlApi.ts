@@ -58,6 +58,7 @@ export interface SessionAuditRecord {
   os: string;
   browser: string;
   geoCountry: string;
+  geoCountryCode?: string;
   geoCity: string;
   approximateLocation: string;
   outcome: "SUCCESS" | "FAILED" | "IDEMPOTENT";
