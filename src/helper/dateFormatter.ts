@@ -414,6 +414,15 @@ export const getPresetDateRange = (
       };
     }
 
+    case "thisMonth": {
+      const parts = getDatePartsInAppTimezone(new Date(), tz);
+      const firstDayStr = `${parts.year}-${String(parts.month).padStart(2, "0")}-01`;
+      return {
+        start: `${firstDayStr}T00:00:00`,
+        end: `${todayStr}T23:59:59`,
+      };
+    }
+
     case "lastMonth": {
       const parts = getDatePartsInAppTimezone(new Date(), tz);
       const firstDay = new Date(Date.UTC(parts.year, parts.month - 2, 1));
@@ -471,6 +480,12 @@ export const getPresetDateRangeOnly = (
     case "90d": {
       const startStr = getDaysAgoInAppTimezone(89, tz);
       return { start: startStr, end: todayStr };
+    }
+
+    case "thisMonth": {
+      const parts = getDatePartsInAppTimezone(new Date(), tz);
+      const firstDayStr = `${parts.year}-${String(parts.month).padStart(2, "0")}-01`;
+      return { start: firstDayStr, end: todayStr };
     }
 
     case "lastMonth": {

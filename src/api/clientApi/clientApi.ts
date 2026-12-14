@@ -31,6 +31,7 @@ export interface ClientData {
   invoicePolicy: "ON_ATTEMPT" | "ON_SUBMIT" | "ON_DELIVERED" | string;
   allowNetting: boolean;
   enableDlr: boolean;
+  allowed_channels?: "SMPP" | "HTTP" | "BOTH";
   session: string;
   smppUsername?: string;
   smppPassword?: string;
@@ -152,5 +153,94 @@ export const getCustomerRateByClientApi = async (params: {
   const response = await api.get(`/customerRateByClient/`, {
     params: { client_id, page, page_size, ...rest },
   });
+  return response.data;
+};
+
+// --- Client HTTP SMS API Keys & Webhook Logs ---
+export interface HttpApiKeyData {
+  id: number;
+  client: number;
+  name: string;
+  key_prefix: string;
+  default_dlr_webhook_url?: string | null;
+  is_active: boolean;
+  expires_at?: string | null;
+  last_used_at?: string | null;
+  last_used_ip?: string | null;
+  createdAt: string;
+}
+
+export interface CreateHttpApiKeyPayload {
+  client: number;
+  name: string;
+  default_dlr_webhook_url?: string | null;
+  expires_at?: string | null;
+}
+
+export interface CreateHttpApiKeyResponse extends HttpApiKeyData {
+  raw_api_key: string;
+  webhook_secret: string;
+}
+
+export interface HttpDlrLogData {
+  id: number;
+  message: number;
+  message_id?: string;
+  client: number;
+  client_name?: string;
+  webhook_url: string;
+  attempt_number: number;
+  request_payload?: Record<string, any>;
+  response_status_code?: number | null;
+  response_body_preview?: string | null;
+  latency_ms?: number | null;
+  success: boolean;
+  error_message?: string | null;
+  created_at: string;
+}
+
+export const getClientHttpApiKeysApi = async (
+  clientId: number,
+): Promise<PaginatedResponse<HttpApiKeyData> | HttpApiKeyData[]> => {
+  const response = await api.get(`/api/http-api-keys/`, {
+    params: { client: clientId, page_size: 100 },
+  });
+  return response.data;
+};
+
+export const createClientHttpApiKeyApi = async (
+  data: CreateHttpApiKeyPayload,
+): Promise<CreateHttpApiKeyResponse> => {
+  const response = await api.post(`/api/http-api-keys/`, data);
+  return response.data;
+};
+
+export const revokeClientHttpApiKeyApi = async (
+  keyId: number,
+): Promise<{ status: string; id: number }> => {
+  const response = await api.post(`/api/http-api-keys/${keyId}/revoke/`);
+  return response.data;
+};
+
+export const updateClientHttpApiKeyApi = async (
+  keyId: number,
+  data: { name?: string; default_dlr_webhook_url?: string | null },
+): Promise<HttpApiKeyData> => {
+  const response = await api.patch(`/api/http-api-keys/${keyId}/`, data);
+  return response.data;
+};
+
+export const deleteClientHttpApiKeyApi = async (keyId: number): Promise<void> => {
+  await api.delete(`/api/http-api-keys/${keyId}/`);
+};
+
+export const getHttpDlrLogsApi = async (params: {
+  client?: number;
+  message_id?: string;
+  success?: string;
+  page?: number;
+  page_size?: number;
+}): Promise<PaginatedResponse<HttpDlrLogData> | HttpDlrLogData[]> => {
+  const response = await api.get(`/api/http-dlr-logs/`, { params });
   return response.data;
 };

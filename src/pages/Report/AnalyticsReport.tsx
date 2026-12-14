@@ -223,7 +223,7 @@ const getColumnLabel = (key: AnalyticsColKey, symbol: string): string => {
   }
 };
 
-type DatePresetKey = "today" | "yesterday" | "last7" | "last30" | "last60" | "last90" | "lastMonth" | "custom";
+type DatePresetKey = "today" | "yesterday" | "last7" | "thisMonth" | "last30" | "last60" | "last90" | "lastMonth" | "custom";
 
 interface DatePresetOption {
   key: DatePresetKey;
@@ -234,6 +234,7 @@ const DATE_PRESETS: DatePresetOption[] = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
   { key: "last7", label: "Last 7 Days" },
+  { key: "thisMonth", label: "This Month" },
   { key: "last30", label: "Last 30 Days" },
   { key: "last60", label: "Last 60 Days" },
   { key: "last90", label: "Last 90 Days" },

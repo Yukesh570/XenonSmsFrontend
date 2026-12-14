@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Home, Plus, Edit, Trash, ShieldPlus, Eye, Mail, Layers, ChevronDown } from "lucide-react";
+import { Home, Plus, Edit, Trash, ShieldPlus, Eye, Mail, Layers, ChevronDown, KeyRound } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -19,6 +19,7 @@ import { ClientModal } from "../../components/modals/ClientModal";
 import { ClientRoutingRateModal } from "../../components/modals/ClientRoutingRateModal";
 import IpWhitelistModal from "../../components/modals/WhiteListIPModal";
 import { ClientRateTableModal } from "../../components/modals/ClientRateTableModal";
+import { ClientHttpApiKeysModal } from "../../components/modals/ClientHttpApiKeysModal";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
@@ -99,6 +100,9 @@ const Client: React.FC = () => {
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
   const [rateModalClient, setRateModalClient] = useState<{ id: number; name: string; } | null>(null);
 
+  const [isHttpKeysModalOpen, setIsHttpKeysModalOpen] = useState(false);
+  const [httpKeysModalClient, setHttpKeysModalClient] = useState<{ id: number; name: string; allowed_channels?: "SMPP" | "HTTP" | "BOTH"; } | null>(null);
+
   // --- Context Menu State ---
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number; } | null>(null);
   const [selectedRowClient, setSelectedRowClient] = useState<ClientData | null>(null);
@@ -118,7 +122,7 @@ const Client: React.FC = () => {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Filter out any stale/invalid keys to prevent dragging index mismatches
-          const validKeys = parsed.filter(key => DEFAULT_TABLE_COLUMNS.includes(key) || DEFAULT_SEARCH_COLUMNS.includes(key) || key === "session" || key === "route" || key === "paymentTerms" || key === "invoicePolicy" || key === "allowNetting" || key === "enableDlr" || key === "smppUsername" || key === "smppPassword" || key === "bindStatus" || key === "maxTps" || key === "maxSessions" || key === "idleTimeoutSec" || key === "submitTimeoutSec" || key === "createdBy" || key === "updatedBy" || key === "createdAt" || key === "createdAt__gt_lt" || key === "maxWindowGlobal" || key === "maxWindowPerSession");
+          const validKeys = parsed.filter(key => DEFAULT_TABLE_COLUMNS.includes(key) || DEFAULT_SEARCH_COLUMNS.includes(key) || key === "session" || key === "route" || key === "paymentTerms" || key === "invoicePolicy" || key === "allowNetting" || key === "enableDlr" || key === "allowed_channels" || key === "smppUsername" || key === "smppPassword" || key === "bindStatus" || key === "maxTps" || key === "maxSessions" || key === "idleTimeoutSec" || key === "submitTimeoutSec" || key === "createdBy" || key === "updatedBy" || key === "createdAt" || key === "createdAt__gt_lt" || key === "maxWindowGlobal" || key === "maxWindowPerSession");
           if (validKeys.length > 0) return validKeys;
         }
       }
@@ -238,6 +242,12 @@ const Client: React.FC = () => {
     { label: "offline", value: "OFFLINE" },
   ];
 
+  const allowedChannelOptions: Option[] = [
+    { label: "SMPP Only", value: "SMPP" },
+    { label: "HTTP Only", value: "HTTP" },
+    { label: "SMPP & HTTP", value: "BOTH" },
+  ];
+
   const routeOptions: Option[] = [
     { label: "Direct", value: "DIRECT" },
     { label: "High Quality", value: "HIGH QUALITY" },
@@ -339,6 +349,18 @@ const Client: React.FC = () => {
     },
     { key: "allowNetting", label: "Allow Netting", type: "boolean", options: booleanOptions, filterKey: "allowNetting", render: (c) => renderBooleanBadge(c.allowNetting) },
     { key: "enableDlr", label: "Enable Dlr", type: "boolean", options: booleanOptions, isSearchable: false, render: (c) => renderBooleanBadge(c.enableDlr) },
+    {
+      key: "allowed_channels",
+      label: "Allowed Channels",
+      type: "text",
+      options: allowedChannelOptions,
+      filterKey: "allowed_channels",
+      render: (c) => (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+          {c.allowed_channels || "SMPP"}
+        </span>
+      ),
+    },
     { key: "smppUsername", label: "SMPP Username", type: "text", filterKey: "smppUsername__icontains" },
     { key: "smppPassword", label: "SMPP Password", type: "text", isSearchable: false },
 
@@ -678,6 +700,18 @@ const Client: React.FC = () => {
         icon: <Mail size={16} />,
         onClick: () => handleSendDetails(selectedRowClient),
       },
+      {
+        label: "HTTP API Keys & Webhooks",
+        icon: <KeyRound size={16} />,
+        onClick: () => {
+          setHttpKeysModalClient({
+            id: selectedRowClient.id!,
+            name: selectedRowClient.name,
+            allowed_channels: selectedRowClient.allowed_channels,
+          });
+          setIsHttpKeysModalOpen(true);
+        },
+      },
       ...(canUpdate
         ? [
           {
@@ -1006,6 +1040,13 @@ const Client: React.FC = () => {
         isOpen={isRateModalOpen}
         onClose={() => setIsRateModalOpen(false)}
         client={rateModalClient}
+      />
+
+      <ClientHttpApiKeysModal
+        isOpen={isHttpKeysModalOpen}
+        onClose={() => setIsHttpKeysModalOpen(false)}
+        client={httpKeysModalClient}
+        canUpdate={canUpdate}
       />
 
       <IpWhitelistModal

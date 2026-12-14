@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 
 // --- APIs ---
 import {
@@ -29,6 +29,7 @@ import Select from "../ui/Select";
 import Modal from "../ui/Modal";
 import ToggleSwitch from "../ui/ToggleSwitch";
 import TextArea from "../ui/TextArea";
+import { ClientHttpApiKeysModal } from "./ClientHttpApiKeysModal";
 // import MultiEmailInput from "../ui/multiEmailInput";
 
 interface ClientModalProps {
@@ -63,6 +64,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
     invoicePolicy: "ON_SUBMIT",
     allowNetting: false,
     enableDlr: true,
+    allowed_channels: "SMPP",
     ipWhitelist: "",
     hostnameWhitelist: "",
     smppUsername: "",
@@ -87,6 +89,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
   const [isGeneratingAuth, setIsGeneratingAuth] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [existingPolicyId, setExistingPolicyId] = useState<number | null>(null);
+  const [isHttpKeysModalOpen, setIsHttpKeysModalOpen] = useState(false);
 
   // --- Helper: Validate IP ---
   const isValidIp = (ip: string) => {
@@ -134,6 +137,12 @@ export const ClientModal: React.FC<ClientModalProps> = ({
     { label: "On Delivered", value: "ON_DELIVERED" },
   ];
 
+  const allowedChannelOptions: Option[] = [
+    { label: "SMPP Only", value: "SMPP" },
+    { label: "HTTP Only", value: "HTTP" },
+    { label: "SMPP & HTTP", value: "BOTH" },
+  ];
+
   // --- Fetch Global Dropdowns ---
   useEffect(() => {
     if (isOpen) {
@@ -164,6 +173,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
           invoicePolicy: "ON_SUBMIT",
           allowNetting: false,
           enableDlr: true,
+          allowed_channels: "SMPP",
           ipWhitelist: "",
           hostnameWhitelist: "",
           smppUsername: "",
@@ -195,6 +205,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
           invoicePolicy: editingClient.invoicePolicy || "ON_SUBMIT",
           allowNetting: editingClient.allowNetting,
           enableDlr: editingClient.enableDlr,
+          allowed_channels: editingClient.allowed_channels || "SMPP",
           smppUsername: editingClient.smppUsername || "",
           smppPassword: editingClient.smppPassword || "",
           internalNotes: editingClient.internalNotes || "",
@@ -644,7 +655,30 @@ export const ClientModal: React.FC<ClientModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <Select
+              label="Allowed Channels"
+              value={formData.allowed_channels}
+              onChange={(v) => handleSelect("allowed_channels", v)}
+              options={allowedChannelOptions}
+              disabled={isViewMode}
+            />
+            {editingClient?.id && (
+              <div className="flex items-center">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsHttpKeysModalOpen(true)}
+                  className="inline-flex items-center gap-2"
+                >
+                  <KeyRound size={15} />
+                  Manage HTTP API Keys &amp; Webhooks
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
             <Input
               label="SMPP Username (System ID)"
               name="smppUsername"
@@ -889,6 +923,19 @@ export const ClientModal: React.FC<ClientModalProps> = ({
           )}
         </div>
       </form>
+
+      {editingClient?.id && (
+        <ClientHttpApiKeysModal
+          isOpen={isHttpKeysModalOpen}
+          onClose={() => setIsHttpKeysModalOpen(false)}
+          client={{
+            id: editingClient.id,
+            name: editingClient.name,
+            allowed_channels: formData.allowed_channels as "SMPP" | "HTTP" | "BOTH",
+          }}
+          canUpdate={!isViewMode}
+        />
+      )}
     </Modal>
   );
 };
