@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { Copy, KeyRound, RefreshCw, ShieldOff, Trash2, Webhook } from "lucide-react";
 
@@ -6,6 +6,8 @@ import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Select from "../ui/Select";
+import ModalDataTable from "../ui/ModalDataTable";
+import ContextMenu, { type ContextMenuItem } from "../ui/ContextMenu";
 import {
   createClientHttpApiKeyApi,
   deleteClientHttpApiKeyApi,
@@ -51,6 +53,42 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logMessageIdFilter, setLogMessageIdFilter] = useState("");
   const [logSuccessFilter, setLogSuccessFilter] = useState("");
+
+  // Table state: API Keys
+  const [keyColumns, setKeyColumns] = useState<string[]>([
+    "sn",
+    "name",
+    "prefix",
+    "webhook_url",
+    "status",
+    "last_used",
+  ]);
+  const [keySortConfig, setKeySortConfig] = useState<{
+    key: string;
+    direction: "asc" | "desc";
+  } | null>(null);
+
+  // Table state: Webhook DLR Logs
+  const [logColumns, setLogColumns] = useState<string[]>([
+    "sn",
+    "message_id",
+    "webhook_url",
+    "attempt",
+    "http",
+    "latency",
+    "result",
+    "error",
+    "time",
+  ]);
+  const [logSortConfig, setLogSortConfig] = useState<{
+    key: string;
+    direction: "asc" | "desc";
+  } | null>(null);
+
+  // Context Menu state
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [selectedKeyItem, setSelectedKeyItem] = useState<HttpApiKeyData | null>(null);
+  const [selectedLogItem, setSelectedLogItem] = useState<HttpDlrLogData | null>(null);
 
   const fetchKeys = async () => {
     if (!client?.id) return;
@@ -168,14 +206,259 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
   const isHttpEnabled =
     client.allowed_channels === "HTTP" || client.allowed_channels === "BOTH";
 
+  const KEY_COLUMN_LABELS: Record<string, string> = {
+    sn: "SN",
+    name: "Name",
+    prefix: "Prefix",
+    webhook_url: "Webhook URL",
+    status: "Status",
+    last_used: "Last Used",
+  };
+
+  const LOG_COLUMN_LABELS: Record<string, string> = {
+    sn: "SN",
+    message_id: "Message ID",
+    webhook_url: "Webhook URL",
+    attempt: "Attempt",
+    http: "HTTP",
+    latency: "Latency",
+    result: "Result",
+    error: "Error",
+    time: "Time",
+  };
+
+  const handleReorderKeyColumns = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === 0 || toIndex === 0) return; // Keep SN locked
+    const updated = [...keyColumns];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    setKeyColumns(updated);
+  };
+
+  const handleReorderLogColumns = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === 0 || toIndex === 0) return; // Keep SN locked
+    const updated = [...logColumns];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    setLogColumns(updated);
+  };
+
+  const handleKeySort = (columnIndex: number) => {
+    const colKey = keyColumns[columnIndex];
+    if (!colKey || colKey === "sn") return;
+    setKeySortConfig((prev) => {
+      if (prev?.key === colKey) {
+        return prev.direction === "asc"
+          ? { key: colKey, direction: "desc" }
+          : null;
+      }
+      return { key: colKey, direction: "asc" };
+    });
+  };
+
+  const handleLogSort = (columnIndex: number) => {
+    const colKey = logColumns[columnIndex];
+    if (!colKey || colKey === "sn") return;
+    setLogSortConfig((prev) => {
+      if (prev?.key === colKey) {
+        return prev.direction === "asc"
+          ? { key: colKey, direction: "desc" }
+          : null;
+      }
+      return { key: colKey, direction: "asc" };
+    });
+  };
+
+  const sortedKeys = useMemo(() => {
+    if (!keySortConfig) return keys;
+    const { key, direction } = keySortConfig;
+    const mult = direction === "asc" ? 1 : -1;
+    return [...keys].sort((a, b) => {
+      let valA: string | number = "";
+      let valB: string | number = "";
+      switch (key) {
+        case "name":
+          valA = (a.name || "").toLowerCase();
+          valB = (b.name || "").toLowerCase();
+          break;
+        case "prefix":
+          valA = (a.key_prefix || "").toLowerCase();
+          valB = (b.key_prefix || "").toLowerCase();
+          break;
+        case "webhook_url":
+          valA = (a.default_dlr_webhook_url || "").toLowerCase();
+          valB = (b.default_dlr_webhook_url || "").toLowerCase();
+          break;
+        case "status":
+          valA = a.is_active ? 1 : 0;
+          valB = b.is_active ? 1 : 0;
+          break;
+        case "last_used":
+          valA = a.last_used_at ? new Date(a.last_used_at).getTime() : 0;
+          valB = b.last_used_at ? new Date(b.last_used_at).getTime() : 0;
+          break;
+      }
+      if (valA < valB) return -1 * mult;
+      if (valA > valB) return 1 * mult;
+      return 0;
+    });
+  }, [keys, keySortConfig]);
+
+  const sortedLogs = useMemo(() => {
+    if (!logSortConfig) return logs;
+    const { key, direction } = logSortConfig;
+    const mult = direction === "asc" ? 1 : -1;
+    return [...logs].sort((a, b) => {
+      let valA: string | number = "";
+      let valB: string | number = "";
+      switch (key) {
+        case "message_id":
+          valA = String(a.message_id || a.message || "").toLowerCase();
+          valB = String(b.message_id || b.message || "").toLowerCase();
+          break;
+        case "webhook_url":
+          valA = (a.webhook_url || "").toLowerCase();
+          valB = (b.webhook_url || "").toLowerCase();
+          break;
+        case "attempt":
+          valA = a.attempt_number ?? 0;
+          valB = b.attempt_number ?? 0;
+          break;
+        case "http":
+          valA = a.response_status_code ?? 0;
+          valB = b.response_status_code ?? 0;
+          break;
+        case "latency":
+          valA = a.latency_ms ?? 0;
+          valB = b.latency_ms ?? 0;
+          break;
+        case "result":
+          valA = a.success ? 1 : 0;
+          valB = b.success ? 1 : 0;
+          break;
+        case "error":
+          valA = (a.error_message || "").toLowerCase();
+          valB = (b.error_message || "").toLowerCase();
+          break;
+        case "time":
+          valA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          valB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          break;
+      }
+      if (valA < valB) return -1 * mult;
+      if (valA > valB) return 1 * mult;
+      return 0;
+    });
+  }, [logs, logSortConfig]);
+
+  const handleKeyContextMenu = (e: React.MouseEvent, item: HttpApiKeyData) => {
+    e.preventDefault();
+    setSelectedLogItem(null);
+    setSelectedKeyItem(item);
+    setContextMenuPos({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleLogContextMenu = (e: React.MouseEvent, item: HttpDlrLogData) => {
+    e.preventDefault();
+    setSelectedKeyItem(null);
+    setSelectedLogItem(item);
+    setContextMenuPos({ x: e.clientX, y: e.clientY });
+  };
+
+  const contextMenuItems: ContextMenuItem[] = useMemo(() => {
+    if (selectedKeyItem) {
+      const items: ContextMenuItem[] = [
+        {
+          label: "Copy Prefix",
+          icon: <Copy size={14} />,
+          onClick: () => {
+            handleCopy(selectedKeyItem.key_prefix, "Key Prefix");
+            setContextMenuPos(null);
+          },
+        },
+      ];
+      if (selectedKeyItem.default_dlr_webhook_url) {
+        items.push({
+          label: "Copy Webhook URL",
+          icon: <Copy size={14} />,
+          onClick: () => {
+            handleCopy(selectedKeyItem.default_dlr_webhook_url!, "Webhook URL");
+            setContextMenuPos(null);
+          },
+        });
+      }
+      if (canUpdate && selectedKeyItem.is_active) {
+        items.push({
+          label: "Revoke Key",
+          icon: <ShieldOff size={14} className="text-amber-500" />,
+          onClick: () => {
+            handleRevoke(selectedKeyItem.id);
+            setContextMenuPos(null);
+          },
+        });
+      }
+      if (canUpdate) {
+        items.push({
+          label: "Delete Key",
+          icon: <Trash2 size={14} />,
+          variant: "danger",
+          onClick: () => {
+            handleDelete(selectedKeyItem.id);
+            setContextMenuPos(null);
+          },
+        });
+      }
+      return items;
+    }
+
+    if (selectedLogItem) {
+      const items: ContextMenuItem[] = [
+        {
+          label: "Copy Message ID",
+          icon: <Copy size={14} />,
+          onClick: () => {
+            handleCopy(
+              String(selectedLogItem.message_id || selectedLogItem.message || ""),
+              "Message ID"
+            );
+            setContextMenuPos(null);
+          },
+        },
+      ];
+      if (selectedLogItem.webhook_url) {
+        items.push({
+          label: "Copy Webhook URL",
+          icon: <Copy size={14} />,
+          onClick: () => {
+            handleCopy(selectedLogItem.webhook_url, "Webhook URL");
+            setContextMenuPos(null);
+          },
+        });
+      }
+      if (selectedLogItem.error_message) {
+        items.push({
+          label: "Copy Error Message",
+          icon: <Copy size={14} />,
+          onClick: () => {
+            handleCopy(selectedLogItem.error_message!, "Error Message");
+            setContextMenuPos(null);
+          },
+        });
+      }
+      return items;
+    }
+
+    return [];
+  }, [selectedKeyItem, selectedLogItem, canUpdate]);
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={`HTTP SMS — ${client.name}`}
-      className="max-w-4xl"
+      className="max-w-5xl"
     >
-      <div className="space-y-4">
+      <div className="space-y-4" onClick={() => setContextMenuPos(null)}>
         {!isHttpEnabled && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
             <strong>HTTP channel is currently disabled</strong> for this client (
@@ -194,7 +477,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
             className={`flex items-center gap-2 pb-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === "keys"
                 ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary"
+                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
             }`}
           >
             <KeyRound size={15} />
@@ -206,7 +489,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
             className={`flex items-center gap-2 pb-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === "logs"
                 ? "border-primary text-primary"
-                : "border-transparent text-text-secondary hover:text-text-primary"
+                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
             }`}
           >
             <Webhook size={15} />
@@ -286,83 +569,92 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
               </form>
             )}
 
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800/60">
-                  <tr>
-                    <th className="px-3 py-2 text-left font-medium">Name</th>
-                    <th className="px-3 py-2 text-left font-medium">Prefix</th>
-                    <th className="px-3 py-2 text-left font-medium">Webhook URL</th>
-                    <th className="px-3 py-2 text-left font-medium">Status</th>
-                    <th className="px-3 py-2 text-left font-medium">Last Used</th>
-                    <th className="px-3 py-2 text-right font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {isLoadingKeys ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-6 text-center text-gray-500">
-                        Loading API keys...
-                      </td>
-                    </tr>
-                  ) : keys.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-6 text-center text-gray-500">
-                        No HTTP API keys created for this client yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    keys.map((k) => (
-                      <tr key={k.id}>
-                        <td className="px-3 py-2 font-medium">{k.name}</td>
-                        <td className="px-3 py-2 font-mono text-xs">{k.key_prefix}...</td>
-                        <td className="px-3 py-2 text-xs max-w-[220px] truncate" title={k.default_dlr_webhook_url || ""}>
-                          {k.default_dlr_webhook_url || "-"}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                              k.is_active
-                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
-                            }`}
+            <ModalDataTable
+              data={sortedKeys}
+              headers={keyColumns.map((c) => KEY_COLUMN_LABELS[c] || c)}
+              columnKeys={keyColumns}
+              onReorderColumns={handleReorderKeyColumns}
+              onSort={handleKeySort}
+              sortColumnIndex={
+                keySortConfig
+                  ? keyColumns.findIndex((c) => c === keySortConfig.key)
+                  : null
+              }
+              sortDirection={keySortConfig?.direction || null}
+              isLoading={isLoadingKeys}
+              serverSide={false}
+              storageKey="client_http_api_keys_table"
+              resizableColumns={true}
+              emptyMessage="No HTTP API keys created for this client yet."
+              renderRow={(k, index) => (
+                <tr
+                  key={k.id}
+                  onContextMenu={(e) => handleKeyContextMenu(e, k)}
+                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
+                >
+                  {keyColumns.map((colKey) => {
+                    switch (colKey) {
+                      case "sn":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 text-xs text-gray-500 text-center"
                           >
-                            {k.is_active ? "Active" : "Revoked"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-xs text-gray-500">
-                          {k.last_used_at ? formatDateTime(k.last_used_at) : "Never"}
-                        </td>
-                        <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
-                          {canUpdate && k.is_active && (
-                            <button
-                              type="button"
-                              onClick={() => handleRevoke(k.id)}
-                              className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline"
-                              title="Revoke key"
+                            {index + 1}
+                          </td>
+                        );
+                      case "name":
+                        return (
+                          <td key={colKey} className="px-3 py-2 font-medium">
+                            {k.name}
+                          </td>
+                        );
+                      case "prefix":
+                        return (
+                          <td key={colKey} className="px-3 py-2 font-mono text-xs">
+                            {k.key_prefix}...
+                          </td>
+                        );
+                      case "webhook_url":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 text-xs truncate"
+                            title={k.default_dlr_webhook_url || ""}
+                          >
+                            {k.default_dlr_webhook_url || "-"}
+                          </td>
+                        );
+                      case "status":
+                        return (
+                          <td key={colKey} className="px-3 py-2">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                                k.is_active
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                  : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
+                              }`}
                             >
-                              <ShieldOff size={13} />
-                              Revoke
-                            </button>
-                          )}
-                          {canUpdate && (
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(k.id)}
-                              className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline"
-                              title="Delete key"
-                            >
-                              <Trash2 size={13} />
-                              Delete
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                              {k.is_active ? "Active" : "Revoked"}
+                            </span>
+                          </td>
+                        );
+                      case "last_used":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap"
+                          >
+                            {k.last_used_at ? formatDateTime(k.last_used_at) : "Never"}
+                          </td>
+                        );
+                      default:
+                        return null;
+                    }
+                  })}
+                </tr>
+              )}
+            />
           </div>
         )}
 
@@ -397,68 +689,114 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
               </Button>
             </div>
 
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
-                <thead className="bg-gray-50 dark:bg-gray-800/60">
-                  <tr>
-                    <th className="px-3 py-2 text-left font-medium">Message ID</th>
-                    <th className="px-3 py-2 text-left font-medium">Webhook URL</th>
-                    <th className="px-3 py-2 text-left font-medium">Attempt</th>
-                    <th className="px-3 py-2 text-left font-medium">HTTP</th>
-                    <th className="px-3 py-2 text-left font-medium">Latency</th>
-                    <th className="px-3 py-2 text-left font-medium">Result</th>
-                    <th className="px-3 py-2 text-left font-medium">Error</th>
-                    <th className="px-3 py-2 text-left font-medium">Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {isLoadingLogs ? (
-                    <tr>
-                      <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
-                        Loading webhook logs...
-                      </td>
-                    </tr>
-                  ) : logs.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-3 py-6 text-center text-gray-500">
-                        No webhook delivery attempts recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    logs.map((log) => (
-                      <tr key={log.id}>
-                        <td className="px-3 py-2 font-mono">{log.message_id || log.message}</td>
-                        <td className="px-3 py-2 max-w-[200px] truncate" title={log.webhook_url}>
-                          {log.webhook_url}
-                        </td>
-                        <td className="px-3 py-2">#{log.attempt_number}</td>
-                        <td className="px-3 py-2">{log.response_status_code ?? "-"}</td>
-                        <td className="px-3 py-2">
-                          {log.latency_ms != null ? `${log.latency_ms} ms` : "-"}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium ${
-                              log.success
-                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
-                            }`}
+            <ModalDataTable
+              data={sortedLogs}
+              headers={logColumns.map((c) => LOG_COLUMN_LABELS[c] || c)}
+              columnKeys={logColumns}
+              onReorderColumns={handleReorderLogColumns}
+              onSort={handleLogSort}
+              sortColumnIndex={
+                logSortConfig
+                  ? logColumns.findIndex((c) => c === logSortConfig.key)
+                  : null
+              }
+              sortDirection={logSortConfig?.direction || null}
+              isLoading={isLoadingLogs}
+              serverSide={false}
+              storageKey="client_http_dlr_logs_table"
+              resizableColumns={true}
+              emptyMessage="No webhook delivery attempts recorded yet."
+              renderRow={(log, index) => (
+                <tr
+                  key={log.id}
+                  onContextMenu={(e) => handleLogContextMenu(e, log)}
+                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors text-xs"
+                >
+                  {logColumns.map((colKey) => {
+                    switch (colKey) {
+                      case "sn":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 text-gray-500 text-center"
                           >
-                            {log.success ? "Success" : "Failed"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 max-w-[200px] truncate text-rose-600">
-                          {log.error_message || "-"}
-                        </td>
-                        <td className="px-3 py-2 text-gray-500 whitespace-nowrap">
-                          {formatDateTime(log.created_at)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                            {index + 1}
+                          </td>
+                        );
+                      case "message_id":
+                        return (
+                          <td key={colKey} className="px-3 py-2 font-mono">
+                            {log.message_id || log.message}
+                          </td>
+                        );
+                      case "webhook_url":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 truncate"
+                            title={log.webhook_url}
+                          >
+                            {log.webhook_url}
+                          </td>
+                        );
+                      case "attempt":
+                        return (
+                          <td key={colKey} className="px-3 py-2">
+                            #{log.attempt_number}
+                          </td>
+                        );
+                      case "http":
+                        return (
+                          <td key={colKey} className="px-3 py-2">
+                            {log.response_status_code ?? "-"}
+                          </td>
+                        );
+                      case "latency":
+                        return (
+                          <td key={colKey} className="px-3 py-2">
+                            {log.latency_ms != null ? `${log.latency_ms} ms` : "-"}
+                          </td>
+                        );
+                      case "result":
+                        return (
+                          <td key={colKey} className="px-3 py-2">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium ${
+                                log.success
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                  : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
+                              }`}
+                            >
+                              {log.success ? "Success" : "Failed"}
+                            </span>
+                          </td>
+                        );
+                      case "error":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 truncate text-rose-600"
+                            title={log.error_message || ""}
+                          >
+                            {log.error_message || "-"}
+                          </td>
+                        );
+                      case "time":
+                        return (
+                          <td
+                            key={colKey}
+                            className="px-3 py-2 text-gray-500 whitespace-nowrap"
+                          >
+                            {formatDateTime(log.created_at)}
+                          </td>
+                        );
+                      default:
+                        return null;
+                    }
+                  })}
+                </tr>
+              )}
+            />
           </div>
         )}
 
@@ -468,6 +806,16 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
           </Button>
         </div>
       </div>
+
+      <ContextMenu
+        position={contextMenuPos}
+        items={contextMenuItems}
+        onClose={() => {
+          setContextMenuPos(null);
+          setSelectedKeyItem(null);
+          setSelectedLogItem(null);
+        }}
+      />
     </Modal>
   );
 };
