@@ -388,6 +388,17 @@ const allColumns: ColumnConfig[] = [
       filterKey: "effectiveSenderId__icontains",
     },
     {
+      key: "final_vendor_sender_id",
+      label: "Final Vendor Sender ID",
+      type: "text",
+      filterKey: "final_vendor_sender_id__icontains",
+      render: (data: DetailedReportData) => (
+        <span className="font-mono text-sm font-medium text-indigo-600 dark:text-indigo-400">
+          {data.final_vendor_sender_id || (data as any).finalVendorSenderId || (data as any).effective_sender_id || (data as any).effectiveSenderId || data.senderId || "-"}
+        </span>
+      ),
+    },
+    {
       key: "effective_destination",
       label: "Effective Destination",
       type: "text",
@@ -399,13 +410,13 @@ const allColumns: ColumnConfig[] = [
       ),
     },
     {
-      key: "final_vendor_sender_id",
-      label: "Final Vendor Sender ID",
+      key: "final_vendor_destination",
+      label: "Final Vendor Destination",
       type: "text",
-      filterKey: "final_vendor_sender_id__icontains",
-      render: (data: DetailedReportData) => (
+      filterKey: "final_vendor_destination__icontains",
+      render: (log) => (
         <span className="font-mono text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          {data.final_vendor_sender_id || (data as any).finalVendorSenderId || (data as any).effective_sender_id || (data as any).effectiveSenderId || data.senderId || "-"}
+          {log.final_vendor_destination || log.finalVendorDestination || log.effective_destination || (log as any).effectiveDestination || log.destination || "-"}
         </span>
       ),
     },
@@ -426,7 +437,7 @@ const allColumns: ColumnConfig[] = [
 
     {
       key: "content",
-      label: "Content",
+      label: "Text",
       type: "text",
       filterKey: "text__icontains",
       render: (log) => (
@@ -498,17 +509,6 @@ const allColumns: ColumnConfig[] = [
         >
           {log.final_vendor_text || log.finalVendorMessageText || log.effective_text || (log as any).effectiveMessageText || log.content || "-"}
         </div>
-      ),
-    },
-    {
-      key: "final_vendor_destination",
-      label: "Final Vendor Destination",
-      type: "text",
-      filterKey: "final_vendor_destination__icontains",
-      render: (log) => (
-        <span className="font-mono text-sm font-medium text-indigo-600 dark:text-indigo-400">
-          {log.final_vendor_destination || log.finalVendorDestination || log.effective_destination || (log as any).effectiveDestination || log.destination || "-"}
-        </span>
       ),
     },
     {
