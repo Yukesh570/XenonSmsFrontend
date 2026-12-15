@@ -332,23 +332,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Presence heartbeat: sends lightweight POST /sessions/heartbeat/ every 45s
   // while the app tab is visible. Separate from human activity / idle timeout.
+  // Coordinated across all tabs via localStorage so opening N tabs still sends
+  // only ~1 heartbeat per 45s for the browser session.
   useEffect(() => {
     if (!isAuthenticated) {
       return;
     }
 
-    let lastHeartbeatSentAt = 0;
-    const MIN_HEARTBEAT_GAP_MS = 20 * 1000;
+    const HEARTBEAT_STORAGE_KEY = "lastHeartbeatSentAt";
+    const MIN_HEARTBEAT_GAP_MS = 35 * 1000;
 
     const sendHeartbeat = () => {
       if (document.hidden || !localStorage.getItem("accessToken")) {
         return;
       }
       const now = Date.now();
-      if (now - lastHeartbeatSentAt < MIN_HEARTBEAT_GAP_MS) {
-        return;
+      try {
+        const lastSent = Number(localStorage.getItem(HEARTBEAT_STORAGE_KEY) || 0);
+        if (now - lastSent < MIN_HEARTBEAT_GAP_MS) {
+          return;
+        }
+        localStorage.setItem(HEARTBEAT_STORAGE_KEY, String(now));
+      } catch {
+        // Ignore storage errors and proceed
       }
-      lastHeartbeatSentAt = now;
       api.post("/sessions/heartbeat/", {}).catch(() => {
         // Non-blocking; 401/revocation is already handled by axiosInstance interceptor
       });

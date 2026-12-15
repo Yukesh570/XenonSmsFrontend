@@ -1271,6 +1271,12 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
                             backgroundColor: isDark ? "#1f2937" : "#fff",
                             borderColor: isDark ? "#374151" : "#e5e7eb",
                             borderRadius: "0.5rem",
+                            color: isDark ? "#f3f4f6" : "#111827",
+                          }}
+                          labelStyle={{
+                            color: isDark ? "#f9fafb" : "#111827",
+                            fontWeight: 600,
+                            marginBottom: 2,
                           }}
                           itemStyle={{ color: "var(--color-primary)", fontWeight: 600 }}
                           labelFormatter={formatTooltipLabel}
@@ -1329,8 +1335,16 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
                       backgroundColor: isDark ? "#1f2937" : "#fff",
                       borderColor: isDark ? "#374151" : "#e5e7eb",
                       borderRadius: "0.5rem",
+                      color: isDark ? "#f3f4f6" : "#111827",
                     }}
-                    itemStyle={{ fontWeight: 600 }}
+                    labelStyle={{
+                      color: isDark ? "#f9fafb" : "#111827",
+                      fontWeight: 600,
+                    }}
+                    itemStyle={{
+                      color: isDark ? "#f3f4f6" : "#111827",
+                      fontWeight: 600,
+                    }}
                     formatter={(value) => `${value}%`}
                   />
                   <Legend
