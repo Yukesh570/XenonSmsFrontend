@@ -104,6 +104,18 @@ export interface AdminUserSessionsDetailResponse {
   redisHealthy: boolean;
 }
 
+const cleanQueryParams = (
+  params: Record<string, string | number | boolean | undefined> = {}
+): Record<string, string | number | boolean> => {
+  const cleanParams: Record<string, string | number | boolean> = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== "") {
+      cleanParams[k] = v;
+    }
+  });
+  return cleanParams;
+};
+
 export const getAdminSessionOverviewApi = async (): Promise<SessionOverviewData> => {
   const res = await api.get("/admin/sessions/overview/");
   return res.data;
@@ -112,26 +124,14 @@ export const getAdminSessionOverviewApi = async (): Promise<SessionOverviewData>
 export const getAdminActiveSessionsApi = async (
   params: Record<string, string | number | boolean | undefined> = {}
 ): Promise<AdminActiveSessionsResponse> => {
-  const cleanParams: Record<string, any> = {};
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && String(v).trim() !== "") {
-      cleanParams[k] = v;
-    }
-  });
-  const res = await api.get("/admin/sessions/active/", { params: cleanParams });
+  const res = await api.get("/admin/sessions/active/", { params: cleanQueryParams(params) });
   return res.data;
 };
 
 export const getAdminSessionHistoryApi = async (
   params: Record<string, string | number | undefined> = {}
 ): Promise<AdminSessionHistoryResponse> => {
-  const cleanParams: Record<string, any> = {};
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && String(v).trim() !== "") {
-      cleanParams[k] = v;
-    }
-  });
-  const res = await api.get("/admin/sessions/history/", { params: cleanParams });
+  const res = await api.get("/admin/sessions/history/", { params: cleanQueryParams(params) });
   return res.data;
 };
 
@@ -139,6 +139,26 @@ export const getAdminUserSessionsDetailApi = async (
   userId: number
 ): Promise<AdminUserSessionsDetailResponse> => {
   const res = await api.get(`/admin/users/${userId}/sessions/`);
+  return res.data;
+};
+
+export const getAdminUserLoginHistoryApi = async (
+  userId: number,
+  params: Record<string, string | number | undefined> = {}
+): Promise<AdminSessionHistoryResponse> => {
+  const res = await api.get(`/admin/users/${userId}/login-history/`, {
+    params: cleanQueryParams(params),
+  });
+  return res.data;
+};
+
+export const getAdminUserSecurityActivityApi = async (
+  userId: number,
+  params: Record<string, string | number | undefined> = {}
+): Promise<AdminSessionHistoryResponse> => {
+  const res = await api.get(`/admin/users/${userId}/security-activity/`, {
+    params: cleanQueryParams(params),
+  });
   return res.data;
 };
 

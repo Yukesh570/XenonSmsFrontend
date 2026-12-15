@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { LogOut, Monitor, Smartphone, Tablet, Terminal } from "lucide-react";
-import type {
-  AdminSessionRecord,
-  AdminUserSessionsDetailResponse,
-  SessionAuditRecord,
+import {
+  getAdminUserLoginHistoryApi,
+  getAdminUserSecurityActivityApi,
+  type AdminSessionRecord,
+  type AdminUserSessionsDetailResponse,
+  type SessionAuditRecord,
 } from "../../../api/sessionControlApi/sessionControlApi";
 import { formatDateTime } from "../../../helper/dateFormatter";
 import Modal from "../../ui/Modal";
@@ -63,6 +65,92 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
   const [historySort, setHistorySort] = useState<{ key: string; direction: "asc" | "desc" } | null>(
     null
   );
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
+  const [historyRows, setHistoryRows] = useState<SessionAuditRecord[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const [securityPage, setSecurityPage] = useState(1);
+  const [securityPageSize, setSecurityPageSize] = useState(10);
+  const [securityRows, setSecurityRows] = useState<SessionAuditRecord[]>([]);
+  const [securityTotal, setSecurityTotal] = useState(0);
+  const [securityLoading, setSecurityLoading] = useState(false);
+
+  const targetUserId = drawerData?.profile?.id;
+
+  // Reset pagination/sort when opening for a different user
+  useEffect(() => {
+    setHistoryPage(1);
+    setSecurityPage(1);
+    setHistorySort(null);
+  }, [targetUserId]);
+
+  const orderingFieldMap: Record<string, string> = {
+    eventType: "eventType",
+    browser: "browser",
+    actor: "actor__username",
+    outcome: "outcome",
+    createdAt: "createdAt",
+  };
+
+  const orderingParam = historySort
+    ? `${historySort.direction === "desc" ? "-" : ""}${orderingFieldMap[historySort.key] || historySort.key}`
+    : "-createdAt";
+
+  useEffect(() => {
+    if (!isOpen || !targetUserId || drawerTab !== "history") return;
+    let cancelled = false;
+    setHistoryLoading(true);
+    getAdminUserLoginHistoryApi(targetUserId, {
+      page: historyPage,
+      page_size: historyPageSize,
+      ordering: orderingParam,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setHistoryRows(res.results || []);
+        setHistoryTotal(res.count || 0);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setHistoryRows([]);
+        setHistoryTotal(0);
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, targetUserId, drawerTab, historyPage, historyPageSize, orderingParam]);
+
+  useEffect(() => {
+    if (!isOpen || !targetUserId || drawerTab !== "security") return;
+    let cancelled = false;
+    setSecurityLoading(true);
+    getAdminUserSecurityActivityApi(targetUserId, {
+      page: securityPage,
+      page_size: securityPageSize,
+      ordering: orderingParam,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setSecurityRows(res.results || []);
+        setSecurityTotal(res.count || 0);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSecurityRows([]);
+        setSecurityTotal(0);
+      })
+      .finally(() => {
+        if (!cancelled) setSecurityLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, targetUserId, drawerTab, securityPage, securityPageSize, orderingParam]);
 
   const modalTabs = [
     { id: "profile" as DrawerTab, label: "Profile" },
@@ -74,30 +162,6 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
     { id: "history" as DrawerTab, label: "Login History" },
     { id: "security" as DrawerTab, label: "Security Activity" },
   ];
-
-  const sortedLoginHistory = useMemo(() => {
-    const list = [...(drawerData?.loginHistory || [])];
-    if (!historySort) return list;
-    return list.sort((a, b) => {
-      const valA = String((a as unknown as Record<string, unknown>)[historySort.key] ?? "");
-      const valB = String((b as unknown as Record<string, unknown>)[historySort.key] ?? "");
-      return historySort.direction === "asc"
-        ? valA.localeCompare(valB)
-        : valB.localeCompare(valA);
-    });
-  }, [drawerData?.loginHistory, historySort]);
-
-  const sortedSecurityActivity = useMemo(() => {
-    const list = [...(drawerData?.securityActivity || [])];
-    if (!historySort) return list;
-    return list.sort((a, b) => {
-      const valA = String((a as unknown as Record<string, unknown>)[historySort.key] ?? "");
-      const valB = String((b as unknown as Record<string, unknown>)[historySort.key] ?? "");
-      return historySort.direction === "asc"
-        ? valA.localeCompare(valB)
-        : valB.localeCompare(valA);
-    });
-  }, [drawerData?.securityActivity, historySort]);
 
   const loginHistoryKeys = ["sn", "eventType", "browser", "ipAddress", "reason", "createdAt"];
   const securityKeys = ["sn", "eventType", "actor", "outcome", "reason", "ipAddress", "createdAt"];
@@ -243,19 +307,28 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
 
               {drawerTab === "history" && (
                 <ModalDataTable
-                  data={sortedLoginHistory}
+                  data={historyRows}
                   headers={["S.N.", "Event", "Device / OS", "IP / Location", "Reason", "Timestamp"]}
                   columnKeys={loginHistoryKeys}
                   storageKey="admin_session_modal_login_history"
-                  serverSide={false}
+                  serverSide={true}
+                  isLoading={historyLoading}
+                  totalItems={historyTotal}
+                  currentPage={historyPage}
+                  rowsPerPage={historyPageSize}
+                  onPageChange={setHistoryPage}
+                  onRowsPerPageChange={(rows) => {
+                    setHistoryPageSize(rows);
+                    setHistoryPage(1);
+                  }}
                   sortColumnIndex={
                     historySort ? loginHistoryKeys.indexOf(historySort.key) : null
                   }
                   sortDirection={historySort?.direction || null}
                   onSort={(colIdx) => {
-                    if (colIdx === 0) return;
                     const key = loginHistoryKeys[colIdx];
-                    if (!key) return;
+                    if (!key || !orderingFieldMap[key]) return;
+                    setHistoryPage(1);
                     setHistorySort((prev) =>
                       prev?.key === key
                         ? { key, direction: prev.direction === "asc" ? "desc" : "asc" }
@@ -266,7 +339,7 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
                   renderRow={(ev: SessionAuditRecord, idx: number) => (
                     <tr key={ev.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                       <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
-                        {idx + 1}
+                        {(historyPage - 1) * historyPageSize + idx + 1}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <StatusBadge status={ev.eventType} />
@@ -298,19 +371,28 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
 
               {drawerTab === "security" && (
                 <ModalDataTable
-                  data={sortedSecurityActivity}
+                  data={securityRows}
                   headers={["S.N.", "Event", "Actor", "Outcome", "Reason", "IP", "Timestamp"]}
                   columnKeys={securityKeys}
                   storageKey="admin_session_modal_security_activity"
-                  serverSide={false}
+                  serverSide={true}
+                  isLoading={securityLoading}
+                  totalItems={securityTotal}
+                  currentPage={securityPage}
+                  rowsPerPage={securityPageSize}
+                  onPageChange={setSecurityPage}
+                  onRowsPerPageChange={(rows) => {
+                    setSecurityPageSize(rows);
+                    setSecurityPage(1);
+                  }}
                   sortColumnIndex={
                     historySort ? securityKeys.indexOf(historySort.key) : null
                   }
                   sortDirection={historySort?.direction || null}
                   onSort={(colIdx) => {
-                    if (colIdx === 0) return;
                     const key = securityKeys[colIdx];
-                    if (!key) return;
+                    if (!key || !orderingFieldMap[key]) return;
+                    setSecurityPage(1);
                     setHistorySort((prev) =>
                       prev?.key === key
                         ? { key, direction: prev.direction === "asc" ? "desc" : "asc" }
@@ -321,7 +403,7 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
                   renderRow={(ev: SessionAuditRecord, idx: number) => (
                     <tr key={ev.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                       <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
-                        {idx + 1}
+                        {(securityPage - 1) * securityPageSize + idx + 1}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <StatusBadge status={ev.eventType} />
