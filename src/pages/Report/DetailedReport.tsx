@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Home, Eye, Download } from "lucide-react";
+import { Home, Eye, Download, FileText } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -9,6 +9,7 @@ import {
   type DetailedReportData,
 } from "../../api/reportApi/detailedReportApi";
 import { DetailedReportModal } from "../../components/modals/Report/DetailedReportModal";
+import { HttpDlrLogsModal } from "../../components/modals/Report/HttpDlrLogsModal";
 import { handleCsvExportWithApi } from "../../helper/csvExport";
 
 import Input from "../../components/ui/Input";
@@ -189,6 +190,8 @@ const DetailedReport: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewLog, setViewLog] = useState<DetailedReportData | null>(null);
+  const [isDlrModalOpen, setIsDlrModalOpen] = useState(false);
+  const [dlrMessageId, setDlrMessageId] = useState<string | null>(null);
 
   const [contextMenuPos, setContextMenuPos] = useState<{
     x: number;
@@ -315,9 +318,23 @@ const allColumns: ColumnConfig[] = [
       label: "Submission Channel",
       type: "text",
       filterKey: "message__submission_channel__icontains",
-      render: (log) => (
-        <span className="font-mono text-xs">{log.submission_channel || "-"}</span>
-      ),
+      render: (log) => {
+        const channel = log.submission_channel?.toUpperCase();
+        if (!channel) return <span>-</span>;
+        const badgeClass =
+          channel === "HTTP"
+            ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+            : channel === "SMPP"
+              ? "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300"
+              : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
+        return (
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}`}
+          >
+            {channel}
+          </span>
+        );
+      },
     },
     {
       key: "client_reference_id",
@@ -1049,6 +1066,18 @@ const allColumns: ColumnConfig[] = [
           setIsModalOpen(true);
         },
       },
+      ...(selectedRowLog.submission_channel === "HTTP"
+        ? [
+            {
+              label: "View HTTP DLR Logs",
+              icon: <FileText size={16} />,
+              onClick: () => {
+                setDlrMessageId(selectedRowLog.text_message_id || null);
+                setIsDlrModalOpen(true);
+              },
+            },
+          ]
+        : []),
       {
         label: "Download CSV Report",
         icon: <Download size={16} />,
@@ -1331,6 +1360,12 @@ const allColumns: ColumnConfig[] = [
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         viewLog={viewLog}
+      />
+
+      <HttpDlrLogsModal
+        isOpen={isDlrModalOpen}
+        onClose={() => setIsDlrModalOpen(false)}
+        messageId={dlrMessageId}
       />
     </div>
   );

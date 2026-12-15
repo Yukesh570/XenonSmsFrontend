@@ -315,7 +315,7 @@ export const CompanyModal: React.FC<CompanyModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-6 max-h-[80vh] overflow-y-auto px-1"
+        className="space-y-6 px-1"
         noValidate
       >
         {/* Identity & Contacts */}

@@ -408,7 +408,6 @@ export function DataTable<T extends Record<string, any> = any>({
       norm === "SERIALNUMBER" ||
       norm === "#" ||
       norm === "NO" ||
-      norm === "ID" ||
       norm === "SEQ"
     );
   };
@@ -421,11 +420,11 @@ export function DataTable<T extends Record<string, any> = any>({
         : 1
       : 0;
   const hasSnColumn = lockedCount > 0;
-  const columnOffset = hasSnColumn ? 1 : 0;
+  const columnOffset = lockedCount;
 
   // Drag Handlers
   const handleDragStart = (e: React.DragEvent, index: number) => {
-    if (hasSnColumn && index === 0) return;
+    if (index < lockedCount) return;
     hasDraggedRef.current = true;
     setDraggedHeaderIdx(index);
     e.dataTransfer.effectAllowed = "move";
@@ -434,7 +433,7 @@ export function DataTable<T extends Record<string, any> = any>({
 
   const handleDragOver = (e: React.DragEvent, index: number) => {
     if (
-      (hasSnColumn && index === 0) ||
+      index < lockedCount ||
       draggedHeaderIdx === null ||
       draggedHeaderIdx === index
     ) {
@@ -455,7 +454,7 @@ export function DataTable<T extends Record<string, any> = any>({
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) {
+    if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget as Node)) {
       setDragOverHeaderIdx(null);
       setDropSide(null);
     }
@@ -465,7 +464,7 @@ export function DataTable<T extends Record<string, any> = any>({
     e.preventDefault();
     if (
       draggedHeaderIdx !== null &&
-      (!hasSnColumn || index !== 0) &&
+      index >= lockedCount &&
       draggedHeaderIdx !== index &&
       onReorderColumns
     ) {
@@ -645,7 +644,7 @@ export function DataTable<T extends Record<string, any> = any>({
     index: number,
     header: string
   ) => {
-    if (hasSnColumn && index === 0) return;
+    if (index < lockedCount) return;
     e.stopPropagation();
     e.preventDefault();
 
@@ -920,7 +919,7 @@ export function DataTable<T extends Record<string, any> = any>({
                       minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getMinHeaderWidth(header, i)}px`,
                       maxWidth: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "75px" : undefined,
                     }}
-                    className={`group ${isSn ? "w-12 min-w-[48px] max-w-[48px] !px-1 border-r" : isCompact ? "w-16 min-w-[55px] max-w-[75px] px-2" : "px-3"} py-2.5 text-center text-xs font-medium uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 whitespace-nowrap transition-all select-none relative ${
+                    className={`group ${isSn ? "w-12 min-w-[48px] max-w-[48px] !px-1 border-r" : isCompact ? "w-16 min-w-[55px] max-w-[75px] px-2" : "px-3"} py-2.5 text-center text-xs font-medium uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 whitespace-nowrap transition-colors select-none relative ${
                       !colWidth && !isSn && !isCompact ? "min-w-[80px]" : ""
                     } ${
                       isSorted

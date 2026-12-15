@@ -468,7 +468,7 @@ export const VendorModal: React.FC<VendorModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-5 max-h-[80vh] overflow-y-auto px-1"
+        className="space-y-5 px-1"
         noValidate
       >
 

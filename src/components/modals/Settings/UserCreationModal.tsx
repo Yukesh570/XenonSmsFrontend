@@ -380,7 +380,7 @@ export const UserCreationModal: React.FC<UserCreationModalProps> = ({
                   type="button"
                   variant="secondary"
                   onClick={() => setIsDeactivateModalOpen(true)}
-                  className="mb-0.5 flex items-center gap-1.5 whitespace-nowrap"
+                  className="flex items-center gap-1.5 whitespace-nowrap"
                   title="View deactivation details"
                 >
                   <Eye className="w-4 h-4" />

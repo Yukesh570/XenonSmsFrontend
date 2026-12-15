@@ -26,7 +26,7 @@ export const SmsMessagePartModal: React.FC<SmsMessagePartModalProps> = ({
       title="Message Segment Details"
       className="max-w-4xl"
     >
-      <div className="space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar px-1">
+      <div className="space-y-5 px-1">
         
         {/* Segment Identity & Status */}
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">

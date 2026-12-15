@@ -355,7 +355,7 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
       }
       className="max-w-xl"
     >
-      <div className="space-y-4 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar">
+      <div className="space-y-4 px-1">
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
           <legend className="text-sm font-semibold text-primary px-2">
             Configuration

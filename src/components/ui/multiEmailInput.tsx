@@ -163,6 +163,9 @@ const MultiEmailInput: React.FC<MultiEmailInputProps> = ({
     setInputValue(emailToEdit);
     setIsOpen(false);
     setTimeout(() => {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
+      }
       const input = document.getElementById(`${name}-input`) as HTMLInputElement;
       input?.focus();
     }, 10);
@@ -257,6 +260,11 @@ const MultiEmailInput: React.FC<MultiEmailInputProps> = ({
               type="text"
               autoComplete="off"
               className="flex-1 min-w-[100px] outline-none border-none focus:ring-0 p-0 text-xs sm:text-sm bg-transparent text-text-primary dark:text-white placeholder-gray-400 dark:placeholder-gray-500 disabled:cursor-not-allowed"
+              style={
+                inputValue
+                  ? { minWidth: `${Math.max(inputValue.length + 2, 12)}ch` }
+                  : undefined
+              }
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}

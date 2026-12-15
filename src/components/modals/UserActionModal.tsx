@@ -1,7 +1,7 @@
 import React from "react";
-import { ArrowRight, History } from "lucide-react";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
+import Input from "../ui/Input";
 import { type UserActionData } from "../../api/userActionApi/LogApi";
 import { formatDateTime } from "../../helper/dateFormatter";
 
@@ -14,10 +14,7 @@ interface UserActionModalProps {
 interface ParsedFieldRow {
   field: string;
   label: string;
-  before?: string;
-  after?: string;
-  value?: string;
-  isDiff: boolean;
+  value: string;
 }
 
 const UPPERCASE_TOKENS = new Set([
@@ -58,9 +55,19 @@ const formatFieldLabel = (raw: string): string => {
     .join(" ");
 };
 
+const formatFieldValue = (raw: string): string => {
+  const val = raw.trim();
+  const arrowMatch = val.match(/^.*?\s*->\s*(.+)$/);
+  if (arrowMatch) return arrowMatch[1].trim();
+  const setToMatch = val.match(/^set to\s+(.+)$/i);
+  if (setToMatch) return setToMatch[1].trim();
+  if (/^cleared\b/i.test(val)) return "-";
+  return val;
+};
+
 const parseActionDetails = (
   action?: string
-): { summary: string; rows: ParsedFieldRow[]; hasDiff: boolean } | null => {
+): { summary: string; rows: ParsedFieldRow[] } | null => {
   const text = (action || "").trim();
   const match = text.match(/^(.*?)\s*\(([^()]+)\)\.?$/);
   if (!match) return null;
@@ -72,29 +79,14 @@ const parseActionDetails = (
   if (parts.length === 0) return null;
 
   const rows: ParsedFieldRow[] = [];
-  let hasDiff = false;
 
   for (const part of parts) {
-    const diffMatch = part.match(/^([^:]+):\s*(.*?)\s*->\s*(.*)$/);
-    if (diffMatch) {
-      hasDiff = true;
-      rows.push({
-        field: diffMatch[1].trim(),
-        label: formatFieldLabel(diffMatch[1]),
-        before: diffMatch[2].trim(),
-        after: diffMatch[3].trim(),
-        isDiff: true,
-      });
-      continue;
-    }
-
     const kvMatch = part.match(/^([^:]+):\s*(.*)$/);
     if (kvMatch) {
       rows.push({
         field: kvMatch[1].trim(),
         label: formatFieldLabel(kvMatch[1]),
-        value: kvMatch[2].trim(),
-        isDiff: false,
+        value: formatFieldValue(kvMatch[2]),
       });
       continue;
     }
@@ -103,7 +95,7 @@ const parseActionDetails = (
     return null;
   }
 
-  return rows.length > 0 ? { summary, rows, hasDiff } : null;
+  return rows.length > 0 ? { summary, rows } : null;
 };
 
 export const UserActionModal: React.FC<UserActionModalProps> = ({
@@ -122,127 +114,68 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
       title="Log Details"
       className="max-w-2xl"
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              Username
-            </label>
-            <div className="mt-1 text-sm text-text-primary dark:text-white font-mono">
-              {viewLog.username}
+      <div className="space-y-5">
+        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+          <legend className="text-sm font-semibold text-primary px-2">
+            Log Information
+          </legend>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              id="user-action-username"
+              label="Username"
+              value={viewLog.username || "-"}
+              disabled
+            />
+            <Input
+              id="user-action-module"
+              label="Module"
+              value={viewLog.title || "-"}
+              disabled
+            />
+            <div className="md:col-span-2">
+              <Input
+                id="user-action-time"
+                label="Time"
+                value={formatDateTime(viewLog.createdAt)}
+                disabled
+              />
             </div>
           </div>
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              Module
-            </label>
-            <div className="mt-1 text-sm text-text-primary dark:text-white">
-              {viewLog.title}
-            </div>
-          </div>
-          <div className="col-span-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              Time
-            </label>
-            <div className="mt-1 flex items-center gap-1.5 text-sm text-text-primary dark:text-white">
-              <History size={14} className="text-orange-400" />
-              {formatDateTime(viewLog.createdAt)}
-            </div>
-          </div>
-        </div>
+        </fieldset>
 
-        <div className="pt-2">
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+        <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+          <legend className="text-sm font-semibold text-primary px-2">
             Action Details
-          </label>
+          </legend>
 
           {parsed ? (
-            <div className="mt-2 space-y-3">
-              <div className="px-3.5 py-2.5 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-medium text-text-primary dark:text-white">
-                {parsed.summary}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <Input
+                  id="user-action-summary"
+                  label="Summary"
+                  value={parsed.summary}
+                  disabled
+                />
               </div>
-
-              <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden max-h-[40vh] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700 sticky top-0">
-                    {parsed.hasDiff ? (
-                      <tr>
-                        <th className="px-3.5 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          Field
-                        </th>
-                        <th className="px-3.5 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          Before
-                        </th>
-                        <th className="px-2 py-2 w-6" />
-                        <th className="px-3.5 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          After
-                        </th>
-                      </tr>
-                    ) : (
-                      <tr>
-                        <th className="px-3.5 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          Field
-                        </th>
-                        <th className="px-3.5 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          Value
-                        </th>
-                      </tr>
-                    )}
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900/50">
-                    {parsed.rows.map((row, idx) =>
-                      parsed.hasDiff ? (
-                        <tr key={`${row.field}-${idx}`}>
-                          <td className="px-3.5 py-2.5 font-medium text-text-primary dark:text-gray-200 whitespace-nowrap align-top">
-                            {row.label}
-                          </td>
-                          {row.isDiff ? (
-                            <>
-                              <td className="px-3.5 py-2.5 align-top break-words">
-                                <span className="inline-block px-2 py-0.5 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 font-mono text-xs">
-                                  {row.before || "empty"}
-                                </span>
-                              </td>
-                              <td className="px-1 py-2.5 align-top text-gray-400">
-                                <ArrowRight size={14} className="mt-0.5" />
-                              </td>
-                              <td className="px-3.5 py-2.5 align-top break-words">
-                                <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-mono text-xs">
-                                  {row.after || "empty"}
-                                </span>
-                              </td>
-                            </>
-                          ) : (
-                            <td colSpan={3} className="px-3.5 py-2.5 align-top break-words">
-                              <span className="inline-block px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {row.value}
-                              </span>
-                            </td>
-                          )}
-                        </tr>
-                      ) : (
-                        <tr key={`${row.field}-${idx}`}>
-                          <td className="px-3.5 py-2.5 font-medium text-text-primary dark:text-gray-200 whitespace-nowrap align-top">
-                            {row.label}
-                          </td>
-                          <td className="px-3.5 py-2.5 text-text-secondary dark:text-gray-300 break-words align-top font-mono text-xs">
-                            {row.value}
-                          </td>
-                        </tr>
-                      )
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              {parsed.rows.map((row, idx) => (
+                <Input
+                  key={`${row.field}-${idx}`}
+                  id={`user-action-field-${row.field}-${idx}`}
+                  label={row.label}
+                  value={row.value}
+                  disabled
+                />
+              ))}
             </div>
           ) : (
-            <div className="mt-2 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-text-secondary dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed max-h-[40vh] overflow-y-auto shadow-inner">
+            <div className="p-3.5 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-text-secondary dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed max-h-[36vh] overflow-y-auto">
               {viewLog.action}
             </div>
           )}
-        </div>
+        </fieldset>
 
-        <div className="mt-6 flex justify-end">
+        <div className="flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={onClose}>
             Close
           </Button>

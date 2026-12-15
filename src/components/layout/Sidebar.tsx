@@ -45,25 +45,43 @@ const Sidebar = ({ isCollapsed, isMobileOpen, closeMobileSidebar }: SidebarProps
   const currentLogo = theme === "dark" ? DarkLogo : LightLogo;
 
   useEffect(() => {
-    if (navItems.results) {
-      navItems.results.forEach((parent) => {
-        if (parent.children) {
-          const hasActiveChild = parent.children.some((child) => {
-            const childPath =
-              child.url === "dashboard" || child.url === "dashboard/dashboard"
-                ? "/dashboard"
-                : `/${child.url}`;
-            return (
-              location.pathname === childPath ||
-              (childPath !== "/dashboard" &&
-                location.pathname.startsWith(`${childPath}/`))
-            );
-          });
-          if (hasActiveChild && parent.id) {
-            setOpenItems((prev) => ({ ...prev, [parent.id!]: true }));
+    if (!navItems.results) return;
+
+    const isItemActive = (item: navUserData): boolean => {
+      const cleanUrl = item.url?.replace(/^\//, "") || "";
+      const isDashboardItem =
+        cleanUrl === "dashboard" || cleanUrl === "dashboard/dashboard";
+      const itemPath = isDashboardItem ? "/dashboard" : `/${cleanUrl}`;
+      return (
+        location.pathname === itemPath ||
+        (itemPath !== "/dashboard" &&
+          location.pathname.startsWith(`${itemPath}/`))
+      );
+    };
+
+    const idsToOpen: Record<number, boolean> = {};
+
+    const collectOpenAncestors = (item: navUserData): boolean => {
+      let hasActiveDescendant = false;
+      if (item.children && item.children.length > 0) {
+        for (const child of item.children) {
+          if (collectOpenAncestors(child)) {
+            hasActiveDescendant = true;
           }
         }
-      });
+      }
+      if (hasActiveDescendant && item.id) {
+        idsToOpen[item.id] = true;
+      }
+      return isItemActive(item) || hasActiveDescendant;
+    };
+
+    navItems.results.forEach((item) => {
+      collectOpenAncestors(item);
+    });
+
+    if (Object.keys(idsToOpen).length > 0) {
+      setOpenItems((prev) => ({ ...prev, ...idsToOpen }));
     }
   }, [location.pathname, navItems]);
 

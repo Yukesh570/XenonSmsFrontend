@@ -40,7 +40,7 @@ export const FinancialReviewModal: React.FC<FinancialReviewModalProps> = ({
       title="Terminal Failure Details"
       className="max-w-4xl"
     >
-      <div className="space-y-5 max-h-[80vh] overflow-y-auto px-1">
+      <div className="space-y-5 px-1">
         {/* Overview & Status */}
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">

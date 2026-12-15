@@ -246,6 +246,59 @@ const AdminSessionControl: React.FC = () => {
     "lastActivity",
     "status",
   ]);
+
+  const sortedSessions = React.useMemo(() => {
+    if (!liveSort) return sessions;
+    const offset = isSelectMode ? 2 : 1;
+    const colKey = liveColumnOrder[liveSort.colIdx - offset];
+    if (!colKey) return sessions;
+    const dir = liveSort.direction === "asc" ? 1 : -1;
+    return [...sessions].sort((a, b) => {
+      const getVal = (s: AdminSessionRecord): string | number => {
+        switch (colKey) {
+          case "user": return (s.username || "").toLowerCase();
+          case "role": return (s.roleName || "").toLowerCase();
+          case "device": return `${s.deviceType || ""} ${s.os || ""} ${s.browser || ""}`.toLowerCase();
+          case "maskedIp": return (s.maskedIp || "").toLowerCase();
+          case "location": return (s.location || "").toLowerCase();
+          case "loginTime": return s.loginAt ? new Date(s.loginAt).getTime() : 0;
+          case "lastActivity": return s.lastActivityAt ? new Date(s.lastActivityAt).getTime() : 0;
+          case "status": return (s.status || "").toLowerCase();
+          default: return "";
+        }
+      };
+      const va = getVal(a);
+      const vb = getVal(b);
+      if (va < vb) return -1 * dir;
+      if (va > vb) return 1 * dir;
+      return 0;
+    });
+  }, [sessions, liveSort, liveColumnOrder, isSelectMode]);
+
+  const sortedHistoryRows = React.useMemo(() => {
+    if (!historySort) return historyRows;
+    const dir = historySort.direction === "asc" ? 1 : -1;
+    return [...historyRows].sort((a, b) => {
+      const getVal = (r: SessionAuditRecord): string | number => {
+        switch (historySort.colIdx) {
+          case 1: return r.createdAt ? new Date(r.createdAt).getTime() : 0;
+          case 2: return (r.eventType || "").toLowerCase();
+          case 3: return (r.username || "").toLowerCase();
+          case 4: return (r.actor || "").toLowerCase();
+          case 5: return `${r.browser || ""} ${r.os || ""}`.toLowerCase();
+          case 6: return (r.maskedIp || "").toLowerCase();
+          case 7: return (r.location || "").toLowerCase();
+          case 8: return (r.reason || "").toLowerCase();
+          default: return "";
+        }
+      };
+      const va = getVal(a);
+      const vb = getVal(b);
+      if (va < vb) return -1 * dir;
+      if (va > vb) return 1 * dir;
+      return 0;
+    });
+  }, [historyRows, historySort]);
   const [revokeReason, setRevokeReason] = useState("");
   const [confirmSelfChecked, setConfirmSelfChecked] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
@@ -697,7 +750,7 @@ const AdminSessionControl: React.FC = () => {
 
           <DataTable
             serverSide={true}
-            data={sessions}
+            data={sortedSessions}
             totalItems={sessionsTotal}
             currentPage={sessionsPage}
             rowsPerPage={sessionsPerPage}
@@ -729,12 +782,11 @@ const AdminSessionControl: React.FC = () => {
               }),
             ]}
             onReorderColumns={(fromIdx, toIdx) => {
-              const offset = isSelectMode ? 2 : 1;
-              if (fromIdx < offset || toIdx < offset) return;
               setLiveColumnOrder((prev) => {
+                if (fromIdx < 0 || toIdx < 0 || fromIdx >= prev.length || toIdx >= prev.length) return prev;
                 const next = [...prev];
-                const [moved] = next.splice(fromIdx - offset, 1);
-                next.splice(toIdx - offset, 0, moved);
+                const [moved] = next.splice(fromIdx, 1);
+                next.splice(toIdx, 0, moved);
                 return next;
               });
             }}
@@ -743,11 +795,11 @@ const AdminSessionControl: React.FC = () => {
             onSort={(colIdx) => {
               const offset = isSelectMode ? 2 : 1;
               if (colIdx < offset) return;
-              setLiveSort((prev) =>
-                prev?.colIdx === colIdx
-                  ? { colIdx, direction: prev.direction === "asc" ? "desc" : "asc" }
-                  : { colIdx, direction: "desc" }
-              );
+              setLiveSort((prev) => {
+                if (prev?.colIdx !== colIdx) return { colIdx, direction: "asc" };
+                if (prev.direction === "asc") return { colIdx, direction: "desc" };
+                return null;
+              });
             }}
             isLoading={sessionsLoading}
             emptyMessage="No active sessions match the current filters."
@@ -965,7 +1017,7 @@ const AdminSessionControl: React.FC = () => {
 
           <DataTable
             serverSide={true}
-            data={historyRows}
+            data={sortedHistoryRows}
             totalItems={historyTotal}
             currentPage={historyPage}
             rowsPerPage={historyPerPage}
@@ -980,11 +1032,11 @@ const AdminSessionControl: React.FC = () => {
             sortDirection={historySort?.direction ?? null}
             onSort={(colIdx) => {
               if (colIdx === 0) return;
-              setHistorySort((prev) =>
-                prev?.colIdx === colIdx
-                  ? { colIdx, direction: prev.direction === "asc" ? "desc" : "asc" }
-                  : { colIdx, direction: "desc" }
-              );
+              setHistorySort((prev) => {
+                if (prev?.colIdx !== colIdx) return { colIdx, direction: "asc" };
+                if (prev.direction === "asc") return { colIdx, direction: "desc" };
+                return null;
+              });
             }}
             isLoading={historyLoading}
             emptyMessage="No audit events match the selected filters."

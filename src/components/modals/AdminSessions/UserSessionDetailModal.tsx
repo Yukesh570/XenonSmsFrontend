@@ -15,6 +15,7 @@ import LoadingSpinner from "../../ui/LoadingSpinner";
 import ModalDataTable from "../../ui/ModalDataTable";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tabs } from "../../ui/Tabs";
+import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 
 export type DrawerTab = "profile" | "sessions" | "history" | "security";
 
@@ -76,6 +77,12 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
   const [securityRows, setSecurityRows] = useState<SessionAuditRecord[]>([]);
   const [securityTotal, setSecurityTotal] = useState(0);
   const [securityLoading, setSecurityLoading] = useState(false);
+  const [sessionMenuPos, setSessionMenuPos] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [selectedSession, setSelectedSession] =
+    useState<AdminSessionRecord | null>(null);
 
   const targetUserId = drawerData?.profile?.id;
 
@@ -195,6 +202,24 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
             <>
               {drawerTab === "profile" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="First Name"
+                    value={
+                      (drawerData.profile as any).firstName ||
+                      (drawerData.profile as any).first_name ||
+                      "-"
+                    }
+                    disabled
+                  />
+                  <Input
+                    label="Last Name"
+                    value={
+                      (drawerData.profile as any).lastName ||
+                      (drawerData.profile as any).last_name ||
+                      "-"
+                    }
+                    disabled
+                  />
                   <Input label="Username" value={drawerData.profile.username || "-"} disabled />
                   <Input label="Role" value={drawerData.profile.role || "-"} disabled />
                   <Input label="Email" value={drawerData.profile.email || "-"} disabled />
@@ -219,8 +244,8 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
               {drawerTab === "sessions" && (
                 <ModalDataTable
                   data={drawerData.activeSessions}
-                  headers={["S.N.", "Device / OS", "IP / Location", "Logged In", "Last Active", "Status", "Action"]}
-                  columnKeys={["sn", "device", "ip", "createdAt", "lastActivityAt", "status", "action"]}
+                  headers={["S.N.", "Device / OS", "IP / Location", "Logged In", "Last Active", "Status"]}
+                  columnKeys={["sn", "device", "ip", "createdAt", "lastActivityAt", "status"]}
                   storageKey="admin_session_modal_active_sessions"
                   serverSide={false}
                   emptyMessage="No active sessions for this user."
@@ -248,7 +273,15 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
                     ) : undefined
                   }
                   renderRow={(s: AdminSessionRecord, idx: number) => (
-                    <tr key={s.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <tr
+                      key={s.id}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setSelectedSession(s);
+                        setSessionMenuPos({ x: e.clientX, y: e.clientY });
+                      }}
+                      className="hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu"
+                    >
                       <td className="px-3 py-2.5 text-xs text-text-secondary dark:text-gray-400 whitespace-nowrap">
                         {idx + 1}
                       </td>
@@ -281,24 +314,6 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <StatusBadge status={s.status} />
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-right">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-                          title="Force Logout"
-                          onClick={() =>
-                            onOpenRevokeModal({
-                              mode: "single",
-                              session: s,
-                              sessionCount: 1,
-                              includesSelf: s.isCurrentSession,
-                            })
-                          }
-                        >
-                          <LogOut size={14} />
-                        </Button>
                       </td>
                     </tr>
                   )}
@@ -434,6 +449,30 @@ export const UserSessionDetailModal: React.FC<UserSessionDetailModalProps> = ({
           )}
         </div>
       </div>
+      <ContextMenu
+        position={sessionMenuPos}
+        onClose={() => setSessionMenuPos(null)}
+        items={
+          selectedSession
+            ? ([
+                {
+                  label: "Force Logout",
+                  icon: <LogOut size={14} />,
+                  variant: "danger",
+                  onClick: () => {
+                    onOpenRevokeModal({
+                      mode: "single",
+                      session: selectedSession,
+                      sessionCount: 1,
+                      includesSelf: selectedSession.isCurrentSession,
+                    });
+                    setSessionMenuPos(null);
+                  },
+                },
+              ] as ContextMenuItem[])
+            : []
+        }
+      />
     </Modal>
   );
 };

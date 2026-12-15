@@ -112,6 +112,7 @@ const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
               type="text"
               inputMode="numeric"
               maxLength={6}
+              autoFocus
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000"

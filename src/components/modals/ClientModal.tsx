@@ -545,7 +545,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-6 max-h-[80vh] overflow-y-auto px-1"
+        className="space-y-6 px-1"
         noValidate
       >
         {/* Identity */}
@@ -642,39 +642,43 @@ export const ClientModal: React.FC<ClientModalProps> = ({
             Connectivity & Security
           </legend>
 
-          {!isViewMode && (
-            <div className="flex justify-end -mt-2 -mb-2">
+          <div className="flex flex-wrap md:flex-nowrap items-end gap-3 mt-1">
+            <div
+              className={
+                editingClient?.id
+                  ? "w-full md:flex-1 md:min-w-[180px]"
+                  : "w-full md:w-[calc(50%-0.5rem)] md:shrink-0"
+              }
+            >
+              <Select
+                label="Allowed Channels"
+                value={formData.allowed_channels}
+                onChange={(v) => handleSelect("allowed_channels", v)}
+                options={allowedChannelOptions}
+                disabled={isViewMode}
+              />
+            </div>
+            {editingClient?.id && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setIsHttpKeysModalOpen(true)}
+                className="shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap !px-3 !text-xs sm:!text-sm"
+              >
+                <KeyRound size={14} className="shrink-0" />
+                Manage HTTP API Keys &amp; Webhooks
+              </Button>
+            )}
+            {!isViewMode && (
               <Button
                 type="button"
                 variant="primary"
                 onClick={handleGenerateCredentials}
                 disabled={isGeneratingAuth}
+                className="shrink-0 whitespace-nowrap !px-3 !text-xs sm:!text-sm"
               >
                 {isGeneratingAuth ? "Generating..." : "Generate Credentials"}
               </Button>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-            <Select
-              label="Allowed Channels"
-              value={formData.allowed_channels}
-              onChange={(v) => handleSelect("allowed_channels", v)}
-              options={allowedChannelOptions}
-              disabled={isViewMode}
-            />
-            {editingClient?.id && (
-              <div className="flex items-center">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsHttpKeysModalOpen(true)}
-                  className="inline-flex items-center gap-2"
-                >
-                  <KeyRound size={15} />
-                  Manage HTTP API Keys &amp; Webhooks
-                </Button>
-              </div>
             )}
           </div>
 

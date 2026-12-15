@@ -82,7 +82,7 @@ export const ImportAuditModal: React.FC<ImportAuditModalProps> = ({
       title={isViewMode ? "View Audit Log" : "Edit Audit Log"}
       className="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4 px-1" noValidate>
         <Input 
           label="Action" 
           name="action" 

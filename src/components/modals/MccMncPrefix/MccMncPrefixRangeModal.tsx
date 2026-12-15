@@ -168,7 +168,7 @@ export const MccMncPrefixRangeModal: React.FC<MccMncPrefixRangeModalProps> = ({
       title={isViewMode ? "View Prefix Range" : isEditMode ? "Edit Prefix Range" : "Add Prefix Range"}
       className="max-w-4xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-6 px-1" noValidate>
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">Network Information</legend>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

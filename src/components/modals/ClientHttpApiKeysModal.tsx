@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
-import { Copy, KeyRound, RefreshCw, ShieldOff, Trash2, Webhook } from "lucide-react";
+import { Copy, KeyRound, ShieldOff, Trash2, Webhook } from "lucide-react";
 
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
@@ -8,6 +8,7 @@ import Input from "../ui/Input";
 import Select from "../ui/Select";
 import ModalDataTable from "../ui/ModalDataTable";
 import ContextMenu, { type ContextMenuItem } from "../ui/ContextMenu";
+import { StatusBadge } from "../ui/StatusBadge";
 import {
   createClientHttpApiKeyApi,
   deleteClientHttpApiKeyApi,
@@ -201,10 +202,8 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
     }
   };
 
-  if (!client) return null;
-
   const isHttpEnabled =
-    client.allowed_channels === "HTTP" || client.allowed_channels === "BOTH";
+    client?.allowed_channels === "HTTP" || client?.allowed_channels === "BOTH";
 
   const KEY_COLUMN_LABELS: Record<string, string> = {
     sn: "SN",
@@ -451,6 +450,8 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
     return [];
   }, [selectedKeyItem, selectedLogItem, canUpdate]);
 
+  if (!client) return null;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -598,7 +599,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                         return (
                           <td
                             key={colKey}
-                            className="px-3 py-2 text-xs text-gray-500 text-center"
+                            className="px-3 py-2 text-gray-500 text-center"
                           >
                             {index + 1}
                           </td>
@@ -611,7 +612,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                         );
                       case "prefix":
                         return (
-                          <td key={colKey} className="px-3 py-2 font-mono text-xs">
+                          <td key={colKey} className="px-3 py-2">
                             {k.key_prefix}...
                           </td>
                         );
@@ -619,7 +620,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                         return (
                           <td
                             key={colKey}
-                            className="px-3 py-2 text-xs truncate"
+                            className="px-3 py-2 truncate"
                             title={k.default_dlr_webhook_url || ""}
                           >
                             {k.default_dlr_webhook_url || "-"}
@@ -628,22 +629,14 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                       case "status":
                         return (
                           <td key={colKey} className="px-3 py-2">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                                k.is_active
-                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                  : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
-                              }`}
-                            >
-                              {k.is_active ? "Active" : "Revoked"}
-                            </span>
+                            <StatusBadge status={k.is_active ? "ACTIVE" : "REVOKED"} />
                           </td>
                         );
                       case "last_used":
                         return (
                           <td
                             key={colKey}
-                            className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap"
+                            className="px-3 py-2 text-gray-500 whitespace-nowrap"
                           >
                             {k.last_used_at ? formatDateTime(k.last_used_at) : "Never"}
                           </td>
@@ -683,10 +676,6 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                   ]}
                 />
               </div>
-              <Button type="button" variant="secondary" onClick={fetchLogs}>
-                <RefreshCw size={14} className="mr-1 inline" />
-                Refresh
-              </Button>
             </div>
 
             <ModalDataTable
@@ -710,7 +699,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                 <tr
                   key={log.id}
                   onContextMenu={(e) => handleLogContextMenu(e, log)}
-                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors text-xs"
+                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
                 >
                   {logColumns.map((colKey) => {
                     switch (colKey) {
@@ -725,7 +714,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                         );
                       case "message_id":
                         return (
-                          <td key={colKey} className="px-3 py-2 font-mono">
+                          <td key={colKey} className="px-3 py-2">
                             {log.message_id || log.message}
                           </td>
                         );
@@ -760,15 +749,10 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                       case "result":
                         return (
                           <td key={colKey} className="px-3 py-2">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium ${
-                                log.success
-                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                  : "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300"
-                              }`}
-                            >
-                              {log.success ? "Success" : "Failed"}
-                            </span>
+                            <StatusBadge
+                              status={log.success ? "DELIVERED" : "FAILED"}
+                              customText={log.success ? "Success" : "Failed"}
+                            />
                           </td>
                         );
                       case "error":

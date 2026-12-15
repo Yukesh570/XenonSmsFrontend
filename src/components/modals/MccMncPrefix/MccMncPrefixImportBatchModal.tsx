@@ -255,7 +255,7 @@ export const MccMncPrefixImportBatchModal: React.FC<MccMncPrefixImportBatchModal
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-6 px-1 max-h-[80vh] overflow-y-auto custom-scrollbar"
+        className="space-y-6 px-1"
        noValidate>
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">

@@ -1,13 +1,14 @@
-import { formatDateTime } from "../../../helper/dateFormatter";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { formatDateTime, formatLocalDate } from "../../../helper/dateFormatter";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Modal from "../../ui/Modal";
-import ModalDataTable from "../../ui/ModalDataTable";
+import { DataTable } from "../../ui/DataTable";
 import FilterCard from "../../ui/FilterCard";
 import { toast } from "react-toastify";
-import Button from "../../ui/Button";
 import { RefreshCw } from "lucide-react";
 import Select from "../../ui/Select";
 import Input from "../../ui/Input";
+import DatePicker from "../../ui/DatePicker";
+import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { getCustomerRateExportLogsApi, retryCustomerRateExportApi, type CustomerRateExportLogData } from "../../../api/rateApi/customerRateApi";
 
@@ -35,6 +36,22 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [rowsPerPage, setRowsPerPage] = useState(50);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [columns, setColumns] = useState([
+    { key: "exportType", label: "Export Type" },
+    { key: "status", label: "Status" },
+    { key: "totalRatesExported", label: "Total Rates" },
+    { key: "sentToEmails", label: "Sent To" },
+    { key: "errorMessage", label: "Error" },
+    { key: "createdBy", label: "Created By" },
+    { key: "createdAt", label: "Created At" },
+  ]);
+
+  const [sortColumnIndex, setSortColumnIndex] = useState<number | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
+
+  const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const [contextTargetLog, setContextTargetLog] = useState<CustomerRateExportLogData | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -126,6 +143,57 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
     }
   };
 
+  const handleReorderColumns = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === 0 || toIndex === 0) return;
+    const fromColIdx = fromIndex - 1;
+    const toColIdx = toIndex - 1;
+    setColumns((prev) => {
+      const updated = [...prev];
+      const [moved] = updated.splice(fromColIdx, 1);
+      updated.splice(toColIdx, 0, moved);
+      return updated;
+    });
+  };
+
+  const handleSort = (columnIndex: number) => {
+    if (columnIndex === 0) return;
+    let nextDirection: "asc" | "desc" | null = "asc";
+    if (sortColumnIndex === columnIndex) {
+      if (sortDirection === "asc") nextDirection = "desc";
+      else if (sortDirection === "desc") nextDirection = null;
+    }
+    setSortColumnIndex(nextDirection ? columnIndex : null);
+    setSortDirection(nextDirection);
+
+    const colKey = columns[columnIndex - 1]?.key;
+    const ordering = nextDirection && colKey ? (nextDirection === "desc" ? `-${colKey}` : colKey) : undefined;
+    const nextFilters = { ...filterValues };
+    if (ordering) {
+      nextFilters.ordering = ordering;
+    } else {
+      delete nextFilters.ordering;
+    }
+    setCurrentPage(1);
+    fetchLogs(1, rowsPerPage, nextFilters);
+  };
+
+  const handleContextMenu = (e: React.MouseEvent, log: CustomerRateExportLogData) => {
+    e.preventDefault();
+    setContextMenuPos({ x: e.clientX, y: e.clientY });
+    setContextTargetLog(log);
+  };
+
+  const contextMenuItems: ContextMenuItem[] = useMemo(() => {
+    if (!contextTargetLog) return [];
+    return [
+      {
+        label: "Retry Export",
+        icon: <RefreshCw size={14} />,
+        onClick: () => handleRetry(contextTargetLog.id),
+      },
+    ];
+  }, [contextTargetLog]);
+
   const renderCell = (log: CustomerRateExportLogData, colKey: string) => {
     switch (colKey) {
       case "id":
@@ -149,48 +217,13 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
         return <span className="text-text-secondary dark:text-gray-300">{log.createdByName || log.createdBy || "-"}</span>;
       case "createdAt":
         return <span className="text-text-secondary dark:text-gray-300">{log.createdAt ? formatDateTime(log.createdAt) : "-"}</span>;
-      case "actions":
-        return (
-          <div className="flex justify-start items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleRetry(log.id)}
-              leftIcon={<RefreshCw size={14} />}
-            >
-              Retry
-            </Button>
-          </div>
-        );
       default:
         return <span className="text-text-secondary dark:text-gray-300">{(log as any)[colKey]}</span>;
     }
   };
 
-  const activeHeaders = [
-    "S.N.",
-    "ID",
-    "Export Type",
-    "Status",
-    "Total Rates",
-    "Sent To",
-    "Error",
-    "Created By",
-    "Created At",
-    "Actions"
-  ];
-
-  const colKeys = [
-    "id",
-    "exportType",
-    "status",
-    "totalRatesExported",
-    "sentToEmails",
-    "errorMessage",
-    "createdBy",
-    "createdAt",
-    "actions"
-  ];
+  const activeHeaders = ["S.N.", ...columns.map((c) => c.label)];
+  const colKeys = columns.map((c) => c.key);
 
   return (
     <Modal
@@ -205,17 +238,6 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
           onSearch={handleSearch}
           onClear={handleClearFilters}
           defaultOpen={true}
-          extraActions={
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => fetchLogs(currentPage, rowsPerPage, filterValues)}
-              leftIcon={<RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />}
-            >
-              Refresh
-            </Button>
-          }
         >
           <Select
             label="Status"
@@ -258,30 +280,41 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange("errorMessage__icontains", e.target.value)}
             placeholder="Search error..."
           />
-          <Input
-            type="date"
+          <DatePicker
             label="Date From"
-            name="createdAt__gte"
-            value={filterValues.createdAt__gte || ""}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange("createdAt__gte", e.target.value)}
+            selected={filterValues.createdAt__gte ? new Date(filterValues.createdAt__gte) : null}
+            onChange={(val: Date | null) => handleFilterChange("createdAt__gte", val ? formatLocalDate(val) : "")}
+            placeholder="Select Date From"
           />
         </FilterCard>
 
         {/* Data Table */}
-        <div className="flex-1 overflow-hidden min-h-[600px]">
-          <ModalDataTable
+        <div className="flex-1 overflow-hidden min-h-[500px] flex flex-col">
+          <DataTable
             data={logs}
             headers={activeHeaders}
             isLoading={isLoading}
+            serverSide={true}
             totalItems={totalItems}
             currentPage={currentPage}
             rowsPerPage={rowsPerPage}
             onPageChange={handlePageChange}
             onRowsPerPageChange={handleRowsPerPageChange}
+            onReorderColumns={handleReorderColumns}
+            onSort={handleSort}
+            sortColumnIndex={sortColumnIndex}
+            sortDirection={sortDirection}
+            storageKey="customer_rate_export_logs_table"
+            resizableColumns={true}
+            fillHeight={true}
             renderRow={(log: CustomerRateExportLogData, index: number) => {
               const serialNumber = (currentPage - 1) * rowsPerPage + index + 1;
               return (
-                <tr key={log.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0">
+                <tr
+                  key={log.id}
+                  onContextMenu={(e) => handleContextMenu(e, log)}
+                  className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-context-menu"
+                >
                   <td className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 font-medium whitespace-nowrap">
                     {serialNumber}
                   </td>
@@ -296,6 +329,12 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
           />
         </div>
       </div>
+
+      <ContextMenu
+        position={contextMenuPos}
+        items={contextMenuItems}
+        onClose={() => setContextMenuPos(null)}
+      />
     </Modal>
   );
 };

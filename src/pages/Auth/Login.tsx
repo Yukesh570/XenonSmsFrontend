@@ -5,7 +5,6 @@ import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeContext } from "../../context/themeContext";
-import FullLogo from "../../assets/logos/logo.svg";
 import { resend2FAApi, type TwoFactorChallengeResponse } from "../../api/loginAPi/login";
 
 import { 
@@ -26,7 +25,7 @@ const Login = () => {
   const [infoMessage, setInfoMessage] = useState("");
 
   const [companyName, setCompanyName] = useState(() => localStorage.getItem("app_login_name") || "Xenon SMS");
-  const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem("app_login_logo") || FullLogo);
+  const [logoUrl, setLogoUrl] = useState(() => localStorage.getItem("app_login_logo") || "");
 
   const { login, verify2FA } = useAuth();
   const currentYear = new Date().getFullYear();
@@ -198,11 +197,13 @@ const Login = () => {
       <div className="w-full max-w-md p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 z-10 relative animate-in fade-in zoom-in-95 duration-300">
         <div className="text-center mb-6">
           <div className="flex justify-center -mb-3 h-24">
-            <img src={logoUrl} alt={`${companyName} Logo`} className="h-full w-auto max-w-[250px] object-contain transition-transform hover:scale-105 duration-300" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            {logoUrl && (
+              <img src={logoUrl} alt={`${companyName} Logo`} className="h-full w-auto max-w-[250px] object-contain transition-transform hover:scale-105 duration-300" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            )}
           </div>
 
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white relative z-10 mt-3">
-            {twoFactor ? "Two-Step Verification" : `${companyName} Login`}
+            {twoFactor ? "Two-Step Verification" : companyName}
           </h1>
           <p className="text-sm text-text-secondary dark:text-gray-400 mt-2">
             {twoFactor
@@ -244,6 +245,7 @@ const Login = () => {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
+              autoFocus
               value={otp}
               onChange={(e) => {
                 setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));

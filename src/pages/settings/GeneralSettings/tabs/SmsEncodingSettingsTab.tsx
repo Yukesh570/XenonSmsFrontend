@@ -18,6 +18,7 @@ import ToggleSwitch from "../../../../components/ui/ToggleSwitch";
 import LoadingSpinner from "../../../../components/ui/LoadingSpinner";
 import DataTable from "../../../../components/ui/DataTable";
 import { StatusBadge } from "../../../../components/ui/StatusBadge";
+import Tabs from "../../../../components/ui/Tabs";
 import {
   getSmsEncodingConfigApi,
   updateSmsEncodingConfigApi,
@@ -436,63 +437,47 @@ const SmsEncodingSettingsTab: React.FC<Props> = ({ canUpdate = true }) => {
 
   return (
     <div className="space-y-6">
-      {/* Sub-Tab Navigation Header (Configuration & Tables FIRST, SMS Simulator SECOND - No icons) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-700 pb-4">
-        {/* Sub-Tabs Pills */}
-        <div className="bg-gray-100 dark:bg-gray-900 p-1 rounded-xl inline-flex self-start border border-gray-200 dark:border-gray-700">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab("configuration")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 ${activeSubTab === "configuration"
-                ? "bg-white dark:bg-gray-800 text-primary dark:text-white shadow-sm"
-                : "text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-          >
-            Configuration & Tables
-            <span
-              className={`text-[11px] px-2 py-0.5 rounded-full font-semibold transition-all border ${activeSubTab === "configuration"
-                  ? "bg-primary text-white border-primary shadow-xs"
-                  : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 shadow-2xs"
-                }`}
-            >
-              {activeLanguageCount} Active
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab("simulator")}
-            className={`flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 ${activeSubTab === "simulator"
-                ? "bg-white dark:bg-gray-800 text-primary dark:text-white shadow-sm"
-                : "text-text-secondary hover:text-text-primary dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-          >
-            SMS Simulator
-          </button>
-        </div>
-
-        {/* Global Status Pill & Permission Badge */}
-        <div className="flex items-center gap-2">
-          {!canUpdate && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-              <Lock className="w-3.5 h-3.5" /> Read-only Mode
-            </span>
-          )}
-          {isEnforced ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> NLI Active (ENFORCE)
-            </span>
-          ) : (
-            <StatusBadge
-              status={config?.rollout_mode === "SHADOW" ? "PENDING" : "UNKNOWN"}
-              customText={
-                <span className="inline-flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5" /> {config?.rollout_mode || "OFF"} Mode
-                </span>
-              }
-            />
-          )}
-        </div>
-      </div>
+      {/* Sub-Tab Navigation Header */}
+      <Tabs
+        variant="line"
+        tabs={[
+          {
+            id: "configuration",
+            label: "Configuration & Tables",
+            badge: `${activeLanguageCount} Active`,
+            badgeVariant: activeLanguageCount > 0 ? "success" : "default",
+          },
+          {
+            id: "simulator",
+            label: "SMS Simulator",
+          },
+        ]}
+        activeTab={activeSubTab}
+        onChange={(tabId) => setActiveSubTab(tabId as "configuration" | "simulator")}
+        rightContent={
+          <div className="flex items-center gap-2">
+            {!canUpdate && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                <Lock className="w-3.5 h-3.5" /> Read-only Mode
+              </span>
+            )}
+            {isEnforced ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> NLI Active (ENFORCE)
+              </span>
+            ) : (
+              <StatusBadge
+                status={config?.rollout_mode === "SHADOW" ? "PENDING" : "UNKNOWN"}
+                customText={
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5" /> {config?.rollout_mode || "OFF"} Mode
+                  </span>
+                }
+              />
+            )}
+          </div>
+        }
+      />
 
       {/* ========================================================================= */}
       {/* VIEW 1: CONFIGURATION & 3GPP LANGUAGE TABLES                             */}
@@ -556,6 +541,7 @@ const SmsEncodingSettingsTab: React.FC<Props> = ({ canUpdate = true }) => {
                     value={config.rollout_mode}
                     onChange={(val) => setConfig({ ...config, rollout_mode: val as SmsEncodingConfig["rollout_mode"] })}
                     disabled={!config.nli_enabled || !canUpdate}
+                    clearable={false}
                   />
                 </div>
 
@@ -567,6 +553,7 @@ const SmsEncodingSettingsTab: React.FC<Props> = ({ canUpdate = true }) => {
                     value={config.unicode_normalization}
                     onChange={(val) => setConfig({ ...config, unicode_normalization: val as SmsEncodingConfig["unicode_normalization"] })}
                     disabled={!canUpdate}
+                    clearable={false}
                   />
                 </div>
 
@@ -578,6 +565,7 @@ const SmsEncodingSettingsTab: React.FC<Props> = ({ canUpdate = true }) => {
                     value={config.fallback_encoding}
                     onChange={(val) => setConfig({ ...config, fallback_encoding: val as SmsEncodingConfig["fallback_encoding"] })}
                     disabled={!canUpdate}
+                    clearable={false}
                   />
                 </div>
               </div>

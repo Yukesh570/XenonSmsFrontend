@@ -521,7 +521,6 @@ export function ModalDataTable<T extends Record<string, any> = any>({
       firstHeaderRaw === "SERIALNUMBER" ||
       firstHeaderRaw === "#" ||
       firstHeaderRaw === "NO" ||
-      firstHeaderRaw === "ID" ||
       firstHeaderRaw === "SEQ");
 
   // Drag and drop handlers
@@ -941,7 +940,7 @@ export function ModalDataTable<T extends Record<string, any> = any>({
                       minWidth: `${isSn ? SN_COL_WIDTH : isCompact ? 55 : getHeaderFirstWordMinWidth(header, i, hasSnColumn)}px`,
                       maxWidth: isSn ? `${SN_COL_WIDTH}px` : isCompact ? "75px" : undefined,
                     }}
-                    className={`group ${isSn ? "w-12 min-w-[48px] max-w-[48px] !px-1" : isCompact ? "w-16 min-w-[55px] max-w-[75px] px-2" : "px-3"} py-2.5 text-center text-xs font-medium uppercase tracking-wider border-b border-r last:border-r-0 border-gray-200 dark:border-gray-700 whitespace-nowrap transition-all select-none relative ${
+                    className={`group ${isSn ? "w-12 min-w-[48px] max-w-[48px] !px-1" : isCompact ? "w-16 min-w-[55px] max-w-[75px] px-2" : "px-3"} py-2.5 text-center text-xs font-medium uppercase tracking-wider border-b border-r last:border-r-0 border-gray-200 dark:border-gray-700 whitespace-nowrap transition-colors select-none relative ${
                       isSorted
                         ? "text-primary dark:text-primary bg-primary/[0.04] dark:bg-primary/[0.08]"
                         : "text-text-secondary dark:text-gray-400 bg-gray-50 dark:bg-gray-900"
