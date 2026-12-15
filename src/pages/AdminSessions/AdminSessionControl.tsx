@@ -257,11 +257,11 @@ const AdminSessionControl: React.FC = () => {
       const getVal = (s: AdminSessionRecord): string | number => {
         switch (colKey) {
           case "user": return (s.username || "").toLowerCase();
-          case "role": return (s.roleName || "").toLowerCase();
-          case "device": return `${s.deviceType || ""} ${s.os || ""} ${s.browser || ""}`.toLowerCase();
+          case "role": return (s.role || "").toLowerCase();
+          case "device": return `${s.deviceClass || ""} ${s.os || ""} ${s.browser || ""}`.toLowerCase();
           case "maskedIp": return (s.maskedIp || "").toLowerCase();
-          case "location": return (s.location || "").toLowerCase();
-          case "loginTime": return s.loginAt ? new Date(s.loginAt).getTime() : 0;
+          case "location": return (s.approximateLocation || "").toLowerCase();
+          case "loginTime": return s.createdAt ? new Date(s.createdAt).getTime() : 0;
           case "lastActivity": return s.lastActivityAt ? new Date(s.lastActivityAt).getTime() : 0;
           case "status": return (s.status || "").toLowerCase();
           default: return "";
@@ -287,7 +287,7 @@ const AdminSessionControl: React.FC = () => {
           case 4: return (r.actor || "").toLowerCase();
           case 5: return `${r.browser || ""} ${r.os || ""}`.toLowerCase();
           case 6: return (r.maskedIp || "").toLowerCase();
-          case 7: return (r.location || "").toLowerCase();
+          case 7: return (r.approximateLocation || "").toLowerCase();
           case 8: return (r.reason || "").toLowerCase();
           default: return "";
         }
