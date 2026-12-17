@@ -63,14 +63,14 @@ export const VendorTransformTraceModal: React.FC<VendorTransformTraceModalProps>
           <h4 className="font-semibold text-text-primary dark:text-white">Sender ID Progression</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="text-[10px] uppercase text-gray-500">1. Original (Client)</div>
+              <div className="text-[10px] uppercase text-gray-500">1. Ingress (Client)</div>
               <div className="font-mono text-sm font-semibold mt-1 text-text-primary dark:text-white break-all">
                 {trace.originalSender || "(blank)"}
               </div>
             </div>
             <div className="p-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-900/20">
               <div className="text-[10px] uppercase text-blue-600 dark:text-blue-400">
-                2. After Phase 2–4
+                2. Effective
               </div>
               <div className="font-mono text-sm font-semibold mt-1 text-blue-800 dark:text-blue-200 break-all">
                 {trace.phase4Sender || "(blank)"}
@@ -78,7 +78,7 @@ export const VendorTransformTraceModal: React.FC<VendorTransformTraceModalProps>
             </div>
             <div className="p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-900/20">
               <div className="text-[10px] uppercase text-emerald-600 dark:text-emerald-400">
-                3. Final Vendor (Wire)
+                3. Egress (Vendor)
               </div>
               <div className="font-mono text-sm font-semibold mt-1 text-emerald-800 dark:text-emerald-200 break-all">
                 {trace.finalVendorSender || "(blank)"}

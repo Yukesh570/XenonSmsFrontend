@@ -273,6 +273,22 @@ const ImapServer: React.FC = () => {
       filterKey: "updatedAt",
       render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
     },
+    {
+      key: "createdBy",
+      label: "Created By",
+      tableLabel: "Created By",
+      type: "text",
+      filterKey: "createdBy",
+      render: (c: any) => (c?.createdBy || "-"),
+    },
+    {
+      key: "updatedBy",
+      label: "Updated By",
+      tableLabel: "Updated By",
+      type: "text",
+      filterKey: "updatedBy",
+      render: (c: any) => (c?.updatedBy || "-"),
+    }
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);

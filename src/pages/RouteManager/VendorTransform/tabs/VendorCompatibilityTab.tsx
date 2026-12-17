@@ -311,8 +311,8 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
               p.senderFormat === "ALPHA"
                 ? "ALPHA ONLY"
                 : p.senderFormat === "NUMERIC"
-                ? "NUMERIC ONLY"
-                : "ANY FORMAT"
+                  ? "NUMERIC ONLY"
+                  : "ANY FORMAT"
             }
           />
         );
@@ -352,8 +352,8 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
             p.verificationStatus === "VERIFIED"
               ? "ACTIVE"
               : p.verificationStatus === "UNVERIFIED"
-              ? "PENDING"
-              : "FAILED"
+                ? "PENDING"
+                : "FAILED"
           }
           customText={p.verificationStatus}
         />
@@ -375,6 +375,30 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
       isSearchable: false,
       render: (p: any) => (p.createdAt ? formatDateTime(p.createdAt) : "-"),
     },
+    {
+      key: "updatedAt",
+      label: "Updated At",
+      tableLabel: "Updated At",
+      type: "date",
+      isSearchable: false,
+      render: (p: any) => (p.updatedAt ? formatDateTime(p.updatedAt) : "-"),
+    },
+    {
+      key: "createdBy",
+      label: "Created By",
+      tableLabel: "Created By",
+      type: "text",
+      filterKey: "createdBy",
+      render: (c: any) => (c?.createdBy || "-"),
+    },
+    {
+      key: "updatedBy",
+      label: "Updated By",
+      tableLabel: "Updated By",
+      type: "text",
+      filterKey: "updatedBy",
+      render: (c: any) => (c?.updatedBy || "-"),
+    }
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -436,27 +460,27 @@ export const VendorCompatibilityTab: React.FC<VendorCompatibilityTabProps> = ({ 
   // Context Menu Items
   const contextMenuItems: ContextMenuItem[] = selectedRowProfile
     ? [
-        {
-          label: canUpdate ? "Edit Profile" : "Edit Locked (Read-Only)",
-          icon: <Edit size={16} />,
-          onClick: () => {
-            if (canUpdate) handleEdit(selectedRowProfile);
-            else toast.error("Action locked: No permission to edit.");
-          },
+      {
+        label: canUpdate ? "Edit Profile" : "Edit Locked (Read-Only)",
+        icon: <Edit size={16} />,
+        onClick: () => {
+          if (canUpdate) handleEdit(selectedRowProfile);
+          else toast.error("Action locked: No permission to edit.");
         },
-        {
-          label: canDelete ? "Delete Profile" : "Delete Locked (No Permission)",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => {
-            if (canDelete) {
-              setDeleteProfileId(selectedRowProfile.id!);
-            } else {
-              toast.error("Action locked: No permission to delete.");
-            }
-          },
+      },
+      {
+        label: canDelete ? "Delete Profile" : "Delete Locked (No Permission)",
+        icon: <Trash size={16} />,
+        variant: "danger",
+        onClick: () => {
+          if (canDelete) {
+            setDeleteProfileId(selectedRowProfile.id!);
+          } else {
+            toast.error("Action locked: No permission to delete.");
+          }
         },
-      ]
+      },
+    ]
     : [];
 
   return (

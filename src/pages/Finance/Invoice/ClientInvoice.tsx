@@ -59,7 +59,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "totalSegments",
   "totalAmount",
   "taxAmount",
-  "accountManagerName", "updatedAt"];
+  "accountManagerName", "createdAt"];
 
 const formatLocalDate = (date: Date) => {
   const year = date.getFullYear();
@@ -132,7 +132,7 @@ const ClientInvoice: React.FC = () => {
   const routeName = location.pathname.split("/").pop() || "clientInvoice";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-useEffect(() => {
+  useEffect(() => {
     getClientsApi("client", 1, 1000)
       .then((res: any) => {
         const list = res.results || (Array.isArray(res) ? res : []);
@@ -262,16 +262,7 @@ useEffect(() => {
       type: "date_gt_lt",
       filterKey: "createdAt",
       isSearchOnly: true,
-    },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+    }
   ];
 
   const searchableColumns = allColumns.filter(

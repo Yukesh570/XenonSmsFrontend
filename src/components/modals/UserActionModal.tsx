@@ -14,7 +14,10 @@ interface UserActionModalProps {
 interface ParsedFieldRow {
   field: string;
   label: string;
-  value: string;
+  before?: string;
+  after?: string;
+  value?: string;
+  isDiff: boolean;
 }
 
 const UPPERCASE_TOKENS = new Set([
@@ -55,21 +58,66 @@ const formatFieldLabel = (raw: string): string => {
     .join(" ");
 };
 
-const formatFieldValue = (raw: string): string => {
+const parseFieldDiff = (field: string, raw: string): ParsedFieldRow => {
   const val = raw.trim();
-  const arrowMatch = val.match(/^.*?\s*->\s*(.+)$/);
-  if (arrowMatch) return arrowMatch[1].trim();
+  const label = formatFieldLabel(field);
+
+  const arrowMatch = val.match(/^(.*?)\s*->\s*(.+)$/);
+  if (arrowMatch) {
+    return {
+      field: field.trim(),
+      label,
+      before: arrowMatch[1].trim(),
+      after: arrowMatch[2].trim(),
+      isDiff: true,
+    };
+  }
+
   const setToMatch = val.match(/^set to\s+(.+)$/i);
-  if (setToMatch) return setToMatch[1].trim();
-  if (/^cleared\b/i.test(val)) return "-";
-  return val;
+  if (setToMatch) {
+    return {
+      field: field.trim(),
+      label,
+      before: "empty",
+      after: setToMatch[1].trim(),
+      isDiff: true,
+    };
+  }
+
+  const clearedMatch = val.match(/^cleared\s*\(was\s+(.+)\)$/i);
+  if (clearedMatch) {
+    return {
+      field: field.trim(),
+      label,
+      before: clearedMatch[1].trim(),
+      after: "empty",
+      isDiff: true,
+    };
+  }
+
+  if (/^cleared\b/i.test(val)) {
+    return {
+      field: field.trim(),
+      label,
+      before: "-",
+      after: "empty",
+      isDiff: true,
+    };
+  }
+
+  return {
+    field: field.trim(),
+    label,
+    value: val,
+    isDiff: false,
+  };
 };
 
 const parseActionDetails = (
   action?: string
 ): { summary: string; rows: ParsedFieldRow[] } | null => {
   const text = (action || "").trim();
-  const match = text.match(/^(.*?)\s*\(([^()]+)\)\.?$/);
+  const match = text.match(/^(.*?)\s*\((.+)\)\.?$/);
   if (!match) return null;
 
   const summary = match[1].trim();
@@ -83,11 +131,7 @@ const parseActionDetails = (
   for (const part of parts) {
     const kvMatch = part.match(/^([^:]+):\s*(.*)$/);
     if (kvMatch) {
-      rows.push({
-        field: kvMatch[1].trim(),
-        label: formatFieldLabel(kvMatch[1]),
-        value: formatFieldValue(kvMatch[2]),
-      });
+      rows.push(parseFieldDiff(kvMatch[1], kvMatch[2]));
       continue;
     }
 
@@ -106,6 +150,8 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
   if (!isOpen || !viewLog) return null;
 
   const parsed = parseActionDetails(viewLog.action);
+  const diffRows = parsed ? parsed.rows.filter((r) => r.isDiff) : [];
+  const plainRows = parsed ? parsed.rows.filter((r) => !r.isDiff) : [];
 
   return (
     <Modal
@@ -149,24 +195,67 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
           </legend>
 
           {parsed ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <Input
-                  id="user-action-summary"
-                  label="Summary"
-                  value={parsed.summary}
-                  disabled
-                />
-              </div>
-              {parsed.rows.map((row, idx) => (
-                <Input
-                  key={`${row.field}-${idx}`}
-                  id={`user-action-field-${row.field}-${idx}`}
-                  label={row.label}
-                  value={row.value}
-                  disabled
-                />
-              ))}
+            <div className="space-y-4">
+              <Input
+                id="user-action-summary"
+                label="Summary"
+                value={parsed.summary}
+                disabled
+              />
+
+              {diffRows.length > 0 && (
+                <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/70 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        <th className="px-3.5 py-2.5">Field</th>
+                        <th className="px-3.5 py-2.5">Before</th>
+                        <th className="w-8 px-1 py-2.5 text-center"></th>
+                        <th className="px-3.5 py-2.5">After</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700/70 text-sm">
+                      {diffRows.map((row, idx) => (
+                        <tr
+                          key={`${row.field}-${idx}`}
+                          className="bg-white dark:bg-gray-900/40"
+                        >
+                          <td className="px-3.5 py-2.5 font-medium text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                            {row.label}
+                          </td>
+                          <td className="px-3.5 py-2.5">
+                            <span className="inline-block rounded bg-red-500/15 px-2 py-0.5 font-mono text-xs text-red-700 dark:text-red-300 break-all">
+                              {row.before ?? "empty"}
+                            </span>
+                          </td>
+                          <td className="px-1 py-2.5 text-center text-gray-400 dark:text-gray-500">
+                            →
+                          </td>
+                          <td className="px-3.5 py-2.5">
+                            <span className="inline-block rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-emerald-300 break-all">
+                              {row.after ?? "empty"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {plainRows.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {plainRows.map((row, idx) => (
+                    <Input
+                      key={`${row.field}-${idx}`}
+                      id={`user-action-field-${row.field}-${idx}`}
+                      label={row.label}
+                      value={row.value ?? "-"}
+                      disabled
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-3.5 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-text-secondary dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed max-h-[36vh] overflow-y-auto">

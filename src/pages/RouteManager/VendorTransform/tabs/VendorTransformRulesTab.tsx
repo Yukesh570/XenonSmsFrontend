@@ -524,15 +524,15 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
             rule.targetEntity === "DESTINATION"
               ? "SUBMITTED"
               : rule.targetEntity === "MESSAGE_TEXT"
-              ? "PENDING"
-              : "ACTIVE"
+                ? "PENDING"
+                : "ACTIVE"
           }
           customText={
             rule.targetEntity === "DESTINATION"
               ? "Destination"
               : rule.targetEntity === "MESSAGE_TEXT"
-              ? "Message Text"
-              : "Sender ID"
+                ? "Message Text"
+                : "Sender ID"
           }
         />
       ),
@@ -671,6 +671,22 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
       isSearchable: false,
       render: (rule: any) => (rule.updatedAt ? formatDateTime(rule.updatedAt) : "-"),
     },
+    {
+      key: "createdBy",
+      label: "Created By",
+      tableLabel: "Created By",
+      type: "text",
+      filterKey: "createdBy",
+      render: (c: any) => (c?.createdBy || "-"),
+    },
+    {
+      key: "updatedBy",
+      label: "Updated By",
+      tableLabel: "Updated By",
+      type: "text",
+      filterKey: "updatedBy",
+      render: (c: any) => (c?.updatedBy || "-"),
+    }
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -732,38 +748,38 @@ export const VendorTransformRulesTab: React.FC<VendorTransformRulesTabProps> = (
   // Context Menu Items
   const contextMenuItems: ContextMenuItem[] = selectedRowRule
     ? [
-        {
-          label: canUpdate ? "Edit Rule" : "Edit Locked (Read-Only)",
-          icon: <Edit size={16} />,
-          onClick: () => {
-            if (canUpdate) handleEditRule(selectedRowRule);
-            else toast.error("Action locked: No permission to edit.");
-          },
+      {
+        label: canUpdate ? "Edit Rule" : "Edit Locked (Read-Only)",
+        icon: <Edit size={16} />,
+        onClick: () => {
+          if (canUpdate) handleEditRule(selectedRowRule);
+          else toast.error("Action locked: No permission to edit.");
         },
-        {
-          label: selectedRowRule.status === "ACTIVE" ? "Deactivate Rule" : "Activate Rule",
-          icon: <Power size={16} />,
-          onClick: () => {
-            if (canUpdate) {
-              handleToggleStatus(selectedRowRule);
-            } else {
-              toast.error("Action locked: No permission to modify rule status.");
-            }
-          },
+      },
+      {
+        label: selectedRowRule.status === "ACTIVE" ? "Deactivate Rule" : "Activate Rule",
+        icon: <Power size={16} />,
+        onClick: () => {
+          if (canUpdate) {
+            handleToggleStatus(selectedRowRule);
+          } else {
+            toast.error("Action locked: No permission to modify rule status.");
+          }
         },
-        {
-          label: canDelete ? "Delete Rule" : "Delete Locked (No Permission)",
-          icon: <Trash size={16} />,
-          variant: "danger",
-          onClick: () => {
-            if (canDelete) {
-              setDeleteRuleId(selectedRowRule.id!);
-            } else {
-              toast.error("Action locked: No permission to delete.");
-            }
-          },
+      },
+      {
+        label: canDelete ? "Delete Rule" : "Delete Locked (No Permission)",
+        icon: <Trash size={16} />,
+        variant: "danger",
+        onClick: () => {
+          if (canDelete) {
+            setDeleteRuleId(selectedRowRule.id!);
+          } else {
+            toast.error("Action locked: No permission to delete.");
+          }
         },
-      ]
+      },
+    ]
     : [];
 
   return (

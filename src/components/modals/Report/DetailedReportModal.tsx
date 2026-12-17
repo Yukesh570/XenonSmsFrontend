@@ -41,7 +41,7 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
   const hasEffectiveRules = senderRules.length > 0 || destRules.length > 0 || textRules.length > 0;
   const hasVendorRules = vendorRules.length > 0;
 
-  // Normalized values across Ingress, Effective, and Vendor Wire
+  // Normalized values across Ingress, Effective, and Egress (Vendor)
   const rawSender = viewLog.source_addr || viewLog.senderId || "-";
   const effectiveSender = viewLog.effectiveSenderId || rawSender;
   const vendorSender = viewLog.finalVendorSenderId || (viewLog as any).final_vendor_sender_id || effectiveSender;
@@ -164,7 +164,7 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
                   <th className="px-4 py-2.5 w-32">Entity</th>
                   <th className="px-4 py-2.5">Ingress (Client)</th>
                   <th className="px-4 py-2.5">Effective</th>
-                  <th className="px-4 py-2.5">Vendor Wire</th>
+                  <th className="px-4 py-2.5">Egress (Vendor)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900/40 text-text-primary dark:text-gray-200">
@@ -294,7 +294,7 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
                 rows={4}
               />
               <TextArea
-                label="Vendor Wire Text"
+                label="Egress Text (Vendor)"
                 value={vendorText || effectiveText || viewLog.content || ""}
                 disabled
                 rows={4}

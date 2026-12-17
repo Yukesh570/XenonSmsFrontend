@@ -156,8 +156,6 @@ const DEFAULT_SEARCH_COLUMNS = [
 const DEFAULT_TABLE_COLUMNS = [
   "text_message_id",
   "destination",
-  "effective_destination",
-  "final_vendor_destination",
   "countryMCC",
   "operatorMNC",
   "senderId",
@@ -285,7 +283,7 @@ const DetailedReport: React.FC = () => {
     );
   }, [tableColumns]);
 
-const allColumns: ColumnConfig[] = [
+  const allColumns: ColumnConfig[] = [
     {
       key: "company",
       label: "Company",
@@ -392,11 +390,10 @@ const allColumns: ColumnConfig[] = [
       filterKey: "message__clientDlrPushed",
       render: (log) => (
         <span
-          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-            log.clientDlrPushed
+          className={`px-2 py-0.5 rounded-full text-xs font-medium ${log.clientDlrPushed
               ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
               : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
-          }`}
+            }`}
         >
           {log.clientDlrPushed ? "Yes" : "No"}
         </span>
@@ -1068,15 +1065,15 @@ const allColumns: ColumnConfig[] = [
       },
       ...(selectedRowLog.submission_channel === "HTTP"
         ? [
-            {
-              label: "View HTTP DLR Logs",
-              icon: <FileText size={16} />,
-              onClick: () => {
-                setDlrMessageId(selectedRowLog.text_message_id || null);
-                setIsDlrModalOpen(true);
-              },
+          {
+            label: "View HTTP DLR Logs",
+            icon: <FileText size={16} />,
+            onClick: () => {
+              setDlrMessageId(selectedRowLog.text_message_id || null);
+              setIsDlrModalOpen(true);
             },
-          ]
+          },
+        ]
         : []),
       {
         label: "Download CSV Report",

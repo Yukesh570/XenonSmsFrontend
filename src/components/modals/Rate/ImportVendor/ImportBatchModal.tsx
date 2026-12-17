@@ -131,13 +131,20 @@ export const ImportBatchModal: React.FC<ImportBatchModalProps> = ({
           responseType: "blob",
         }
       );
+      const disposition = response.headers["content-disposition"] || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const filename = match
+        ? decodeURIComponent(match[1].trim())
+        : (editingData as any)?.attachmentFileName || `attachment_${editingData.attachment}.csv`;
+
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `attachment_${editingData.attachment}.csv`);
+      link.setAttribute("download", filename);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (err: any) {
       if (err.response?.status === 404) {
         toast.error(
