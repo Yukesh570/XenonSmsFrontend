@@ -395,62 +395,49 @@ const GeneralSettings: React.FC = () => {
                   </div>
                 </div>
                 <hr className="dark:border-gray-700" />
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Shield size={16} className="text-primary" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-text-primary dark:text-white">
-                        Session &amp; Security Control
-                      </h3>
-                      <p className="text-xs text-text-secondary dark:text-gray-400">
-                        Configure idle logout timeout, live heartbeat TTL, idle display threshold, and trusted reverse proxies.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <Input
-                      label="Idle Logout Timeout (Minutes)"
-                      name="jwtIdleTimeoutMinutes"
-                      type="number"
-                      min={1}
-                      value={formData.jwtIdleTimeoutMinutes ?? ""}
-                      onChange={handleChange}
-                      placeholder="15"
-                      required
-                    />
-                    <Input
-                      label="Heartbeat TTL (Seconds)"
-                      name="sessionHeartbeatTtlSeconds"
-                      type="number"
-                      min={10}
-                      value={formData.sessionHeartbeatTtlSeconds ?? ""}
-                      onChange={handleChange}
-                      placeholder="90"
-                      required
-                    />
-                    <Input
-                      label="Idle Display Threshold (Seconds)"
-                      name="sessionIdleDisplaySeconds"
-                      type="number"
-                      min={10}
-                      value={formData.sessionIdleDisplaySeconds ?? ""}
-                      onChange={handleChange}
-                      placeholder="300"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Input
-                      label="Trusted Proxy CIDRs"
-                      name="trustedProxyCidrs"
-                      value={formData.trustedProxyCidrs || ""}
-                      onChange={handleChange}
-                      placeholder="e.g. 127.0.0.1/32,::1/128"
-                    />
-                    <p className="text-[11px] text-text-secondary dark:text-gray-400 mt-1">
-                      Comma-separated proxy IPs or CIDR ranges trusted for client IP resolution (X-Forwarded-For).
-                    </p>
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <Input
+                    label="Idle Logout Timeout (Minutes)"
+                    name="jwtIdleTimeoutMinutes"
+                    type="number"
+                    min={1}
+                    value={formData.jwtIdleTimeoutMinutes ?? ""}
+                    onChange={handleChange}
+                    placeholder="15"
+                    required
+                  />
+                  <Input
+                    label="Heartbeat TTL (Seconds)"
+                    name="sessionHeartbeatTtlSeconds"
+                    type="number"
+                    min={10}
+                    value={formData.sessionHeartbeatTtlSeconds ?? ""}
+                    onChange={handleChange}
+                    placeholder="90"
+                    required
+                  />
+                  <Input
+                    label="Idle Display Threshold (Seconds)"
+                    name="sessionIdleDisplaySeconds"
+                    type="number"
+                    min={10}
+                    value={formData.sessionIdleDisplaySeconds ?? ""}
+                    onChange={handleChange}
+                    placeholder="300"
+                    required
+                  />
+                </div>
+                <div>
+                  <Input
+                    label="Trusted Proxy CIDRs"
+                    name="trustedProxyCidrs"
+                    value={formData.trustedProxyCidrs || ""}
+                    onChange={handleChange}
+                    placeholder="e.g. 127.0.0.1/32,::1/128"
+                  />
+                  <p className="text-[11px] text-text-secondary dark:text-gray-400 mt-1">
+                    Comma-separated proxy IPs or CIDR ranges trusted for client IP resolution (X-Forwarded-For).
+                  </p>
                 </div>
                 <hr className="dark:border-gray-700" />
                 <div className="flex items-center justify-between gap-4">
@@ -480,12 +467,6 @@ const GeneralSettings: React.FC = () => {
 
             {activeTab === "email" && (
               <form className="space-y-6" onSubmit={handleSetupSubmit} noValidate>
-                <div className="flex items-center gap-2">
-                  <Mail size={16} className="text-primary" />
-                  <h3 className="text-sm font-semibold text-text-primary dark:text-white">
-                    System Email Templates
-                  </h3>
-                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <Select
                     label="2FA Email Template (Optional)"

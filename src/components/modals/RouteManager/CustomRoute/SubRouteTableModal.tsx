@@ -2112,15 +2112,12 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                   Margin %
                                 </th>
                                 <th className="px-2 py-1.5 font-bold text-left border-b dark:border-gray-600 w-20">Status</th>
-                                {(canUpdate || canDelete) && (
-                                  <th className="px-2 py-1.5 font-bold text-center border-b border-l dark:border-gray-600 w-16 sticky right-0 z-20 bg-gray-50 dark:bg-gray-900 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">Action</th>
-                                )}
                               </tr>
                             </thead>
                             <tbody>
                               {section.loading && mccMncGroups.length === 0 && (
                                 <tr>
-                                  <td colSpan={(canUpdate || canDelete) ? (isVolume ? 12 : 11) : (isVolume ? 11 : 10)} className="px-4 py-6 text-center text-gray-400 bg-white dark:bg-gray-900">
+                                  <td colSpan={isVolume ? 11 : 10} className="px-4 py-6 text-center text-gray-400 bg-white dark:bg-gray-900">
                                     <LoadingSpinner size="xs" text="Loading routes..." className="py-0" />
                                   </td>
                                 </tr>
@@ -2252,12 +2249,6 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                             </div>
                                           </div>
                                         </td>
-                                        {(canUpdate || canDelete) && (
-                                          <td 
-                                            className="px-2 py-1.5 border-l dark:border-gray-700 text-center align-middle sticky right-0 z-10 bg-gray-100 dark:bg-gray-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)] w-16"
-                                            onClick={(e) => e.stopPropagation()}
-                                          />
-                                        )}
                                       </tr>
 
                                       {!isCollapsed && groupData.items.map((item, i) => {
@@ -2490,17 +2481,6 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                                   />
                                                 </div>
                                               </td>
-                                              {canUpdate && (
-                                                <td className="px-2 py-1 border-b border-l dark:border-gray-700 text-center w-16 sticky right-0 z-10 bg-blue-50/95 dark:bg-gray-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
-                                                  <button
-                                                    onClick={() => removeRow(countryId, row._id)}
-                                                    className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-all"
-                                                    title="Remove Route"
-                                                  >
-                                                    <Trash2 size={14} />
-                                                  </button>
-                                                </td>
-                                              )}
                                             </tr>
                                           );
                                         }
@@ -2557,8 +2537,8 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                               )}
                                             </td>
                                             {isVolume && (
-                                              <td className="px-2 py-1.5 border-r border-b dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap w-36">
-                                                <div className="flex flex-col gap-0.5">
+                                              <td className="px-2 py-4 border-r border-b dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap w-24">
+                                                <div className="relative">
                                                   {canUpdate ? (
                                                     <div className="inline-table-field">
                                                       <Input
@@ -2567,14 +2547,14 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                                         min={1}
                                                         value={route.trafficVolume != null ? String(route.trafficVolume) : ""}
                                                         onChange={(e) => updateExistingRoute(countryId, route.id!, "trafficVolume", e.target.value)}
-                                                        placeholder="Segments"
+                                                        placeholder="Segs"
                                                         isClearable={false}
                                                       />
                                                     </div>
                                                   ) : (
                                                     <span>{route.trafficVolume ?? "-"}</span>
                                                   )}
-                                                  <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400">
+                                                  <span className="absolute left-0 top-full mt-1 text-[10px] leading-none font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                                     Used: {route.volumeUsed ?? 0} / {route.trafficVolume ?? "-"}
                                                   </span>
                                                 </div>
@@ -2679,33 +2659,6 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                             <td className="px-2 py-1.5 border-b dark:border-gray-700 whitespace-nowrap w-20">
                                               <StatusBadge status={route.status} />
                                             </td>
-                                            {(canUpdate || canDelete) && (
-                                              <td className={`px-2 py-1.5 border-b border-l dark:border-gray-700 text-center whitespace-nowrap w-16 sticky right-0 z-10 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)] ${
-                                                isLocallyModified 
-                                                  ? "bg-amber-50 dark:bg-gray-800" 
-                                                  : rowBgClass.includes("dark:bg-gray-900") 
-                                                    ? "bg-white dark:bg-gray-900" 
-                                                    : "bg-gray-50/90 dark:bg-gray-800"
-                                              }`}>
-                                                {canDelete && (
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                      const displayName = route.name || (route as any).terminatingVendorProfileName || vendorName || `Route #${route.id}`;
-                                                      setDeleteRouteData({
-                                                        id: route.id!,
-                                                        name: displayName,
-                                                        countryId: countryId,
-                                                      });
-                                                    }}
-                                                    className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-all"
-                                                    title="Delete Route"
-                                                  >
-                                                    <Trash2 size={14} />
-                                                  </button>
-                                                )}
-                                              </td>
-                                            )}
                                           </tr>
                                         );
                                       })}
@@ -2715,7 +2668,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
 
                               {!section.loading && mccMncGroups.length === 0 && (
                                 <tr>
-                                  <td colSpan={(canUpdate || canDelete) ? (isVolume ? 12 : 11) : (isVolume ? 11 : 10)} className="px-4 py-5 text-center text-gray-400 dark:text-gray-500 text-xs">
+                                  <td colSpan={isVolume ? 11 : 10} className="px-4 py-5 text-center text-gray-400 dark:text-gray-500 text-xs">
                                     No routes match your search filters.{canUpdate && " Click \"Add Route\" to create one."}
                                   </td>
                                 </tr>
