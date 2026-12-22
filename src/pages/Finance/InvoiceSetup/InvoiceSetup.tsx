@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Home, Plus, Edit, Trash, Eye } from "lucide-react";
+import { Home, Plus, Edit, Trash, Eye, Play } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -7,12 +7,15 @@ import { toast } from "react-toastify";
 import {
   getInvoiceSetupsApi,
   deleteInvoiceSetupApi,
+  triggerAutoGenerateInvoicesApi,
   type InvoiceSetupData,
 } from "../../../api/financeApi/invoiceSetupApi";
 import { getCompaniesApi } from "../../../api/companyApi/companyApi";
 
 // --- Components ---
 import { InvoiceSetupModal } from "../../../components/modals/Finance/InvoiceSetupModal";
+import Modal from "../../../components/ui/Modal";
+import ToggleSwitch from "../../../components/ui/ToggleSwitch";
 import Button from "../../../components/ui/Button";
 import Select from "../../../components/ui/Select";
 import Input from "../../../components/ui/Input";
@@ -72,6 +75,37 @@ const InvoiceSetup: React.FC = () => {
   const [editingSetup, setEditingSetup] = useState<InvoiceSetupData | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [isViewMode, setIsViewMode] = useState(false);
+
+  // --- Auto-Invoice Trigger Modal ---
+  const [isAutoModalOpen, setIsAutoModalOpen] = useState(false);
+  const [autoRunDate, setAutoRunDate] = useState<Date | null>(() => new Date());
+  const [autoSendEmails, setAutoSendEmails] = useState(true);
+  const [isRunningAuto, setIsRunningAuto] = useState(false);
+
+  const handleRunAutoInvoices = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canCreate) {
+      toast.error("You do not have permission to run auto-invoice generation.");
+      return;
+    }
+    setIsRunningAuto(true);
+    try {
+      const runDateStr = autoRunDate ? formatLocalDate(autoRunDate) : undefined;
+      const res = await triggerAutoGenerateInvoicesApi(runDateStr, autoSendEmails);
+      toast.success(res.message || "Auto invoice generation queued.");
+      setIsAutoModalOpen(false);
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const msg =
+        data?.run_date ||
+        data?.detail ||
+        data?.error ||
+        "Failed to trigger auto invoice generation.";
+      toast.error(Array.isArray(msg) ? msg[0] : String(msg));
+    } finally {
+      setIsRunningAuto(false);
+    }
+  };
 
   // --- Context Menu State ---
   const [contextMenuPos, setContextMenuPos] = useState<{
@@ -662,13 +696,26 @@ const InvoiceSetup: React.FC = () => {
         }}
         headerActions={
           canCreate ? (
-            <Button
-              variant="primary"
-              onClick={handleAdd}
-              leftIcon={<Plus size={18} />}
-            >
-              Add Setup
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAutoRunDate(new Date());
+                  setAutoSendEmails(true);
+                  setIsAutoModalOpen(true);
+                }}
+                leftIcon={<Play size={16} />}
+              >
+                Run Auto-Invoice
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleAdd}
+                leftIcon={<Plus size={18} />}
+              >
+                Add Setup
+              </Button>
+            </div>
           ) : null
         }
         renderRow={(setup, index) => (
@@ -751,6 +798,56 @@ const InvoiceSetup: React.FC = () => {
         title="Delete Setup"
         message={`Are you sure you want to delete invoice setup for "${selectedRow?.companyName || (selectedRow as any)?.company || ""}"? This action cannot be undone.`}
       />
+
+      <Modal
+        isOpen={isAutoModalOpen}
+        onClose={() => !isRunningAuto && setIsAutoModalOpen(false)}
+        title="Run Auto-Invoice Generation"
+        className="max-w-md"
+      >
+        <form onSubmit={handleRunAutoInvoices} className="space-y-4">
+          <p className="text-sm text-text-secondary dark:text-gray-300">
+            Use this to manually run or backfill a missed billing day (for
+            example, the <strong>1st</strong> or <strong>16th</strong> if the
+            server was down). Existing invoices and zero-usage periods are
+            automatically skipped.
+          </p>
+
+          <DatePicker
+            label="Run Date"
+            selected={autoRunDate}
+            onChange={(val: Date | null) => setAutoRunDate(val)}
+            maxDate={new Date()}
+          />
+
+          <div className="pt-1">
+            <ToggleSwitch
+              label="Send invoice PDFs to Company Billing Email"
+              checked={autoSendEmails}
+              onChange={(val) => setAutoSendEmails(val)}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsAutoModalOpen(false)}
+              disabled={isRunningAuto}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isRunningAuto}
+              leftIcon={<Play size={16} />}
+            >
+              Run Auto-Invoice
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

@@ -42,6 +42,7 @@ interface CustomRouteModalProps {
   isCreatingGroup?: boolean;
   isFirstRoute?: boolean;
   allowedCountryIds?: string[];
+  routingType?: "PRIORITY" | "PERCENTAGE" | "VOLUME";
 }
 
 interface CountryData {
@@ -66,11 +67,17 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
   isCreatingGroup = false,
   isFirstRoute = false,
   allowedCountryIds,
+  routingType,
 }) => {
+  const isVolumeMode =
+    routingType === "VOLUME" ||
+    (editingRoute as any)?.routingType === "VOLUME";
+
   const [formData, setFormData] = useState<any>({
     name: "",
-    routingType: "PRIORITY",
+    routingType: routingType || "PRIORITY",
     priority: "",
+    trafficVolume: "",
     status: "ACTIVE",
     country: 0,
     MCC: [],
@@ -542,6 +549,7 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
         setFormData({
           name: editingRoute.name || "",
           priority: editingRoute.priority != null ? String(editingRoute.priority) : "1",
+          trafficVolume: editingRoute.trafficVolume != null ? String(editingRoute.trafficVolume) : "",
           status: editingRoute.status || "ACTIVE",
           country: editingRoute.country || 0,
           MCC: parsedMcc,
@@ -565,6 +573,7 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
         setFormData({
           name: lockedName || "",
           priority: "1",
+          trafficVolume: "",
           status: "ACTIVE",
           country: 0,
           MCC: [],
@@ -832,10 +841,22 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
       toast.error("Priority is required.");
       return;
     }
+    if (isVolumeMode) {
+      const vol = Number(formData.trafficVolume);
+      if (!formData.trafficVolume || isNaN(vol) || vol < 1 || !Number.isInteger(vol)) {
+        toast.error("Traffic Volume must be a whole number of at least 1 segment.");
+        return;
+      }
+    }
 
     setIsSubmitting(true);
 
     const payload: any = { ...formData };
+    if (isVolumeMode) {
+      payload.trafficVolume = Number(formData.trafficVolume);
+    } else {
+      delete payload.trafficVolume;
+    }
 
     const allIndividualMncsAvailable = mncOptions.filter(o => !o.isAll && !o.isUiOnly).map(o => o.value);
 
@@ -946,7 +967,7 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
               <legend className="text-sm font-semibold text-primary px-2">
                 Header Info
               </legend>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div className={`grid grid-cols-1 ${isVolumeMode && !isEditingGroupStatus ? "md:grid-cols-4" : "md:grid-cols-3"} gap-4 items-end`}>
                 {isEditingGroupStatus ? (
                   <Input
                     label="Route Group Name"
@@ -977,6 +998,20 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
                     placeholder="Priority (e.g. 1)"
                     disabled={isFieldDisabled}
                     min={1}
+                  />
+                )}
+
+                {!isEditingGroupStatus && isVolumeMode && (
+                  <Input
+                    label="Traffic Volume (Segments)"
+                    name="trafficVolume"
+                    type="number"
+                    value={formData.trafficVolume ?? ""}
+                    onChange={handleChange}
+                    placeholder="e.g. 1000"
+                    disabled={isFieldDisabled}
+                    min={1}
+                    required
                   />
                 )}
 

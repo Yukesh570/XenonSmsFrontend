@@ -8,6 +8,8 @@ export interface CustomRouteData {
   // Header
   priority?: string | number;
   trafficPercentage?: string | number; // ⚡️ FIX: Added trafficPercentage
+  trafficVolume?: string | number | null;
+  volumeUsed?: number;
   status: "ACTIVE" | "INACTIVE";
 
   // Destination
@@ -156,7 +158,7 @@ export interface RouteGroupCountryData {
   countryName?: string;
   network?: string;
 
-  routingType: "PRIORITY" | "PERCENTAGE";
+  routingType: "PRIORITY" | "PERCENTAGE" | "VOLUME";
   status: "ACTIVE" | "INACTIVE";
   lowCostPolicy?: boolean;
   lowCostPolicyLimit?: string | null;
@@ -197,4 +199,14 @@ export const deleteRouteGroupCountryApi = async (
   _module?: string,
 ): Promise<void> => {
   await api.delete(`/routeGroupCountry/${id}/`);
+};
+
+export const resetCustomRouteVolumeApi = async (data: {
+  routeGroup: number;
+  country: number;
+  MCC?: string;
+  MNC?: string;
+}): Promise<{ message: string; keys_reset: number }> => {
+  const response = await api.post(`/customRoute/resetVolume/`, data);
+  return response.data;
 };

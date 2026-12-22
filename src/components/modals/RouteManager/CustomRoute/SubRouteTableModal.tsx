@@ -62,6 +62,7 @@ interface NewRow {
   terminatingVendor: string;
   priority: string;
   trafficPercentage: string;
+  trafficVolume: string;
   status: string;
   vendorRate?: string;
   vendorCurrencyCode?: string;
@@ -125,6 +126,7 @@ const FilterInput = ({
 const routingTypeOptions = [
   { label: "Priority", value: "PRIORITY" },
   { label: "Percentage", value: "PERCENTAGE" },
+  { label: "Volume", value: "VOLUME" },
 ];
 const statusOptions = [
   { label: "Active", value: "ACTIVE" },
@@ -135,6 +137,7 @@ const configFilterOptions = [
   { label: "All Types", value: "ALL" },
   { label: "Priority", value: "PRIORITY" },
   { label: "Percentage", value: "PERCENTAGE" },
+  { label: "Volume", value: "VOLUME" },
 ];
 
 const emptyRow = (): NewRow => ({
@@ -144,6 +147,7 @@ const emptyRow = (): NewRow => ({
   terminatingVendor: "",
   priority: "1",
   trafficPercentage: "",
+  trafficVolume: "",
   status: "ACTIVE",
 });
 
@@ -309,7 +313,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<CustomRouteData | null>(null);
   const [selectedRouteCountryId, setSelectedRouteCountryId] = useState<string>("");
-  const [selectedRoutingType, setSelectedRoutingType] = useState<"PRIORITY" | "PERCENTAGE">("PRIORITY");
+  const [selectedRoutingType, setSelectedRoutingType] = useState<"PRIORITY" | "PERCENTAGE" | "VOLUME">("PRIORITY");
 
   const [isEditPriorityModalOpen, setIsEditPriorityModalOpen] = useState(false);
   const [isEditPercentModalOpen, setIsEditPercentModalOpen] = useState(false);
@@ -321,7 +325,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
     e: React.MouseEvent,
     route: CustomRouteData,
     countryId: string,
-    routingType: "PRIORITY" | "PERCENTAGE"
+    routingType: "PRIORITY" | "PERCENTAGE" | "VOLUME"
   ) => {
     e.preventDefault();
     setContextMenuPos({ x: e.clientX, y: e.clientY });
@@ -1128,6 +1132,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
     if (!section) return;
 
     const isPercentage = section.config.routingType === "PERCENTAGE";
+    const isVolume = section.config.routingType === "VOLUME";
 
     const targetNewRows = targetGroupKey
       ? section.newRows.filter((r) => normalizeKey(r.MCC, r.MNC) === targetGroupKey)
@@ -1173,6 +1178,12 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
         toast.error(errorMsg);
         return;
       }
+      if (isVolume && (row.trafficVolume == null || String(row.trafficVolume).trim() === "" || isNaN(Number(row.trafficVolume)) || Number(row.trafficVolume) < 1)) {
+        const errorMsg = `Row #${rowNum}: Traffic Volume (>= 1) is required.`;
+        setSectionErrors((prev) => ({ ...prev, [countryId]: errorMsg }));
+        toast.error(errorMsg);
+        return;
+      }
     }
 
     for (let idx = 0; idx < targetModifiedRoutes.length; idx++) {
@@ -1188,6 +1199,12 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
       }
       if (!isPercentage && !route.priority) {
         const errorMsg = `${routeLabel}: Priority is required.`;
+        setSectionErrors((prev) => ({ ...prev, [countryId]: errorMsg }));
+        toast.error(errorMsg);
+        return;
+      }
+      if (isVolume && route.status !== "INACTIVE" && (route.trafficVolume == null || String(route.trafficVolume).trim() === "" || isNaN(Number(route.trafficVolume)) || Number(route.trafficVolume) < 1)) {
+        const errorMsg = `${routeLabel}: Traffic Volume (>= 1) is required.`;
         setSectionErrors((prev) => ({ ...prev, [countryId]: errorMsg }));
         toast.error(errorMsg);
         return;
@@ -1301,6 +1318,29 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
       for (const r of allNewRowsInCountry) {
         if (!checkPriorityDuplicate(r)) return;
       }
+
+      if (isVolume) {
+        for (const route of allActiveRoutesInCountry) {
+          if (route.trafficVolume == null || String(route.trafficVolume).trim() === "" || Number(route.trafficVolume) < 1) {
+            const groupLabel = formatGroupKeyLabel(normalizeKey(route.MCC, route.MNC));
+            const routeLabel = route.name || `Route #${route.id}`;
+            const errorMsg = `${groupLabel} (${routeLabel}): Traffic volume (>= 1) is required.`;
+            setSectionErrors((prev) => ({ ...prev, [countryId]: errorMsg }));
+            toast.error(errorMsg);
+            return;
+          }
+        }
+        for (let idx = 0; idx < allNewRowsInCountry.length; idx++) {
+          const row = allNewRowsInCountry[idx];
+          if (row.trafficVolume == null || String(row.trafficVolume).trim() === "" || Number(row.trafficVolume) < 1) {
+            const groupLabel = formatGroupKeyLabel(normalizeKey(row.MCC, row.MNC));
+            const errorMsg = `${groupLabel} (New Row #${idx + 1}): Traffic volume (>= 1) is required.`;
+            setSectionErrors((prev) => ({ ...prev, [countryId]: errorMsg }));
+            toast.error(errorMsg);
+            return;
+          }
+        }
+      }
     }
 
     setSections((prev) =>
@@ -1323,7 +1363,9 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
           status: route.status,
           ...(isPercentage
             ? { trafficPercentage: Number(route.trafficPercentage) }
-            : { priority: Number(route.priority) }),
+            : isVolume
+              ? { priority: Number(route.priority), trafficVolume: Number(route.trafficVolume) }
+              : { priority: Number(route.priority) }),
         }));
         
         await bulkUpdateCustomRouteApi(payload, moduleName);
@@ -1342,7 +1384,9 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
           routingType: section.config.routingType,
           ...(isPercentage
             ? { trafficPercentage: Number(row.trafficPercentage) }
-            : { priority: Number(row.priority) }),
+            : isVolume
+              ? { priority: Number(row.priority), trafficVolume: Number(row.trafficVolume) }
+              : { priority: Number(row.priority) }),
           status: row.status,
         }));
 
@@ -1629,6 +1673,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                       {filteredSections.map((s) => {
                         const isSectionOpen = s.isOpen;
                         const isPercentage = s.config.routingType === "PERCENTAGE";
+                        const isVolumeChip = s.config.routingType === "VOLUME";
                         const iso = countryIsoMap[String(s.config.country)];
                         return (
                           <div
@@ -1639,9 +1684,13 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                 ? isSectionOpen
                                   ? "bg-purple-100 border-purple-500 text-purple-800 dark:bg-purple-900/40 dark:border-purple-400 dark:text-purple-200 ring-2 ring-purple-500/40 shadow-sm font-semibold"
                                   : "bg-purple-50 border-purple-200 text-purple-700 dark:bg-purple-900/20 dark:border-purple-700 dark:text-purple-300 hover:bg-purple-100/70 dark:hover:bg-purple-900/30"
-                                : isSectionOpen
-                                  ? "bg-blue-100 border-blue-500 text-blue-800 dark:bg-blue-900/40 dark:border-blue-400 dark:text-blue-200 ring-2 ring-blue-500/40 shadow-sm font-semibold"
-                                  : "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/20 dark:border-blue-700 dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-900/30"
+                                : isVolumeChip
+                                  ? isSectionOpen
+                                    ? "bg-emerald-100 border-emerald-500 text-emerald-800 dark:bg-emerald-900/40 dark:border-emerald-400 dark:text-emerald-200 ring-2 ring-emerald-500/40 shadow-sm font-semibold"
+                                    : "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/30"
+                                  : isSectionOpen
+                                    ? "bg-blue-100 border-blue-500 text-blue-800 dark:bg-blue-900/40 dark:border-blue-400 dark:text-blue-200 ring-2 ring-blue-500/40 shadow-sm font-semibold"
+                                    : "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/20 dark:border-blue-700 dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-900/30"
                             }`}
                             title={isSectionOpen ? `Collapse ${s.config.countryName} routes` : `Expand ${s.config.countryName} routes`}
                           >
@@ -1714,6 +1763,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
               filteredSections.map((section) => {
                 const countryId = String(section.config.country);
                 const isPercentage = section.config.routingType === "PERCENTAGE";
+                const isVolume = section.config.routingType === "VOLUME";
 
                 const mccOptions = networkCodesByCountry[countryId]?.mccOptions || [];
                 const mncOptions = networkCodesByCountry[countryId]?.mncOptions || [];
@@ -1788,7 +1838,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                       break;
                     }
                   } else {
-                    // Priority mode
+                    // Priority or Volume mode
                     const seenP = new Set<number>();
                     for (const item of activeItems) {
                       const r = "isNew" in item ? item.row : item;
@@ -1802,6 +1852,13 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                         break;
                       }
                       seenP.add(p);
+                      if (isVolume) {
+                        const vol = r.trafficVolume != null && String(r.trafficVolume).trim() !== "" ? Number(r.trafficVolume) : 0;
+                        if (!vol || vol < 1 || !Number.isInteger(vol)) {
+                          countryValidationError = `${gLabel}: All active routes must have a Traffic Volume of at least 1 segment.`;
+                          break;
+                        }
+                      }
                     }
                     if (countryValidationError) break;
                   }
@@ -1839,7 +1896,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                               if (!canUpdate) return;
                               handleChangeRoutingType(
                                 section,
-                                val as "PRIORITY" | "PERCENTAGE"
+                                val as "PRIORITY" | "PERCENTAGE" | "VOLUME"
                               );
                             }}
                             options={routingTypeOptions}
@@ -2037,6 +2094,11 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                 <th className="px-2 py-1.5 font-bold text-left border-b border-r dark:border-gray-600 w-20">
                                   {isPercentage ? "Traffic %" : "Priority"}
                                 </th>
+                                {isVolume && (
+                                  <th className="px-2 py-1.5 font-bold text-left border-b border-r dark:border-gray-600 w-36">
+                                    Volume (Segs)
+                                  </th>
+                                )}
                                 <th className="px-2.5 py-1.5 font-bold text-left border-b border-r dark:border-gray-600 w-28">
                                   Customer Rate
                                 </th>
@@ -2058,7 +2120,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                             <tbody>
                               {section.loading && mccMncGroups.length === 0 && (
                                 <tr>
-                                  <td colSpan={(canUpdate || canDelete) ? 11 : 10} className="px-4 py-6 text-center text-gray-400 bg-white dark:bg-gray-900">
+                                  <td colSpan={(canUpdate || canDelete) ? (isVolume ? 12 : 11) : (isVolume ? 11 : 10)} className="px-4 py-6 text-center text-gray-400 bg-white dark:bg-gray-900">
                                     <LoadingSpinner size="xs" text="Loading routes..." className="py-0" />
                                   </td>
                                 </tr>
@@ -2107,6 +2169,13 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                         break;
                                       }
                                       seenP.add(p);
+                                      if (isVolume) {
+                                        const vol = r.trafficVolume != null && String(r.trafficVolume).trim() !== "" ? Number(r.trafficVolume) : 0;
+                                        if (!vol || vol < 1 || !Number.isInteger(vol)) {
+                                          groupValidationError = "All active routes in this group must have a Traffic Volume of at least 1 segment.";
+                                          break;
+                                        }
+                                      }
                                     }
                                   }
 
@@ -2120,7 +2189,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                         className="bg-gray-100/90 dark:bg-gray-800/90 border-t border-b border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-200/50 dark:hover:bg-gray-700/50 transition-colors"
                                         onClick={() => toggleGroupCollapse(countryId, groupKey)}
                                       >
-                                        <td colSpan={10} className="px-3 py-1.5 text-xs font-semibold">
+                                        <td colSpan={isVolume ? 11 : 10} className="px-3 py-1.5 text-xs font-semibold">
                                           <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                               {isCollapsed ? (
@@ -2170,12 +2239,12 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                                   {groupIsValid ? (
                                                     <>
                                                       <CheckCircle2 size={12} />
-                                                      <span>Priorities Valid</span>
+                                                      <span>{isVolume ? "Volume & Priorities Valid" : "Priorities Valid"}</span>
                                                     </>
                                                   ) : (
                                                     <>
                                                       <AlertCircle size={12} />
-                                                      <span>Missing / Duplicate Priorities</span>
+                                                      <span>{isVolume ? "Invalid Priority / Volume" : "Missing / Duplicate Priorities"}</span>
                                                     </>
                                                   )}
                                                 </span>
@@ -2286,6 +2355,23 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                                   />
                                                 </div>
                                               </td>
+                                              {isVolume && (
+                                                <td className="px-2 py-1 border-b border-r dark:border-gray-700 w-36">
+                                                  <div className="inline-table-field">
+                                                    <Input
+                                                      label=""
+                                                      type="number"
+                                                      min={1}
+                                                      value={row.trafficVolume != null ? String(row.trafficVolume) : ""}
+                                                      onChange={(e) =>
+                                                        updateRow(countryId, row._id, "trafficVolume", e.target.value)
+                                                      }
+                                                      placeholder="Segments"
+                                                      isClearable={false}
+                                                    />
+                                                  </div>
+                                                </td>
+                                              )}
                                               <td className="px-2.5 py-1 border-b border-r dark:border-gray-700 text-xs text-gray-500 font-mono w-28">
                                                 {row.allCustomerRates && row.allCustomerRates.length > 1 ? (
                                                   <RatesHoverDropdown
@@ -2436,7 +2522,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                         return (
                                           <tr
                                             key={route.id}
-                                            onContextMenu={(e) => handleRouteContextMenu(e, route, countryId, section.config.routingType as "PRIORITY" | "PERCENTAGE")}
+                                            onContextMenu={(e) => handleRouteContextMenu(e, route, countryId, section.config.routingType as "PRIORITY" | "PERCENTAGE" | "VOLUME")}
                                             className={`relative focus-within:z-20 transition-colors cursor-context-menu ${isLocallyModified
                                               ? "bg-amber-50/60 dark:bg-amber-900/10 border-l-[3px] border-l-amber-500 hover:bg-amber-100/50"
                                               : `${rowBgClass} hover:bg-blue-50/40 dark:hover:bg-primary/5`
@@ -2470,6 +2556,30 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                                 </div>
                                               )}
                                             </td>
+                                            {isVolume && (
+                                              <td className="px-2 py-1.5 border-r border-b dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap w-36">
+                                                <div className="flex flex-col gap-0.5">
+                                                  {canUpdate ? (
+                                                    <div className="inline-table-field">
+                                                      <Input
+                                                        label=""
+                                                        type="number"
+                                                        min={1}
+                                                        value={route.trafficVolume != null ? String(route.trafficVolume) : ""}
+                                                        onChange={(e) => updateExistingRoute(countryId, route.id!, "trafficVolume", e.target.value)}
+                                                        placeholder="Segments"
+                                                        isClearable={false}
+                                                      />
+                                                    </div>
+                                                  ) : (
+                                                    <span>{route.trafficVolume ?? "-"}</span>
+                                                  )}
+                                                  <span className="text-[10px] font-mono text-gray-500 dark:text-gray-400">
+                                                    Used: {route.volumeUsed ?? 0} / {route.trafficVolume ?? "-"}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                            )}
                                             <td className="px-2.5 py-1.5 border-b border-r dark:border-gray-700 font-mono text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap w-28">
                                               {((route as any).allCustomerRates && (route as any).allCustomerRates.length > 1) ? (
                                                 <RatesHoverDropdown
@@ -2605,7 +2715,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
 
                               {!section.loading && mccMncGroups.length === 0 && (
                                 <tr>
-                                  <td colSpan={(canUpdate || canDelete) ? 11 : 10} className="px-4 py-5 text-center text-gray-400 dark:text-gray-500 text-xs">
+                                  <td colSpan={(canUpdate || canDelete) ? (isVolume ? 12 : 11) : (isVolume ? 11 : 10)} className="px-4 py-5 text-center text-gray-400 dark:text-gray-500 text-xs">
                                     No routes match your search filters.{canUpdate && " Click \"Add Route\" to create one."}
                                   </td>
                                 </tr>
@@ -2630,7 +2740,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
         />
       </Modal>
 
-      {/* EDIT PRIORITY ROUTE MODAL */}
+      {/* EDIT PRIORITY / VOLUME ROUTE MODAL */}
       <CustomRouteModal
         isOpen={isEditPriorityModalOpen}
         onClose={() => {
@@ -2645,6 +2755,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
         editingRoute={editingRouteData}
         lockedName={routeGroup || undefined}
         isViewMode={isRouteViewMode}
+        routingType={selectedRoutingType}
       />
 
       {/* EDIT PERCENTAGE ROUTE MODAL */}

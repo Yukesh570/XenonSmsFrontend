@@ -98,11 +98,7 @@ const DEFAULT_SEARCH_COLUMNS = [
 const DEFAULT_TABLE_COLUMNS = [
   "message_id",
   "destination",
-  "effectiveDestination",
-  "finalVendorDestination",
   "source_addr",
-  "effectiveSenderId",
-  "finalVendorSenderId",
   "countryName",
   "mccmnc",
   "status",
@@ -626,11 +622,10 @@ const MessageReport: React.FC = () => {
         type: "text",
         render: (log: any) => (
           <span
-            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-              log.clientDlrPushed
+            className={`px-2 py-0.5 rounded-full text-xs font-medium ${log.clientDlrPushed
                 ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
                 : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
-            }`}
+              }`}
           >
             {log.clientDlrPushed ? "Yes" : "No"}
           </span>
@@ -984,7 +979,7 @@ const MessageReport: React.FC = () => {
     ] : []),
   ] : [];
 
-const tableHeaders = ["S.N.", ...visibleTableFields.map((col) => col.label)];
+  const tableHeaders = ["S.N.", ...visibleTableFields.map((col) => col.label)];
   const getBaseLabel = (label: string) => (label ? label.split(" (")[0].trim() : "");
 
   return (

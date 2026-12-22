@@ -12,13 +12,15 @@ import {
   EyeOff,
   Building2,
   Code,
-  Shield
+  Shield,
+  Mail
 } from "lucide-react";
 import Tabs from "../../../components/ui/Tabs";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import Cropper from 'react-easy-crop';
 import LoadingSpinner from "../../../components/ui/LoadingSpinner";
+import ToggleSwitch from "../../../components/ui/ToggleSwitch";
 
 import {
   getGeneralSettingsApi,
@@ -56,7 +58,7 @@ const GeneralSettings: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"setup" | "image" | "encoding">("setup");
+  const [activeTab, setActiveTab] = useState<"setup" | "email" | "image" | "encoding">("setup");
   const [currencyOptions, setCurrencyOptions] = useState<Option[]>([]);
   const [timezoneOptions, setTimezoneOptions] = useState<Option[]>([]);
   const [emailTemplateOptions, setEmailTemplateOptions] = useState<Option[]>([]);
@@ -80,6 +82,8 @@ const GeneralSettings: React.FC = () => {
     baseCurrency: "",
     twoFactorEmailTemplate: "",
     clientWelcomeEmailTemplate: "",
+    billingInvoiceEmailTemplate: "",
+    autoInvoiceEnabled: true,
     jwtIdleTimeoutMinutes: 15,
     sessionHeartbeatTtlSeconds: 90,
     sessionIdleDisplaySeconds: 300,
@@ -149,6 +153,8 @@ const GeneralSettings: React.FC = () => {
           baseCurrency: response.baseCurrency ? String(response.baseCurrency) : "",
           twoFactorEmailTemplate: response.twoFactorEmailTemplate ? String(response.twoFactorEmailTemplate) : "",
           clientWelcomeEmailTemplate: response.clientWelcomeEmailTemplate ? String(response.clientWelcomeEmailTemplate) : "",
+          billingInvoiceEmailTemplate: response.billingInvoiceEmailTemplate ? String(response.billingInvoiceEmailTemplate) : "",
+          autoInvoiceEnabled: response.autoInvoiceEnabled ?? true,
           jwtIdleTimeoutMinutes: response.jwtIdleTimeoutMinutes ?? 15,
           sessionHeartbeatTtlSeconds: response.sessionHeartbeatTtlSeconds ?? 90,
           sessionIdleDisplaySeconds: response.sessionIdleDisplaySeconds ?? 300,
@@ -238,6 +244,7 @@ const GeneralSettings: React.FC = () => {
       baseCurrency: formData.baseCurrency ? Number(formData.baseCurrency) : null,
       twoFactorEmailTemplate: formData.twoFactorEmailTemplate ? Number(formData.twoFactorEmailTemplate) : null,
       clientWelcomeEmailTemplate: formData.clientWelcomeEmailTemplate ? Number(formData.clientWelcomeEmailTemplate) : null,
+      billingInvoiceEmailTemplate: formData.billingInvoiceEmailTemplate ? Number(formData.billingInvoiceEmailTemplate) : null,
       jwtIdleTimeoutMinutes:
         formData.jwtIdleTimeoutMinutes !== "" && formData.jwtIdleTimeoutMinutes !== undefined
           ? Number(formData.jwtIdleTimeoutMinutes)
@@ -332,6 +339,7 @@ const GeneralSettings: React.FC = () => {
           variant="line"
           tabs={[
             { id: "setup", label: "Company Setup", icon: <Building2 size={16} /> },
+            { id: "email", label: "Email Templates", icon: <Mail size={16} /> },
             { id: "image", label: "Image Section", icon: <ImageIcon size={16} /> },
             { id: "encoding", label: "SMS Encoding & NLI", icon: <Code size={16} /> },
           ]}
@@ -385,23 +393,6 @@ const GeneralSettings: React.FC = () => {
                       {showApiKey ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
-                </div>
-                <hr className="dark:border-gray-700" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Select
-                    label="2FA Email Template (Optional)"
-                    value={String(formData.twoFactorEmailTemplate || "")}
-                    onChange={(v) => handleSelectChange("twoFactorEmailTemplate", v)}
-                    options={emailTemplateOptions}
-                    placeholder="Default built-in 2FA template"
-                  />
-                  <Select
-                    label="Client Welcome Email Template"
-                    value={String(formData.clientWelcomeEmailTemplate || "")}
-                    onChange={(v) => handleSelectChange("clientWelcomeEmailTemplate", v)}
-                    options={emailTemplateOptions}
-                    placeholder="Select Client Welcome Email Template"
-                  />
                 </div>
                 <hr className="dark:border-gray-700" />
                 <div className="space-y-4">
@@ -461,9 +452,86 @@ const GeneralSettings: React.FC = () => {
                     </p>
                   </div>
                 </div>
+                <hr className="dark:border-gray-700" />
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-text-primary dark:text-white">
+                      Automatic Invoicing
+                    </h3>
+                    <p className="text-xs text-text-secondary dark:text-gray-400">
+                      Enable or disable scheduled automatic client &amp; vendor invoice generation and emailing.
+                    </p>
+                  </div>
+                  <ToggleSwitch
+                    label={formData.autoInvoiceEnabled ? "Enabled" : "Disabled"}
+                    checked={Boolean(formData.autoInvoiceEnabled)}
+                    onChange={(v) =>
+                      setFormData((prev) => ({ ...prev, autoInvoiceEnabled: v }))
+                    }
+                  />
+                </div>
                 <div className="pt-3 flex justify-end gap-3">
                   <Button type="submit" variant="primary" className="w-full md:w-auto text-base py-2.5 px-8" leftIcon={<Save size={18} />} disabled={isSubmitting || !canUpdate}>
                     {isSubmitting ? "Saving..." : "Save Setup"}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {activeTab === "email" && (
+              <form className="space-y-6" onSubmit={handleSetupSubmit} noValidate>
+                <div className="flex items-center gap-2">
+                  <Mail size={16} className="text-primary" />
+                  <h3 className="text-sm font-semibold text-text-primary dark:text-white">
+                    System Email Templates
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Select
+                    label="2FA Email Template (Optional)"
+                    value={String(formData.twoFactorEmailTemplate || "")}
+                    onChange={(v) => handleSelectChange("twoFactorEmailTemplate", v)}
+                    options={emailTemplateOptions}
+                    placeholder="Default built-in 2FA template"
+                  />
+                  <Select
+                    label="Client Welcome Email Template"
+                    value={String(formData.clientWelcomeEmailTemplate || "")}
+                    onChange={(v) => handleSelectChange("clientWelcomeEmailTemplate", v)}
+                    options={emailTemplateOptions}
+                    placeholder="Select Client Welcome Email Template"
+                  />
+                  <div className="md:col-span-2">
+                    <Select
+                      label="Billing Invoice Email Template (Optional)"
+                      value={String(formData.billingInvoiceEmailTemplate || "")}
+                      onChange={(v) => handleSelectChange("billingInvoiceEmailTemplate", v)}
+                      options={emailTemplateOptions}
+                      placeholder="Default built-in billing invoice template"
+                    />
+                  </div>
+                </div>
+                <hr className="dark:border-gray-700" />
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-text-primary dark:text-white">
+                      Automatic Invoicing
+                    </h3>
+                    <p className="text-xs text-text-secondary dark:text-gray-400">
+                      Enable or disable scheduled automatic client &amp; vendor invoice generation and emailing.
+                    </p>
+                  </div>
+                  <ToggleSwitch
+                    label={formData.autoInvoiceEnabled ? "Enabled" : "Disabled"}
+                    checked={Boolean(formData.autoInvoiceEnabled)}
+                    onChange={(v) =>
+                      setFormData((prev) => ({ ...prev, autoInvoiceEnabled: v }))
+                    }
+                  />
+                </div>
+                <div className="pt-3 flex justify-end gap-3">
+                  <Button type="submit" variant="primary" className="w-full md:w-auto text-base py-2.5 px-8" leftIcon={<Save size={18} />} disabled={isSubmitting || !canUpdate}>
+                    {isSubmitting ? "Saving..." : "Save Email Templates"}
                   </Button>
                 </div>
               </form>

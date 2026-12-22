@@ -84,6 +84,8 @@ export interface VendorPerformanceData {
   failed: number;
   deliveryRate: number;
   avgLatencySeconds: number | null;
+  peakTps?: number;
+  peakLoad?: number | null;
 }
 
 export const getVendorPerformanceApi = async (
@@ -102,6 +104,8 @@ export interface ClientPerformanceData {
   failed: number;
   deliveryRate: number;
   avgLatencySeconds: number | null;
+  peakTps?: number;
+  peakLoad?: number | null;
 }
 
 export const getClientPerformanceApi = async (

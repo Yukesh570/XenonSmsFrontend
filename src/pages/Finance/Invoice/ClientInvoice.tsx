@@ -59,7 +59,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "totalSegments",
   "totalAmount",
   "taxAmount",
-  "accountManagerName", "createdAt"];
+  "accountManagerName", "createdAt", "createdBy"];
 
 const formatLocalDate = (date: Date) => {
   const year = date.getFullYear();
@@ -781,6 +781,8 @@ const ClientInvoice: React.FC = () => {
 
               if (col.render) {
                 cellContent = col.render(invoice);
+              } else if (col.key === "billingPeriodStart" || col.key === "billingPeriodEnd") {
+                cellContent = rawValue ? formatDateTime(rawValue) : "-";
               } else if (col.key === "totalAmount" || col.key === "taxAmount") {
                 cellContent =
                   rawValue != null && !isNaN(Number(rawValue))

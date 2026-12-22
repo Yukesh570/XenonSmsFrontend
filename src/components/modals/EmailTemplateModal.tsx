@@ -114,7 +114,7 @@ export const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({
   useEffect(() => {
     const loadDropdownData = async () => {
       try {
-        const smtpRes = await getSmtpServersApi(moduleName, 1, 100);
+        const smtpRes = await getSmtpServersApi(moduleName, 1, 100, { dropdown: "true" });
         const smtpList = smtpRes.results || (Array.isArray(smtpRes) ? smtpRes : []);
         setSmtpOptions(smtpList.map((item: any) => ({ label: item.name, value: String(item.id) })));
 

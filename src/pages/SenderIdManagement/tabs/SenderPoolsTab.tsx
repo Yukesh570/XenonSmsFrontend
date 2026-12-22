@@ -541,7 +541,26 @@ export const SenderPoolsTab: React.FC = () => {
       loadItems(selectedPool.id);
     } catch (e: any) {
       console.error(e);
-      toast.error(e.response?.data?.error || "Failed to add number to pool");
+      const data = e?.response?.data;
+      let errMsg = "Failed to add number to pool";
+      if (typeof data === "string" && data.trim()) {
+        errMsg = data;
+      } else if (data && typeof data === "object") {
+        if (data.error) errMsg = String(data.error);
+        else if (data.detail) errMsg = String(data.detail);
+        else if (data.message) errMsg = String(data.message);
+        else {
+          const firstVal = Object.values(data).find((v) =>
+            Array.isArray(v) ? v.length > 0 : Boolean(v)
+          );
+          if (Array.isArray(firstVal) && firstVal.length > 0) {
+            errMsg = String(firstVal[0]);
+          } else if (firstVal) {
+            errMsg = String(firstVal);
+          }
+        }
+      }
+      toast.error(errMsg);
     } finally {
       setIsSubmittingItem(false);
     }

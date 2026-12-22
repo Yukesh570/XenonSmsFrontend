@@ -65,7 +65,6 @@ const DEFAULT_TABLE_COLUMNS = [
   "vendorRoute",
   "msisdn",
   "senderId",
-  "effectiveSenderId",
   "status",
   "cost", "updatedAt"];
 
@@ -159,7 +158,7 @@ const LiveTraffic: React.FC = () => {
     fetchAllOptions();
   }, []);
 
-// --- 3. Configuration ---
+  // --- 3. Configuration ---
   const filterOptionsConfig: ColumnConfig[] = useMemo(
     () => [
       { key: "timeRange", label: "Time Range", type: "date" },
@@ -276,15 +275,15 @@ const LiveTraffic: React.FC = () => {
       },
       { key: "latency", label: "Latency", type: "text" },
       { key: "cost", label: "Cost", type: "number" },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+      {
+        key: "updatedAt",
+        label: "Updated At",
+        isSearchable: false,
+        tableLabel: "Updated At",
+        type: "date",
+        filterKey: "updatedAt",
+        render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
+      },
     ],
     [],
   );

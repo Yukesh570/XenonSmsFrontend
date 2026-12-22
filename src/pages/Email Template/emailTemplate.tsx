@@ -240,7 +240,7 @@ const EmailTemplatePage: React.FC = () => {
   useEffect(() => {
     const loadServerDictionary = async () => {
       try {
-        const res: any = await getSmtpServersApi(routeName, 1, 100);
+        const res: any = await getSmtpServersApi(routeName, 1, 100, { dropdown: "true" });
         const list = res.results || (Array.isArray(res) ? res : []);
         const mapping: Record<number, string> = {};
         const opts: Option[] = [];

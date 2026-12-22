@@ -12,6 +12,8 @@ export interface GeneralSettingsData {
   baseCurrency_code?: string;
   twoFactorEmailTemplate?: number | string | null;
   clientWelcomeEmailTemplate?: number | string | null;
+  billingInvoiceEmailTemplate?: number | string | null;
+  autoInvoiceEnabled?: boolean;
   jwtIdleTimeoutMinutes?: number | string;
   sessionHeartbeatTtlSeconds?: number | string;
   sessionIdleDisplaySeconds?: number | string;

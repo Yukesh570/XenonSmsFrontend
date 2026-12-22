@@ -99,7 +99,8 @@ const SendMailPage: React.FC = () => {
         const hostsResponse: any = await getSmtpServersApi(
           smtpModuleName,
           1,
-          1000
+          1000,
+          { dropdown: "true" }
         );
 
         // FIX: Extract array from paginated response

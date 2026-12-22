@@ -22,6 +22,8 @@ export interface SenderIdRuleData {
   remarks?: string;
   createdAt?: string;
   updatedAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export interface TestPolicyData {

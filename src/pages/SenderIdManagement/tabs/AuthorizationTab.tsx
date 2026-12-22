@@ -64,6 +64,10 @@ const DEFAULT_RULE_COLS: TableColDef[] = [
   { key: "action", label: "Action" },
   { key: "country", label: "Country" },
   { key: "status", label: "Status" },
+  { key: "createdAt", label: "Created At" },
+  { key: "updatedAt", label: "Updated At" },
+  { key: "createdBy", label: "Created By" },
+  { key: "updatedBy", label: "Updated By" },
 ];
 
 const DEFAULT_AUDIT_COLS: TableColDef[] = [
@@ -102,8 +106,8 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
     (policy.isActive !== undefined
       ? policy.isActive
       : (policy as any).is_active !== undefined
-      ? (policy as any).is_active
-      : true)
+        ? (policy as any).is_active
+        : true)
   );
   const currentMode: "WHITELIST_ONLY" | "BLACKLIST_ONLY" =
     policy?.mode === "BLACKLIST_ONLY" ? "BLACKLIST_ONLY" : "WHITELIST_ONLY";
@@ -139,8 +143,8 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   const handleReorderRulesColumns = (fromIdx: number, toIdx: number) => {
     setRulesColumns((prev) => {
       const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
+      const [moved] = next.splice(fromIdx + 1, 1);
+      next.splice(toIdx + 1, 0, moved);
       return next;
     });
   };
@@ -204,8 +208,8 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
   const handleReorderAuditColumns = (fromIdx: number, toIdx: number) => {
     setAuditColumns((prev) => {
       const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
+      const [moved] = next.splice(fromIdx + 1, 1);
+      next.splice(toIdx + 1, 0, moved);
       return next;
     });
   };
@@ -266,8 +270,8 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
       item.isActive !== undefined
         ? Boolean(item.isActive)
         : item.is_active !== undefined
-        ? Boolean(item.is_active)
-        : item.mode !== "DISABLED";
+          ? Boolean(item.is_active)
+          : item.mode !== "DISABLED";
     return {
       ...item,
       id: item.id,
@@ -651,14 +655,12 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                         aria-checked={isPolicyActive}
                         disabled={isSavingPolicy || !canUpdate}
                         onClick={handlePolicyToggle}
-                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
-                        } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
+                          } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                            isPolicyActive ? "translate-x-5" : "translate-x-0"
-                          }`}
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isPolicyActive ? "translate-x-5" : "translate-x-0"
+                            }`}
                         />
                       </button>
                     </div>
@@ -678,11 +680,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div
                             onClick={() => !isSavingPolicy && canUpdate && handleModeChange("WHITELIST_ONLY")}
-                            className={`p-4 rounded-xl border transition-all ${
-                              currentMode === "WHITELIST_ONLY"
-                                ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
-                                : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
-                            } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                            className={`p-4 rounded-xl border transition-all ${currentMode === "WHITELIST_ONLY"
+                              ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
+                              : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
+                              } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -704,11 +705,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
 
                           <div
                             onClick={() => !isSavingPolicy && canUpdate && handleModeChange("BLACKLIST_ONLY")}
-                            className={`p-4 rounded-xl border transition-all ${
-                              currentMode === "BLACKLIST_ONLY"
-                                ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
-                                : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
-                            } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                            className={`p-4 rounded-xl border transition-all ${currentMode === "BLACKLIST_ONLY"
+                              ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary shadow-sm"
+                              : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
+                              } ${isSavingPolicy || !canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -860,6 +860,18 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                               </td>
                             );
                           }
+                          if (col.key === "createdAt") {
+                            return <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">{rule.createdAt ? formatDateTime(rule.createdAt) : "-"}</td>;
+                          }
+                          if (col.key === "updatedAt") {
+                            return <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">{rule.updatedAt ? formatDateTime(rule.updatedAt) : "-"}</td>;
+                          }
+                          if (col.key === "createdBy") {
+                            return <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">{rule.createdBy}</td>;
+                          }
+                          if (col.key === "updatedBy") {
+                            return <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">{rule.updatedBy}</td>;
+                          }
                           return null;
                         })}
                       </tr>
@@ -873,36 +885,36 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                   items={
                     selectedRowRule
                       ? [
-                          {
-                            label: "View Details",
-                            icon: <Eye size={16} />,
-                            onClick: () => {
-                              setIsRuleDetailOpen(true);
-                            },
+                        {
+                          label: "View Details",
+                          icon: <Eye size={16} />,
+                          onClick: () => {
+                            setIsRuleDetailOpen(true);
                           },
-                          ...(canUpdate
-                            ? [
-                                {
-                                  label: "Edit Rule",
-                                  icon: <Edit size={16} />,
-                                  onClick: () => {
-                                    setEditingRule(selectedRowRule);
-                                    setIsRuleFormOpen(true);
-                                  },
-                                },
-                              ]
-                            : []),
-                          ...(canDelete
-                            ? [
-                                {
-                                  label: "Delete Rule",
-                                  icon: <Trash size={16} />,
-                                  variant: "danger" as const,
-                                  onClick: () => setDeleteRuleTarget(selectedRowRule),
-                                },
-                              ]
-                            : []),
-                        ]
+                        },
+                        ...(canUpdate
+                          ? [
+                            {
+                              label: "Edit Rule",
+                              icon: <Edit size={16} />,
+                              onClick: () => {
+                                setEditingRule(selectedRowRule);
+                                setIsRuleFormOpen(true);
+                              },
+                            },
+                          ]
+                          : []),
+                        ...(canDelete
+                          ? [
+                            {
+                              label: "Delete Rule",
+                              icon: <Trash size={16} />,
+                              variant: "danger" as const,
+                              onClick: () => setDeleteRuleTarget(selectedRowRule),
+                            },
+                          ]
+                          : []),
+                      ]
                       : []
                   }
                   onClose={() => setContextMenuPos(null)}
@@ -916,7 +928,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                 <form
                   onSubmit={handleTestPolicy}
                   className="space-y-4 bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm"
-                 noValidate>
+                  noValidate>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
                       label="Sender ID"
@@ -942,11 +954,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
 
                 {testResult && (
                   <div
-                    className={`p-5 rounded-xl border shadow-card ${
-                      testResult.allowed
-                        ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
-                        : "border-red-200 bg-red-50/70 dark:bg-red-950/30 dark:border-red-800"
-                    }`}
+                    className={`p-5 rounded-xl border shadow-card ${testResult.allowed
+                      ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
+                      : "border-red-200 bg-red-50/70 dark:bg-red-950/30 dark:border-red-800"
+                      }`}
                   >
                     <div className="flex items-center gap-2 mb-3">
                       {testResult.allowed ? (
@@ -955,11 +966,10 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                         <X className="text-red-600 dark:text-red-400" size={20} />
                       )}
                       <h4
-                        className={`text-base font-bold ${
-                          testResult.allowed
-                            ? "text-emerald-700 dark:text-emerald-300"
-                            : "text-red-700 dark:text-red-300"
-                        }`}
+                        className={`text-base font-bold ${testResult.allowed
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-red-700 dark:text-red-300"
+                          }`}
                       >
                         {testResult.allowed ? "ALLOWED" : "BLOCKED"}
                       </h4>
@@ -987,16 +997,16 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                           <span className="flex items-center gap-2">
                             {countries.find((c) => c.value === testResult.country_id?.toString())
                               ?.iso2 && (
-                              <CountryFlag
-                                iso2={
-                                  countries.find(
-                                    (c) => c.value === testResult.country_id?.toString()
-                                  )!.iso2!
-                                }
-                                width={16}
-                                height={12}
-                              />
-                            )}
+                                <CountryFlag
+                                  iso2={
+                                    countries.find(
+                                      (c) => c.value === testResult.country_id?.toString()
+                                    )!.iso2!
+                                  }
+                                  width={16}
+                                  height={12}
+                                />
+                              )}
                             <span className="text-text-primary dark:text-white font-medium">
                               {countries.find((c) => c.value === testResult.country_id?.toString())
                                 ?.label || testResult.country_id}
@@ -1188,14 +1198,14 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                   items={
                     selectedRowAudit
                       ? [
-                          {
-                            label: "View Details",
-                            icon: <Eye size={16} />,
-                            onClick: () => {
-                              setIsAuditDetailOpen(true);
-                            },
+                        {
+                          label: "View Details",
+                          icon: <Eye size={16} />,
+                          onClick: () => {
+                            setIsAuditDetailOpen(true);
                           },
-                        ]
+                        },
+                      ]
                       : []
                   }
                   onClose={() => setAuditContextMenuPos(null)}

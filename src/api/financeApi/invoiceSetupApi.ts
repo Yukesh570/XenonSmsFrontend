@@ -73,3 +73,21 @@ export const deleteInvoiceSetupApi = async (
 ): Promise<void> => {
   await api.delete(`/invoiceSetup/${id}/`);
 };
+
+export interface TriggerAutoGenerateInvoicesResponse {
+  message: string;
+  task_id: string;
+  run_date: string;
+  send_emails: boolean;
+}
+
+export const triggerAutoGenerateInvoicesApi = async (
+  runDate?: string,
+  sendEmails: boolean = true
+): Promise<TriggerAutoGenerateInvoicesResponse> => {
+  const response = await api.post(`/finance/auto-generate-invoices/`, {
+    ...(runDate ? { run_date: runDate } : {}),
+    send_emails: sendEmails,
+  });
+  return response.data;
+};

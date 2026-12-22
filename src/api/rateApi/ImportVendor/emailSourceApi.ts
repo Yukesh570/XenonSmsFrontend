@@ -8,6 +8,11 @@ export interface EmailSourceData {
   strictDomainMatch?: boolean;
   subjectPattern?: string;
   active?: boolean;
+  notifyVendor?: boolean;
+  successEmailTemplate?: number | null;
+  failureEmailTemplate?: number | null;
+  successEmailTemplateName?: string | null;
+  failureEmailTemplateName?: string | null;
   vendor?: number;
   mappingSetup?: number; // Added field
   createdAt?: string;

@@ -58,7 +58,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "invoiceDate",
   "totalSegments",
   "totalAmount",
-  "accountManagerName", "updatedAt"];
+  "accountManagerName", "createdAt", "createdBy"];
 
 const formatLocalDate = (date: Date) => {
   const year = date.getFullYear();
@@ -131,7 +131,7 @@ const VendorInvoice: React.FC = () => {
   const routeName = location.pathname.split("/").pop() || "vendorInvoice";
   const abortControllerRef = useRef<AbortController | null>(null);
 
-useEffect(() => {
+  useEffect(() => {
     getVendorsApi("vendor", 1, 1000)
       .then((res: any) => {
         const list = res.results || (Array.isArray(res) ? res : []);
@@ -259,15 +259,7 @@ useEffect(() => {
       filterKey: "createdAt",
       isSearchOnly: true,
     },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+
   ];
 
   const searchableColumns = allColumns.filter(
@@ -787,6 +779,8 @@ useEffect(() => {
 
               if (col.render) {
                 cellContent = col.render(invoice);
+              } else if (col.key === "billingPeriodStart" || col.key === "billingPeriodEnd") {
+                cellContent = rawValue ? formatDateTime(rawValue) : "-";
               } else if (col.key === "totalAmount") {
                 cellContent =
                   rawValue != null && !isNaN(Number(rawValue))

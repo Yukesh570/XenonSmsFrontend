@@ -82,7 +82,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "content",
   "schedule",
   "senderId",
-  "createdAt", "updatedAt",
+  "createdAt",
 ];
 
 const CampaignList: React.FC = () => {
@@ -124,7 +124,7 @@ const CampaignList: React.FC = () => {
           }
           return parsed;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return DEFAULT_SEARCH_COLUMNS;
   });
@@ -159,7 +159,7 @@ const CampaignList: React.FC = () => {
           }
           return parsed;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return DEFAULT_TABLE_COLUMNS;
   });
@@ -341,15 +341,7 @@ const CampaignList: React.FC = () => {
       filterKey: "createdAt",
       isSearchOnly: true,
     },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -552,39 +544,39 @@ const CampaignList: React.FC = () => {
 
   const menuItems: ContextMenuItem[] = selectedRowCampaign
     ? [
-        {
-          label: "View Details",
-          icon: <Eye size={16} />,
-          onClick: () => handleView(selectedRowCampaign),
+      {
+        label: "View Details",
+        icon: <Eye size={16} />,
+        onClick: () => handleView(selectedRowCampaign),
+      },
+      {
+        label: "View Phone Numbers",
+        icon: <Phone size={16} />,
+        onClick: () => {
+          setSelectedCampaignForContacts(selectedRowCampaign);
+          setIsContactsModalOpen(true);
         },
-        {
-          label: "View Phone Numbers",
-          icon: <Phone size={16} />,
-          onClick: () => {
-            setSelectedCampaignForContacts(selectedRowCampaign);
-            setIsContactsModalOpen(true);
+      },
+      {
+        label: "Retry Campaign",
+        icon: <RotateCcw size={16} />,
+        onClick: () => setRetryCampaign(selectedRowCampaign),
+      },
+      ...(canDelete
+        ? [
+          {
+            label: "Delete Client Campaign",
+            icon: <Trash size={16} />,
+            variant: "danger" as const,
+            onClick: () => setDeleteId(selectedRowCampaign.id!),
           },
-        },
-        {
-          label: "Retry Campaign",
-          icon: <RotateCcw size={16} />,
-          onClick: () => setRetryCampaign(selectedRowCampaign),
-        },
-        ...(canDelete
-          ? [
-              {
-                label: "Delete Client Campaign",
-                icon: <Trash size={16} />,
-                variant: "danger" as const,
-                onClick: () => setDeleteId(selectedRowCampaign.id!),
-              },
-            ]
-          : []),
-      ]
+        ]
+        : []),
+    ]
     : [];
 
   const getBaseLabel = (label: string) => label.split(" (")[0].trim();
-return (
+  return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

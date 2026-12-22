@@ -9,16 +9,26 @@ import {
 } from "../../../api/clientApi/clientApi";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
+export interface HttpMessageMeta {
+  dlr_webhook_url?: string | null;
+  client_reference_id?: string | null;
+  http_api_key_id?: number | null;
+  http_api_key_name?: string | null;
+  clientDlrPushed?: boolean | null;
+}
+
 interface HttpDlrLogsModalProps {
   isOpen: boolean;
   onClose: () => void;
   messageId: string | null;
+  messageMeta?: HttpMessageMeta | null;
 }
 
 export const HttpDlrLogsModal: React.FC<HttpDlrLogsModalProps> = ({
   isOpen,
   onClose,
   messageId,
+  messageMeta,
 }) => {
   const [logs, setLogs] = useState<HttpDlrLogData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -69,6 +79,42 @@ export const HttpDlrLogsModal: React.FC<HttpDlrLogsModalProps> = ({
       className="max-w-3xl"
     >
       <div className="space-y-4">
+        {messageMeta && (
+          <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3 bg-gray-50/50 dark:bg-gray-800/30">
+            <div className="text-xs font-semibold text-primary dark:text-green-400">
+              HTTP Submission Details
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <Input
+                label="HTTP API Key"
+                value={
+                  messageMeta.http_api_key_name
+                    ? `${messageMeta.http_api_key_name}${messageMeta.http_api_key_id ? ` (#${messageMeta.http_api_key_id})` : ""}`
+                    : messageMeta.http_api_key_id
+                      ? `#${messageMeta.http_api_key_id}`
+                      : "-"
+                }
+                disabled
+              />
+              <Input
+                label="Client Reference ID"
+                value={messageMeta.client_reference_id || "-"}
+                disabled
+              />
+              <Input
+                label="DLR Webhook URL"
+                value={messageMeta.dlr_webhook_url || "Not configured"}
+                disabled
+              />
+              <Input
+                label="DLR Pushed"
+                value={messageMeta.clientDlrPushed ? "Yes" : "No"}
+                disabled
+              />
+            </div>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="py-8 text-center text-sm text-text-secondary dark:text-gray-400">
             Loading HTTP DLR logs...
@@ -78,8 +124,10 @@ export const HttpDlrLogsModal: React.FC<HttpDlrLogsModalProps> = ({
             {error}
           </div>
         ) : logs.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text-secondary dark:text-gray-400">
-            No HTTP DLR logs found for this message.
+          <div className="py-6 text-center text-sm text-text-secondary dark:text-gray-400">
+            {messageMeta && !messageMeta.dlr_webhook_url
+              ? "No webhook DLR was dispatched because no DLR Webhook URL was configured for this message."
+              : "No HTTP DLR logs found for this message."}
           </div>
         ) : (
           <div className="space-y-4">
@@ -119,11 +167,14 @@ export const HttpDlrLogsModal: React.FC<HttpDlrLogsModalProps> = ({
                   />
                 </div>
 
-                <Input
-                  label="Webhook URL"
-                  value={log.webhook_url || "-"}
-                  disabled
-                />
+                {(!messageMeta?.dlr_webhook_url ||
+                  log.webhook_url !== messageMeta.dlr_webhook_url) && (
+                  <Input
+                    label="Webhook URL"
+                    value={log.webhook_url || "-"}
+                    disabled
+                  />
+                )}
 
                 {log.error_message && (
                   <Input

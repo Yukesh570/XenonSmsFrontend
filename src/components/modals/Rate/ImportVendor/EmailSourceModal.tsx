@@ -8,6 +8,7 @@ import {
 import { getVendorsApi } from "../../../../api/connectivityApi/vendorApi";
 import { getMappingSetupsApi } from "../../../../api/mappingSetupApi/mappingSetupApi";
 import { getCompaniesApi } from "../../../../api/companyApi/companyApi";
+import { getEmailTemplatesApi } from "../../../../api/emailTemplateApi/emailTemplateApi";
 import Input from "../../../ui/Input";
 import Button from "../../../ui/Button";
 import Select from "../../../ui/Select";
@@ -162,6 +163,9 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
     subjectPattern: "",
     uniqueId: "",
     active: true,
+    notifyVendor: true,
+    successEmailTemplate: "",
+    failureEmailTemplate: "",
   });
 
   // Manually added extra emails
@@ -170,6 +174,7 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
 
   const [vendorOptions, setVendorOptions] = useState<Option[]>([]);
   const [mappingOptions, setMappingOptions] = useState<Option[]>([]);
+  const [templateOptions, setTemplateOptions] = useState<Option[]>([]);
   const [vendorsList, setVendorsList] = useState<any[]>([]);
   const [companiesList, setCompaniesList] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -218,6 +223,16 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
           })));
         })
         .catch((err: any) => console.error("Failed to load mappings", err));
+
+      getEmailTemplatesApi("emailTemplate", 1, 1000)
+        .then((res: any) => {
+          const list = res.results || (Array.isArray(res) ? res : []);
+          setTemplateOptions(list.map((t: any) => ({
+            label: t.name || `Template ${t.id}`,
+            value: String(t.id),
+          })));
+        })
+        .catch((err: any) => console.error("Failed to load email templates", err));
     }
   }, [isOpen]);
 
@@ -239,11 +254,25 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
           subjectPattern: editingData.subjectPattern || "",
           uniqueId: editingData.uniqueId || "",
           active: editingData.active ?? true,
+          notifyVendor: editingData.notifyVendor ?? true,
+          successEmailTemplate: editingData.successEmailTemplate ? String(editingData.successEmailTemplate) : "",
+          failureEmailTemplate: editingData.failureEmailTemplate ? String(editingData.failureEmailTemplate) : "",
         });
         setExtraEmails(parsed);
         setExtraDomains(parsedDomains);
       } else {
-        setFormData({ vendor: "", mappingSetup: "", allowedDomain: "", strictDomainMatch: false, subjectPattern: "", uniqueId: "UID-" + Math.random().toString(36).substring(2, 8).toUpperCase(), active: true });
+        setFormData({
+          vendor: "",
+          mappingSetup: "",
+          allowedDomain: "",
+          strictDomainMatch: false,
+          subjectPattern: "",
+          uniqueId: "UID-" + Math.random().toString(36).substring(2, 8).toUpperCase(),
+          active: true,
+          notifyVendor: true,
+          successEmailTemplate: "",
+          failureEmailTemplate: "",
+        });
         setExtraEmails([]);
         setExtraDomains([]);
       }
@@ -310,6 +339,9 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
         allowedEmail: extraEmails.join(", ") || null,
         subjectPattern: formData.subjectPattern,
         active: formData.active,
+        notifyVendor: formData.notifyVendor,
+        successEmailTemplate: formData.successEmailTemplate ? parseInt(formData.successEmailTemplate) : null,
+        failureEmailTemplate: formData.failureEmailTemplate ? parseInt(formData.failureEmailTemplate) : null,
         vendor: parseInt(formData.vendor),
         mappingSetup: parseInt(formData.mappingSetup),
         uniqueId: formData.uniqueId || null,
@@ -446,7 +478,33 @@ export const EmailSourceModal: React.FC<EmailSourceModalProps> = ({
                 checked={formData.active}
                 onChange={(v: boolean) => handleToggle("active", v)}
               />
+              <ToggleSwitch
+                label="Notify Vendor"
+                checked={formData.notifyVendor}
+                onChange={(v: boolean) => handleToggle("notifyVendor", v)}
+              />
             </div>
+
+            {formData.notifyVendor && (
+              <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+                <Select
+                  label="Success Email Template"
+                  value={formData.successEmailTemplate}
+                  onChange={(v: string) => setFormData((prev) => ({ ...prev, successEmailTemplate: v }))}
+                  options={templateOptions}
+                  placeholder="Default (Vendor Rate Import Success)"
+                  disabled={isViewMode}
+                />
+                <Select
+                  label="Failure Email Template"
+                  value={formData.failureEmailTemplate}
+                  onChange={(v: string) => setFormData((prev) => ({ ...prev, failureEmailTemplate: v }))}
+                  options={templateOptions}
+                  placeholder="Default (Vendor Rate Import Failed)"
+                  disabled={isViewMode}
+                />
+              </div>
+            )}
           </div>
         </fieldset>
 

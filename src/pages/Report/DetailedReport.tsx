@@ -9,7 +9,6 @@ import {
   type DetailedReportData,
 } from "../../api/reportApi/detailedReportApi";
 import { DetailedReportModal } from "../../components/modals/Report/DetailedReportModal";
-import { HttpDlrLogsModal } from "../../components/modals/Report/HttpDlrLogsModal";
 import { handleCsvExportWithApi } from "../../helper/csvExport";
 
 import Input from "../../components/ui/Input";
@@ -159,8 +158,6 @@ const DEFAULT_TABLE_COLUMNS = [
   "countryMCC",
   "operatorMNC",
   "senderId",
-  "effectiveSenderId",
-  "final_vendor_sender_id",
   "countryName",
   "submitStatus",
   "original_text",
@@ -188,8 +185,6 @@ const DetailedReport: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewLog, setViewLog] = useState<DetailedReportData | null>(null);
-  const [isDlrModalOpen, setIsDlrModalOpen] = useState(false);
-  const [dlrMessageId, setDlrMessageId] = useState<string | null>(null);
 
   const [contextMenuPos, setContextMenuPos] = useState<{
     x: number;
@@ -391,8 +386,8 @@ const DetailedReport: React.FC = () => {
       render: (log) => (
         <span
           className={`px-2 py-0.5 rounded-full text-xs font-medium ${log.clientDlrPushed
-              ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-              : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
+            ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+            : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400"
             }`}
         >
           {log.clientDlrPushed ? "Yes" : "No"}
@@ -1063,18 +1058,6 @@ const DetailedReport: React.FC = () => {
           setIsModalOpen(true);
         },
       },
-      ...(selectedRowLog.submission_channel === "HTTP"
-        ? [
-          {
-            label: "View HTTP DLR Logs",
-            icon: <FileText size={16} />,
-            onClick: () => {
-              setDlrMessageId(selectedRowLog.text_message_id || null);
-              setIsDlrModalOpen(true);
-            },
-          },
-        ]
-        : []),
       {
         label: "Download CSV Report",
         icon: <Download size={16} />,
@@ -1357,12 +1340,6 @@ const DetailedReport: React.FC = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         viewLog={viewLog}
-      />
-
-      <HttpDlrLogsModal
-        isOpen={isDlrModalOpen}
-        onClose={() => setIsDlrModalOpen(false)}
-        messageId={dlrMessageId}
       />
     </div>
   );

@@ -203,6 +203,28 @@ const EmailSource: React.FC = () => {
       render: (c) => <StatusBadge status={c.active ? "ACTIVE" : "EXPIRED"} customText={c.active ? "Active" : "Inactive"} /> 
     },
     {
+      key: "notifyVendor",
+      label: "Notify Vendor",
+      type: "boolean",
+      options: booleanOptions,
+      isSearchable: false,
+      render: (c) => <StatusBadge status={c.notifyVendor !== false ? "ACTIVE" : "EXPIRED"} customText={c.notifyVendor !== false ? "Enabled" : "Disabled"} />,
+    },
+    {
+      key: "successEmailTemplateName",
+      label: "Success Template",
+      type: "text",
+      isSearchable: false,
+      render: (c) => c.successEmailTemplateName || "Default",
+    },
+    {
+      key: "failureEmailTemplateName",
+      label: "Failure Template",
+      type: "text",
+      isSearchable: false,
+      render: (c) => c.failureEmailTemplateName || "Default",
+    },
+    {
       key: "createdBy",
       label: "Created By",
       type: "text",

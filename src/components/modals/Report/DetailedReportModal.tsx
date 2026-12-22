@@ -1,10 +1,15 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { FileText, Webhook } from "lucide-react";
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
 import Input from "../../ui/Input";
 import TextArea from "../../ui/TextArea";
 import RuleBadge from "../../ui/RuleBadge";
 import { type DetailedReportData } from "../../../api/reportApi/detailedReportApi";
+import {
+  getHttpDlrLogsApi,
+  type HttpDlrLogData,
+} from "../../../api/clientApi/clientApi";
 import { formatDateTime } from "../../../helper/dateFormatter";
 
 interface DetailedReportModalProps {
@@ -18,6 +23,63 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
   onClose,
   viewLog,
 }) => {
+  const [activeTab, setActiveTab] = useState<"details" | "webhook">("details");
+  const [dlrLogs, setDlrLogs] = useState<HttpDlrLogData[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
+  const [loadedForMsgId, setLoadedForMsgId] = useState<string | null>(null);
+
+  const isHttpMessage = viewLog?.submission_channel === "HTTP";
+  const messageId = viewLog?.text_message_id || null;
+
+  useEffect(() => {
+    setActiveTab("details");
+    setDlrLogs([]);
+    setLogsError(null);
+    setLoadedForMsgId(null);
+  }, [isOpen, messageId]);
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      !isHttpMessage ||
+      activeTab !== "webhook" ||
+      !messageId ||
+      loadedForMsgId === messageId
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const fetchLogs = async () => {
+      setIsLoadingLogs(true);
+      setLogsError(null);
+      try {
+        const res = await getHttpDlrLogsApi({ message_id: messageId });
+        if (cancelled) return;
+        const items = Array.isArray(res) ? res : res?.results || [];
+        setDlrLogs(items);
+        setLoadedForMsgId(messageId);
+      } catch (err: any) {
+        if (cancelled) return;
+        setLogsError(
+          err?.response?.data?.detail ||
+            err?.message ||
+            "Failed to fetch HTTP DLR logs."
+        );
+      } finally {
+        if (!cancelled) {
+          setIsLoadingLogs(false);
+        }
+      }
+    };
+
+    fetchLogs();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isHttpMessage, activeTab, messageId, loadedForMsgId]);
+
   if (!isOpen || !viewLog) return null;
 
   // Helper to extract rule ID strings from array, number, or string (filtering out empty arrays/values)
@@ -71,6 +133,37 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
       className="max-w-4xl"
     >
       <div className="space-y-5 px-1">
+        {isHttpMessage && (
+          <div className="flex border-b border-gray-200 dark:border-gray-700 space-x-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab("details")}
+              className={`flex items-center gap-2 pb-2.5 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "details"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              <FileText size={15} />
+              Message Details
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("webhook")}
+              className={`flex items-center gap-2 pb-2.5 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === "webhook"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              <Webhook size={15} />
+              HTTP Webhook DLRs
+            </button>
+          </div>
+        )}
+
+        {activeTab === "details" && (
+          <>
         {/* Message Identity & Status */}
         <fieldset className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
           <legend className="text-sm font-semibold text-primary px-2">
@@ -309,6 +402,158 @@ export const DetailedReportModal: React.FC<DetailedReportModalProps> = ({
             />
           )}
         </fieldset>
+          </>
+        )}
+
+        {isHttpMessage && activeTab === "webhook" && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3 bg-gray-50/50 dark:bg-gray-800/30">
+              <div className="text-xs font-semibold text-primary dark:text-green-400">
+                HTTP Submission Details
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Input
+                  label="HTTP API Key"
+                  value={
+                    viewLog.http_api_key_name
+                      ? `${viewLog.http_api_key_name}${viewLog.http_api_key_id ? ` (#${viewLog.http_api_key_id})` : ""}`
+                      : viewLog.http_api_key_id
+                        ? `#${viewLog.http_api_key_id}`
+                        : "-"
+                  }
+                  disabled
+                />
+                <Input
+                  label="Client Reference ID"
+                  value={viewLog.client_reference_id || "-"}
+                  disabled
+                />
+                <Input
+                  label="DLR Webhook URL"
+                  value={viewLog.dlr_webhook_url || "Not configured"}
+                  disabled
+                />
+                <Input
+                  label="DLR Pushed"
+                  value={viewLog.clientDlrPushed ? "Yes" : "No"}
+                  disabled
+                />
+              </div>
+            </div>
+
+            {isLoadingLogs ? (
+              <div className="py-8 text-center text-sm text-text-secondary dark:text-gray-400">
+                Loading HTTP DLR logs...
+              </div>
+            ) : logsError ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                {logsError}
+              </div>
+            ) : dlrLogs.length === 0 ? (
+              <div className="py-6 text-center text-sm text-text-secondary dark:text-gray-400">
+                {!viewLog.dlr_webhook_url
+                  ? "No webhook DLR was dispatched because no DLR Webhook URL was configured for this message."
+                  : "No HTTP DLR logs found for this message."}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {dlrLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-4"
+                  >
+                    <div className="text-xs font-semibold text-primary dark:text-green-400">
+                      Attempt #{log.attempt_number}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Input
+                        label="Status"
+                        value={log.success ? "Success" : "Failed"}
+                        disabled
+                      />
+                      <Input
+                        label="HTTP Status Code"
+                        value={
+                          log.response_status_code != null
+                            ? String(log.response_status_code)
+                            : "-"
+                        }
+                        disabled
+                      />
+                      <Input
+                        label="Latency (ms)"
+                        value={log.latency_ms != null ? `${log.latency_ms} ms` : "-"}
+                        disabled
+                      />
+                      <Input
+                        label="Created At"
+                        value={log.created_at ? formatDateTime(log.created_at) : "-"}
+                        disabled
+                      />
+                    </div>
+
+                    {(!viewLog.dlr_webhook_url ||
+                      log.webhook_url !== viewLog.dlr_webhook_url) && (
+                      <Input
+                        label="Webhook URL"
+                        value={log.webhook_url || "-"}
+                        disabled
+                      />
+                    )}
+
+                    {log.error_message && (
+                      <Input
+                        label="Error Message"
+                        value={log.error_message}
+                        disabled
+                      />
+                    )}
+
+                    {log.request_payload &&
+                      Object.keys(log.request_payload).length > 0 && (
+                        <div className="space-y-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                          <div className="text-xs font-semibold text-primary dark:text-green-400">
+                            Request Payload
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {Object.entries(log.request_payload).map(([key, val]) => {
+                              const label = key
+                                .replace(/_/g, " ")
+                                .replace(/\b\w/g, (c) => c.toUpperCase());
+                              const displayValue =
+                                val === null || val === undefined || val === ""
+                                  ? "-"
+                                  : typeof val === "object"
+                                    ? JSON.stringify(val)
+                                    : String(val);
+                              return (
+                                <Input
+                                  key={key}
+                                  label={label}
+                                  value={displayValue}
+                                  disabled
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                    {log.response_body_preview && (
+                      <TextArea
+                        label="Response Body"
+                        value={log.response_body_preview}
+                        rows={5}
+                        disabled
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Footer Actions */}
         <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">

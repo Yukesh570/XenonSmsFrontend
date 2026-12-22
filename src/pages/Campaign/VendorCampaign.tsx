@@ -82,7 +82,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "content",
   "schedule",
   "senderId",
-  "createdAt", "updatedAt",
+  "createdAt",
 ];
 
 const VendorCampaign: React.FC = () => {
@@ -124,7 +124,7 @@ const VendorCampaign: React.FC = () => {
           }
           return parsed;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return DEFAULT_SEARCH_COLUMNS;
   });
@@ -159,7 +159,7 @@ const VendorCampaign: React.FC = () => {
           }
           return parsed;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     return DEFAULT_TABLE_COLUMNS;
   });
@@ -331,15 +331,7 @@ const VendorCampaign: React.FC = () => {
       filterKey: "createdAt",
       isSearchOnly: true,
     },
-    {
-      key: "updatedAt",
-      label: "Updated At",
-      isSearchable: false,
-      tableLabel: "Updated At",
-      type: "date",
-      filterKey: "updatedAt",
-      render: (c: any) => ((c?.updatedAt || c?.updated_at) ? formatDateTime(c.updatedAt || c.updated_at) : "-"),
-    },
+
   ];
 
   const searchableColumns = allColumns.filter(
@@ -591,7 +583,7 @@ const VendorCampaign: React.FC = () => {
     : [];
 
   const getBaseLabel = (label: string) => label.split(" (")[0].trim();
-return (
+  return (
     <div className="container mx-auto" onClick={() => setContextMenuPos(null)}>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

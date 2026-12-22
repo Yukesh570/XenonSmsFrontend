@@ -238,6 +238,8 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
         (v) => v.total,
         (v) => v.deliveryRate,
         (v) => v.avgLatencySeconds,
+        (v) => v.peakTps,
+        (v) => v.peakLoad,
       ]),
     [vendorPerformance, vendorSort]
   );
@@ -249,6 +251,8 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
         (c) => c.total,
         (c) => c.deliveryRate,
         (c) => c.avgLatencySeconds,
+        (c) => c.peakTps,
+        (c) => c.peakLoad,
       ]),
     [clientPerformance, clientSort]
   );
@@ -1456,8 +1460,8 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             hideTopBar={true}
             density="compact"
             tableMaxHeight={240}
-            storageKey="dashboard_vendor_performance_v1"
-            headers={["Vendor", "Route", "Total", "Delivery Rate", "Avg Latency"]}
+            storageKey="dashboard_vendor_performance_v2"
+            headers={["Vendor", "Route", "Total", "Delivery Rate", "Avg Latency", "Peak TPS", "Peak Load"]}
             data={sortedVendorPerformance}
             isLoading={isVendorLoading}
             defaultColumnWidths={{ Route: 160 }}
@@ -1484,6 +1488,12 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
                 <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
                   {formatLatency(v.avgLatencySeconds)}
                 </td>
+                <td className="px-3 py-2 text-xs font-medium text-primary text-center tabular-nums">
+                  {v.peakTps != null ? Number(v.peakTps).toFixed(2) : "-"}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {v.peakLoad != null ? `${Number(v.peakLoad).toFixed(1)}%` : "-"}
+                </td>
               </tr>
             )}
           />
@@ -1504,8 +1514,8 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
             hideTopBar={true}
             density="compact"
             tableMaxHeight={240}
-            storageKey="dashboard_client_performance_v1"
-            headers={["Client", "Total", "Delivery Rate", "Avg Latency"]}
+            storageKey="dashboard_client_performance_v2"
+            headers={["Client", "Total", "Delivery Rate", "Avg Latency", "Peak TPS", "Peak Load"]}
             data={sortedClientPerformance}
             isLoading={isClientLoading}
             onSort={(colIdx) => setClientSort((prev) => toggleTableSort(prev, colIdx))}
@@ -1527,6 +1537,12 @@ const Dashboard: React.FC<DashboardProps> = ({ isActive = true }) => {
                 </td>
                 <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
                   {formatLatency(c.avgLatencySeconds)}
+                </td>
+                <td className="px-3 py-2 text-xs font-medium text-primary text-center tabular-nums">
+                  {c.peakTps != null ? Number(c.peakTps).toFixed(2) : "-"}
+                </td>
+                <td className="px-3 py-2 text-xs text-text-secondary dark:text-gray-300 text-center tabular-nums">
+                  {c.peakLoad != null ? `${Number(c.peakLoad).toFixed(1)}%` : "-"}
                 </td>
               </tr>
             )}
