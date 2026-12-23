@@ -57,6 +57,7 @@ import MessageAttempt from "../pages/Report/MessageAttempt";
 import SmsMessagePart from "../pages/Report/SmsMessagePart";
 import OperatorNetworkCode from "../pages/OperatorNetworkCode/OperatorNetworkCode";
 import ClientSession from "../pages/ClientSession/ClientSession";
+import ClientConnectionLog from "../pages/ClientSession/ClientConnectionLog";
 import GeneralSettings from "../pages/settings/GeneralSettings/GeneralSettings";
 import CurrencyExchangeRate from "../pages/settings/CurrencyExchangeRate/CurrencyExchangeRate";
 import ServerInfo from "../pages/Report/ServerInfo";
@@ -145,6 +146,7 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   smsMessagePart: SmsMessagePart,
   operatorNetworkCode: OperatorNetworkCode,
   clientSession: ClientSession,
+  clientConnectionLog: ClientConnectionLog,
   generalSettings: GeneralSettings,
   currencyExchangeRate: CurrencyExchangeRate,
   serverInfo: ServerInfo,

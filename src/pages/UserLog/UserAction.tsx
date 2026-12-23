@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { getUserInformationApi } from "../../api/userLogApi/userLogApi";
 import DataTable from "../../components/ui/DataTable";
 import FilterCard from "../../components/ui/FilterCard";
+import AdvancedFilter from "../../components/ui/AdvancedFilter";
 import Input from "../../components/ui/Input";
 import DatePicker from "../../components/ui/DatePicker";
 import { UserActionModal } from "../../components/modals/UserActionModal";
@@ -42,8 +43,15 @@ const formatLocalDate = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
+const parseLocalDate = (dateStr?: string): Date | null => {
+  if (!dateStr) return null;
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+};
 
-const DEFAULT_SEARCH_COLUMNS = ["username", "title", "action", "createdAt"];
+
+const DEFAULT_SEARCH_COLUMNS = ["username", "title", "action", "createdAt__gt_lt"];
 const DEFAULT_TABLE_COLUMNS = ["username", "title", "action", "createdAt",];
 
 const UserAction: React.FC = () => {
@@ -61,6 +69,21 @@ const UserAction: React.FC = () => {
 
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
+
+  const [searchColumns, setSearchColumns] = useState<string[]>(() => {
+    const saved = localStorage.getItem("useraction_search_columns_v2");
+    if (!saved) return DEFAULT_SEARCH_COLUMNS;
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : DEFAULT_SEARCH_COLUMNS;
+    } catch {
+      return DEFAULT_SEARCH_COLUMNS;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("useraction_search_columns_v2", JSON.stringify(searchColumns));
+  }, [searchColumns]);
 
   // --- Column Order State & Persistence (always includes all columns) ---
   const [tableColumns, setTableColumns] = useState<string[]>(() => {
@@ -153,7 +176,7 @@ const UserAction: React.FC = () => {
     {
       key: "createdAt",
       label: "Created At",
-      isSearchable: true,
+      isSearchable: false,
 
       tableLabel: "Created At",
       type: "date",
@@ -169,9 +192,14 @@ const UserAction: React.FC = () => {
     }
   ];
 
-  const visibleSearchFields = allColumns.filter((col) =>
-    DEFAULT_SEARCH_COLUMNS.includes(col.key),
+  const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
+  const visibleSearchFields = searchableColumns.filter((col) =>
+    searchColumns.includes(col.key),
   );
+
+  const tableFilterColumns = allColumns
+    .filter((c) => !c.isSearchOnly)
+    .map((c) => ({ key: c.key, label: c.tableLabel || c.label, type: c.type }));
 
   // Map columns according to custom reordered user preference
   const visibleTableFields = tableColumns
@@ -206,7 +234,7 @@ const UserAction: React.FC = () => {
       const activeFilters = filters || filterValues;
       const currentSearchParams: Record<string, string> = {};
 
-      DEFAULT_SEARCH_COLUMNS.forEach((key) => {
+      searchColumns.forEach((key) => {
         const value = activeFilters[key];
         if (value) {
           const columnDef = allColumns.find((c) => c.key === key);
@@ -337,6 +365,35 @@ const UserAction: React.FC = () => {
           <h1 className="text-2xl font-semibold text-text-primary dark:text-white mr-2">
             User Action
           </h1>
+          <div className="relative z-20 flex items-center gap-2">
+            <AdvancedFilter
+              columns={tableFilterColumns}
+              selectedColumns={tableColumns}
+              defaultColumns={DEFAULT_TABLE_COLUMNS}
+              onFilter={setTableColumns}
+              onClear={() => setTableColumns(DEFAULT_TABLE_COLUMNS)}
+              buttonLabel="Columns"
+              enableReorder={true}
+            />
+            <AdvancedFilter
+              columns={searchableColumns}
+              selectedColumns={searchColumns}
+              defaultColumns={DEFAULT_SEARCH_COLUMNS}
+              onFilter={(newCols) => {
+                setSearchColumns(newCols);
+                setFilterValues((prev) => {
+                  const next = { ...prev };
+                  Object.keys(next).forEach((k) => {
+                    if (!newCols.includes(k)) delete next[k];
+                  });
+                  return next;
+                });
+              }}
+              onClear={() => setSearchColumns(DEFAULT_SEARCH_COLUMNS)}
+              isLoading={isLoading}
+              buttonLabel="Search Fields"
+            />
+          </div>
         </div>
 
         <div className="flex items-center space-x-2 text-sm text-text-secondary">
@@ -357,9 +414,7 @@ const UserAction: React.FC = () => {
               <DatePicker
                 key={col.key}
                 label={`Search ${baseLabel}`}
-                selected={
-                  filterValues[col.key] ? new Date(filterValues[col.key]) : null
-                }
+                selected={parseLocalDate(filterValues[col.key])}
                 onChange={(val: Date | null) =>
                   handleFilterChange(col.key, val ? formatLocalDate(val) : "")
                 }
@@ -372,7 +427,7 @@ const UserAction: React.FC = () => {
               <React.Fragment key={col.key}>
                 <DatePicker
                   label={`Search ${baseLabel} (From)`}
-                  selected={gtStr ? new Date(gtStr) : null}
+                  selected={parseLocalDate(gtStr)}
                   onChange={(val: Date | null) => {
                     const newGt = val ? formatLocalDate(val) : "";
                     const currentLt = ltStr || "";
@@ -385,7 +440,7 @@ const UserAction: React.FC = () => {
                 />
                 <DatePicker
                   label={`Search ${baseLabel} (To)`}
-                  selected={ltStr ? new Date(ltStr) : null}
+                  selected={parseLocalDate(ltStr)}
                   onChange={(val: Date | null) => {
                     const newLt = val ? formatLocalDate(val) : "";
                     const currentGt = gtStr || "";
