@@ -26,6 +26,10 @@ export interface SenderIdTranslationRule {
   validFrom: string | null;
   validTo: string | null;
   remarks?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export interface TestTranslationData {

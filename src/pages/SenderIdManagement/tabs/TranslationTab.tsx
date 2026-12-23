@@ -60,6 +60,10 @@ const DEFAULT_RULE_COLUMNS: RuleColumnDef[] = [
   { key: "sourceSenderId", label: "Original" },
   { key: "action", label: "Action" },
   { key: "outputParam", label: "Output Param" },
+  { key: "createdAt", label: "Created At" },
+  { key: "updatedAt", label: "Updated At" },
+  { key: "createdBy", label: "Created By" },
+  { key: "updatedBy", label: "Updated By" },
 ];
 
 export const TranslationTab: React.FC<TranslationTabProps> = ({
@@ -159,8 +163,8 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
       item.isActive !== undefined
         ? Boolean(item.isActive)
         : item.is_active !== undefined
-        ? Boolean(item.is_active)
-        : false;
+          ? Boolean(item.is_active)
+          : false;
     return {
       ...item,
       id: item.id,
@@ -481,14 +485,12 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                       aria-checked={isPolicyActive}
                       disabled={!canUpdate}
                       onClick={handleTogglePolicy}
-                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
-                      } ${!canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isPolicyActive ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
+                        } ${!canUpdate ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          isPolicyActive ? "translate-x-5" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isPolicyActive ? "translate-x-5" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -637,6 +639,35 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                             </td>
                           );
                         }
+                        if (col.key === "createdAt") {
+                          return (
+                            <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300">
+                              {rule.createdAt}
+                            </td>
+                          );
+                        }
+                        if (col.key === "updatedAt") {
+                          return (
+                            <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300">
+                              {rule.updatedAt}
+                            </td>
+                          );
+                        }
+                        if (col.key === "createdBy") {
+                          return (
+                            <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300">
+                              {rule.createdBy}
+                            </td>
+                          );
+                        }
+                        if (col.key === "updatedBy") {
+                          return (
+                            <td key={col.key} className="px-4 py-3.5 text-sm text-text-secondary dark:text-gray-300">
+                              {rule.updatedBy}
+                            </td>
+                          );
+                        }
+
                         if (col.key === "validity") {
                           if (!rule.validFrom && !rule.validTo) {
                             return (
@@ -676,26 +707,26 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                   items={
                     selectedRowRule
                       ? [
-                          ...(canUpdate
-                            ? [
-                                {
-                                  label: "Edit Translation Rule",
-                                  icon: <Edit size={16} />,
-                                  onClick: () => handleEditRule(selectedRowRule),
-                                },
-                              ]
-                            : []),
-                          ...(canDelete
-                            ? [
-                                {
-                                  label: "Delete Translation Rule",
-                                  icon: <Trash size={16} />,
-                                  variant: "danger" as const,
-                                  onClick: () => setDeleteRuleId(selectedRowRule.id!),
-                                },
-                              ]
-                            : []),
-                        ]
+                        ...(canUpdate
+                          ? [
+                            {
+                              label: "Edit Translation Rule",
+                              icon: <Edit size={16} />,
+                              onClick: () => handleEditRule(selectedRowRule),
+                            },
+                          ]
+                          : []),
+                        ...(canDelete
+                          ? [
+                            {
+                              label: "Delete Translation Rule",
+                              icon: <Trash size={16} />,
+                              variant: "danger" as const,
+                              onClick: () => setDeleteRuleId(selectedRowRule.id!),
+                            },
+                          ]
+                          : []),
+                      ]
                       : []
                   }
                   onClose={() => setContextMenuPos(null)}
@@ -722,7 +753,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                 <form
                   onSubmit={handleRunTest}
                   className="space-y-4 bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm"
-                 noValidate>
+                  noValidate>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
                       label="Source Sender ID"
@@ -749,10 +780,10 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                 {testResult && (
                   <div
                     className={`p-5 rounded-xl border shadow-card ${testResult.is_system_error
-                        ? "border-red-200 bg-red-50/70 dark:bg-red-950/30 dark:border-red-800"
-                        : testResult.matched
-                          ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
-                          : "border-gray-200 bg-gray-50/70 dark:bg-gray-900/60 dark:border-gray-700"
+                      ? "border-red-200 bg-red-50/70 dark:bg-red-950/30 dark:border-red-800"
+                      : testResult.matched
+                        ? "border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-800"
+                        : "border-gray-200 bg-gray-50/70 dark:bg-gray-900/60 dark:border-gray-700"
                       }`}
                   >
                     <h4 className="text-base font-bold text-text-primary dark:text-white mb-2">

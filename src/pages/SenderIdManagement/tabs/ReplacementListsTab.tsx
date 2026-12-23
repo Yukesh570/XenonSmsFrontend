@@ -142,7 +142,7 @@ export const ReplacementListsTab: React.FC = () => {
 
   useEffect(() => {
     loadLists();
-  }, [currentPage, rowsPerPage, sortConfig]);
+  }, [currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   useEffect(() => {
     if (selectedList?.id) {
@@ -155,6 +155,14 @@ export const ReplacementListsTab: React.FC = () => {
   const loadLists = async () => {
     setIsLoadingLists(true);
     try {
+      const activeFilters: Record<string, string> = {};
+      Object.entries(appliedFilters).forEach(([k, v]) => {
+        const trimmed = v?.trim();
+        if (trimmed) {
+          activeFilters[k] = trimmed;
+        }
+      });
+
       const res = await getReplacementListsApi({
         page: currentPage,
         page_size: rowsPerPage,
@@ -163,6 +171,7 @@ export const ReplacementListsTab: React.FC = () => {
             ? `-${sortConfig.key}`
             : sortConfig.key
           : undefined,
+        ...activeFilters,
       });
       if (Array.isArray(res)) {
         setLists(res);
@@ -351,6 +360,30 @@ export const ReplacementListsTab: React.FC = () => {
       ],
       render: (list) => <StatusBadge status={list.status} />,
     },
+    {
+      key: "createdAt",
+      label: "Created At",
+      tableLabel: "Created At",
+      type: "date",
+    },
+    {
+      key: "updatedAt",
+      label: "Updated At",
+      tableLabel: "Updated At",
+      type: "date",
+    },
+    {
+      key: "createdBy",
+      label: "Created By",
+      tableLabel: "Created By",
+      type: "text",
+    },
+    {
+      key: "updatedBy",
+      label: "Updated By",
+      tableLabel: "Updated By",
+      type: "text",
+    }
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -382,42 +415,6 @@ export const ReplacementListsTab: React.FC = () => {
     }
   };
 
-  const filteredAndSortedLists = useMemo(() => {
-    let result = lists.filter((l) => {
-      for (const colKey of Object.keys(appliedFilters)) {
-        const val = appliedFilters[colKey]?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "selectionMode") {
-          if (l.selectionMode?.toLowerCase() !== val) return false;
-        } else if (colKey === "status") {
-          if (l.status?.toLowerCase() !== val) return false;
-        } else if (colKey === "name") {
-          if (!l.name?.toLowerCase().includes(val)) return false;
-        } else {
-          const itemVal = String((l as any)[colKey] || "").toLowerCase();
-          if (!itemVal.includes(val)) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
-        }
-        return sortConfig.direction === "asc"
-          ? String(aVal).localeCompare(String(bVal))
-          : String(bVal).localeCompare(String(aVal));
-      });
-    }
-
-    return result;
-  }, [lists, appliedFilters, sortConfig]);
-
   // Context Menu handlers
   const handleContextMenu = (e: React.MouseEvent, list: ReplacementList) => {
     e.preventDefault();
@@ -427,31 +424,31 @@ export const ReplacementListsTab: React.FC = () => {
 
   const listContextMenuItems: ContextMenuItem[] = selectedRowList
     ? [
-        {
-          label: "Manage List Items",
-          icon: <List size={16} />,
-          onClick: () => handleOpenManageItems(selectedRowList),
-        },
-        ...(canUpdate
-          ? [
-              {
-                label: "Edit Replacement List",
-                icon: <Edit size={16} />,
-                onClick: () => handleOpenEditList(selectedRowList),
-              },
-            ]
-          : []),
-        ...(canDelete
-          ? [
-              {
-                label: "Delete Replacement List",
-                icon: <Trash size={16} />,
-                variant: "danger" as const,
-                onClick: () => setDeleteListId(selectedRowList.id!),
-              },
-            ]
-          : []),
-      ]
+      {
+        label: "Manage List Items",
+        icon: <List size={16} />,
+        onClick: () => handleOpenManageItems(selectedRowList),
+      },
+      ...(canUpdate
+        ? [
+          {
+            label: "Edit Replacement List",
+            icon: <Edit size={16} />,
+            onClick: () => handleOpenEditList(selectedRowList),
+          },
+        ]
+        : []),
+      ...(canDelete
+        ? [
+          {
+            label: "Delete Replacement List",
+            icon: <Trash size={16} />,
+            variant: "danger" as const,
+            onClick: () => setDeleteListId(selectedRowList.id!),
+          },
+        ]
+        : []),
+    ]
     : [];
 
   // --- Items Logic ---
@@ -511,13 +508,13 @@ export const ReplacementListsTab: React.FC = () => {
   const itemContextMenuItems: ContextMenuItem[] =
     selectedRowItem && canDelete
       ? [
-          {
-            label: "Delete Item",
-            icon: <Trash size={16} />,
-            variant: "danger",
-            onClick: () => setDeleteItem(selectedRowItem),
-          },
-        ]
+        {
+          label: "Delete Item",
+          icon: <Trash size={16} />,
+          variant: "danger",
+          onClick: () => setDeleteItem(selectedRowItem),
+        },
+      ]
       : [];
 
   const handleSaveItem = async (e: React.FormEvent) => {
@@ -677,8 +674,8 @@ export const ReplacementListsTab: React.FC = () => {
           serverSide
           storageKey="replacement_lists_main_table"
           headers={tableHeaders}
-          data={filteredAndSortedLists}
-          totalItems={Object.values(appliedFilters).some((v) => v?.trim()) ? filteredAndSortedLists.length : totalItems}
+          data={lists}
+          totalItems={totalItems}
           currentPage={currentPage}
           rowsPerPage={rowsPerPage}
           onPageChange={setCurrentPage}

@@ -141,7 +141,7 @@ export const SenderPoolsTab: React.FC = () => {
 
   useEffect(() => {
     loadPools();
-  }, [currentPage, rowsPerPage, sortConfig]);
+  }, [currentPage, rowsPerPage, sortConfig, appliedFilters]);
 
   useEffect(() => {
     if (selectedPool?.id) {
@@ -154,6 +154,14 @@ export const SenderPoolsTab: React.FC = () => {
   const loadPools = async () => {
     setIsLoadingPools(true);
     try {
+      const activeFilters: Record<string, string> = {};
+      Object.entries(appliedFilters).forEach(([k, v]) => {
+        const trimmed = v?.trim();
+        if (trimmed) {
+          activeFilters[k] = trimmed;
+        }
+      });
+
       const res = await getSenderPoolsApi({
         page: currentPage,
         page_size: rowsPerPage,
@@ -162,6 +170,7 @@ export const SenderPoolsTab: React.FC = () => {
             ? `-${sortConfig.key}`
             : sortConfig.key
           : undefined,
+        ...activeFilters,
       });
       if (Array.isArray(res)) {
         setPools(res);
@@ -350,6 +359,30 @@ export const SenderPoolsTab: React.FC = () => {
       ],
       render: (pool) => <StatusBadge status={pool.status} />,
     },
+    {
+      key: "createdAt",
+      label: "Created At",
+      tableLabel: "Created At",
+      type: "date",
+    },
+    {
+      key: "updatedAt",
+      label: "Updated At",
+      tableLabel: "Updated At",
+      type: "date",
+    },
+    {
+      key: "createdBy",
+      label: "Created By",
+      tableLabel: "Created By",
+      type: "text",
+    },
+    {
+      key: "updatedBy",
+      label: "Updated By",
+      tableLabel: "Updated By",
+      type: "text",
+    }
   ];
 
   const searchableColumns = allColumns.filter((col) => col.isSearchable !== false);
@@ -381,42 +414,6 @@ export const SenderPoolsTab: React.FC = () => {
     }
   };
 
-  const filteredAndSortedPools = useMemo(() => {
-    let result = pools.filter((p) => {
-      for (const colKey of Object.keys(appliedFilters)) {
-        const val = appliedFilters[colKey]?.trim().toLowerCase();
-        if (!val) continue;
-
-        if (colKey === "selectionMode") {
-          if (p.selectionMode?.toLowerCase() !== val) return false;
-        } else if (colKey === "status") {
-          if (p.status?.toLowerCase() !== val) return false;
-        } else if (colKey === "name") {
-          if (!p.name?.toLowerCase().includes(val)) return false;
-        } else {
-          const itemVal = String((p as any)[colKey] || "").toLowerCase();
-          if (!itemVal.includes(val)) return false;
-        }
-      }
-      return true;
-    });
-
-    if (sortConfig) {
-      result = [...result].sort((a: any, b: any) => {
-        const aVal = a[sortConfig.key] ?? "";
-        const bVal = b[sortConfig.key] ?? "";
-        if (typeof aVal === "number" && typeof bVal === "number") {
-          return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
-        }
-        return sortConfig.direction === "asc"
-          ? String(aVal).localeCompare(String(bVal))
-          : String(bVal).localeCompare(String(aVal));
-      });
-    }
-
-    return result;
-  }, [pools, appliedFilters, sortConfig]);
-
   // Context Menu handlers
   const handleContextMenu = (e: React.MouseEvent, pool: SenderPool) => {
     e.preventDefault();
@@ -426,31 +423,31 @@ export const SenderPoolsTab: React.FC = () => {
 
   const poolContextMenuItems: ContextMenuItem[] = selectedRowPool
     ? [
-        {
-          label: "Manage Pool Numbers",
-          icon: <List size={16} />,
-          onClick: () => handleOpenManageItems(selectedRowPool),
-        },
-        ...(canUpdate
-          ? [
-              {
-                label: "Edit Sender Pool",
-                icon: <Edit size={16} />,
-                onClick: () => handleOpenEditPool(selectedRowPool),
-              },
-            ]
-          : []),
-        ...(canDelete
-          ? [
-              {
-                label: "Delete Sender Pool",
-                icon: <Trash size={16} />,
-                variant: "danger" as const,
-                onClick: () => setDeletePoolId(selectedRowPool.id!),
-              },
-            ]
-          : []),
-      ]
+      {
+        label: "Manage Pool Numbers",
+        icon: <List size={16} />,
+        onClick: () => handleOpenManageItems(selectedRowPool),
+      },
+      ...(canUpdate
+        ? [
+          {
+            label: "Edit Sender Pool",
+            icon: <Edit size={16} />,
+            onClick: () => handleOpenEditPool(selectedRowPool),
+          },
+        ]
+        : []),
+      ...(canDelete
+        ? [
+          {
+            label: "Delete Sender Pool",
+            icon: <Trash size={16} />,
+            variant: "danger" as const,
+            onClick: () => setDeletePoolId(selectedRowPool.id!),
+          },
+        ]
+        : []),
+    ]
     : [];
 
   // --- Items Logic ---
@@ -510,13 +507,13 @@ export const SenderPoolsTab: React.FC = () => {
   const itemContextMenuItems: ContextMenuItem[] =
     selectedRowItem && canDelete
       ? [
-          {
-            label: "Delete Number",
-            icon: <Trash size={16} />,
-            variant: "danger",
-            onClick: () => setDeleteItem(selectedRowItem),
-          },
-        ]
+        {
+          label: "Delete Number",
+          icon: <Trash size={16} />,
+          variant: "danger",
+          onClick: () => setDeleteItem(selectedRowItem),
+        },
+      ]
       : [];
 
   const handleSaveItem = async (e: React.FormEvent) => {
@@ -675,8 +672,8 @@ export const SenderPoolsTab: React.FC = () => {
           serverSide
           storageKey="sender_pools_main_table"
           headers={tableHeaders}
-          data={filteredAndSortedPools}
-          totalItems={Object.values(appliedFilters).some((v) => v?.trim()) ? filteredAndSortedPools.length : totalItems}
+          data={pools}
+          totalItems={totalItems}
           currentPage={currentPage}
           rowsPerPage={rowsPerPage}
           onPageChange={setCurrentPage}

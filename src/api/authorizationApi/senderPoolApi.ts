@@ -20,7 +20,18 @@ export interface SenderPoolItem {
 }
 
 export const getSenderPoolsApi = async (
-  paramsOrClientId?: number | { client?: number; page?: number; page_size?: number; ordering?: string }
+  paramsOrClientId?:
+    | number
+    | {
+        client?: number;
+        page?: number;
+        page_size?: number;
+        ordering?: string;
+        name?: string;
+        selectionMode?: string;
+        status?: string;
+        [key: string]: any;
+      }
 ) => {
   const params =
     typeof paramsOrClientId === "number"
