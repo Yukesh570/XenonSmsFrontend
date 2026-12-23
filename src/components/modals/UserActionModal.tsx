@@ -258,7 +258,7 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
               )}
             </div>
           ) : (
-            <div className="p-3.5 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-text-secondary dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed max-h-[36vh] overflow-y-auto">
+            <div className="p-3.5 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-500 cursor-not-allowed whitespace-pre-wrap break-words leading-relaxed max-h-[36vh] overflow-y-auto">
               {viewLog.action}
             </div>
           )}
