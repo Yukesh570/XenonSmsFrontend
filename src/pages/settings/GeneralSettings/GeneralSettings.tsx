@@ -12,7 +12,6 @@ import {
   EyeOff,
   Building2,
   Code,
-  Shield,
   Mail
 } from "lucide-react";
 import Tabs from "../../../components/ui/Tabs";

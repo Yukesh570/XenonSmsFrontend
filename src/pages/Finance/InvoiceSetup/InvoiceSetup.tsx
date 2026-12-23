@@ -817,7 +817,6 @@ const InvoiceSetup: React.FC = () => {
             label="Run Date"
             selected={autoRunDate}
             onChange={(val: Date | null) => setAutoRunDate(val)}
-            maxDate={new Date()}
           />
 
           <div className="pt-1">

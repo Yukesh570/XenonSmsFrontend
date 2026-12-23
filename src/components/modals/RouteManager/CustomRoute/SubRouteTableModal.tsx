@@ -1085,17 +1085,6 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
     );
   };
 
-  const removeRow = (countryId: string, rowId: string) => {
-    setSectionErrors((prev) => ({ ...prev, [countryId]: "" }));
-    setSections((prev) =>
-      prev.map((s) =>
-        String(s.config.country) === countryId
-          ? { ...s, newRows: s.newRows.filter((r) => r._id !== rowId) }
-          : s,
-      ),
-    );
-  };
-
   const handleLocalRouteSave = (updatedData: {
     trafficPercentage?: number;
     terminatingVendor?: number;
@@ -1896,7 +1885,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                               if (!canUpdate) return;
                               handleChangeRoutingType(
                                 section,
-                                val as "PRIORITY" | "PERCENTAGE" | "VOLUME"
+                                val as "PRIORITY" | "PERCENTAGE"
                               );
                             }}
                             options={routingTypeOptions}
