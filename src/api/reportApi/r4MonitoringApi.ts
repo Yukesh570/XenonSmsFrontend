@@ -178,3 +178,130 @@ export const acknowledgeAlertApi = async (
   const response = await api.post(`/operationalAlerts/${alertId}/acknowledge/`, data);
   return response.data;
 };
+
+// Queue Health (Module A, 2026-12-23). Read-only: the overview is the summary
+// the backend collector publishes each minute; the vendor drill-down runs a
+// bounded query for one vendor.
+export type QueueHealthLevel = "HEALTHY" | "WARNING" | "CRITICAL";
+
+export interface QueueHealthVendor {
+  vendor_id: number;
+  name: string;
+  bind_status: string | null;
+  queued: number;
+  in_dispatch: number;
+  gateway_queue: number | null;
+  oldest_wait_seconds: number;
+  expiring_10m: number;
+  expiring_30m: number;
+  expiring_60m: number;
+  expiring_30m_pct: number;
+  expiring_60m_pct: number;
+  overdue: number;
+  overdue_stuck: number;
+  configured_tps: number;
+  actual_tps: number;
+  actual_tps_15m: number;
+  available_tps: number | null;
+  utilisation_pct: number | null;
+  utilisation_15m_pct: number | null;
+  drain_seconds: number | null;
+  drain_basis: string;
+  drain_at_configured_seconds: number | null;
+  dispatch_delay_seconds: number | null;
+  growing: boolean;
+  offline_seconds: number | null;
+  health: QueueHealthLevel;
+  alerts: { event_type: string; severity: string }[];
+}
+
+export interface QueueHealthSummary {
+  generated_at: string;
+  generation_ms: number;
+  query_ms: number;
+  validity_hours: number;
+  thresholds: Record<string, number>;
+  platform: {
+    health: QueueHealthLevel;
+    queued: number;
+    in_dispatch: number;
+    gateway_queue: number;
+    oldest_wait_seconds: number;
+    expiring_10m: number;
+    expiring_30m: number;
+    expiring_60m: number;
+    overdue: number;
+    overdue_stuck: number;
+    actual_tps: number;
+    vendors: number;
+    vendors_by_health: Record<QueueHealthLevel, number>;
+    open_alerts: number;
+  };
+  resources: {
+    redis: {
+      used_bytes: number;
+      limit_bytes: number | null;
+      limit_basis: string | null;
+      memory_pct: number | null;
+      evicted_keys: number;
+      ping_ms: number;
+    } | null;
+    server: {
+      cpu_pct: number | null;
+      ram_pct: number | null;
+      disk_pct: number | null;
+      db_connections: number | null;
+      db_max_connections: number | null;
+      db_size: string | null;
+      celery_nodes: number | null;
+      celery_pending_tasks: number | null;
+    } | null;
+    gateway: {
+      status: string | null;
+      fd_used_pct: number | null;
+      infra_gate_state: string | null;
+      generated_at: string | null;
+    } | null;
+  };
+  vendors: QueueHealthVendor[];
+}
+
+export interface QueueHealthResponse {
+  summary: QueueHealthSummary | null;
+  age_seconds: number | null;
+  stale: boolean;
+  collector: Record<string, string> | null;
+  error?: string;
+}
+
+export interface QueueHealthVendorDetail {
+  vendor_id: number;
+  name: string | null;
+  bind_status: string | null;
+  generated_at: string;
+  age_distribution: { bucket: string; parts: number }[];
+  time_to_deadline: { bucket: string; parts: number }[];
+  clients: { client_id: number; client: string; queued: number; oldest_wait_seconds: number }[];
+  history: { t: number; queued: number; in_dispatch: number; actual_tps: number; oldest_wait_s: number }[];
+  alerts: {
+    id: number;
+    event_type: string;
+    severity: string;
+    status: string;
+    message: string;
+    first_detected_at: string;
+    last_detected_at: string;
+    occurrence_count: number;
+    resolved_at: string | null;
+  }[];
+}
+
+export const getQueueHealthApi = async (): Promise<QueueHealthResponse> => {
+  const response = await api.get(`/queueHealth/`);
+  return response.data;
+};
+
+export const getQueueHealthVendorApi = async (vendorId: number): Promise<QueueHealthVendorDetail> => {
+  const response = await api.get(`/queueHealth/vendor/${vendorId}/`);
+  return response.data;
+};

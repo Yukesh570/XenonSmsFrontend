@@ -65,6 +65,7 @@ import MessageLifecycleExplorer from "../pages/Report/MessageLifecycleExplorer";
 import ReliabilityEvidenceCenter from "../pages/Report/ReliabilityEvidenceCenter";
 import FinancialReviewCenter from "../pages/Report/FinancialReviewCenter";
 import OperationalAlerts from "../pages/Report/OperationalAlerts";
+import QueueHealth from "../pages/Report/QueueHealth";
 import EmailSource from "../pages/Rate/ImportVendor/EmailSource";
 import ImportAttachment from "../pages/Rate/ImportVendor/ImportAttachment";
 import ImportAudit from "../pages/Rate/ImportVendor/ImportAudit";
@@ -154,6 +155,7 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   reliabilityEvidenceCenter: ReliabilityEvidenceCenter,
   financialReviewCenter: FinancialReviewCenter,
   operationalAlerts: OperationalAlerts,
+  queueHealth: QueueHealth,
   emailSource: EmailSource,
   importAttachment: ImportAttachment,
   importAudit: ImportAudit,
