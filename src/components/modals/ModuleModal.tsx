@@ -51,12 +51,24 @@ export const ModuleModal: React.FC<ModuleModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showIconModal, setShowIconModal] = useState(false);
   const [search, setSearch] = useState("");
+  const [visibleIconCount, setVisibleIconCount] = useState(100);
 
   const iconEntries = Object.entries(
     Icons as unknown as Record<string, React.FC<LucideProps>>,
-  ).filter(
-    ([key]) => key !== "icons" && typeof (Icons as any)[key] !== "function",
-  );
+  ).filter(([key, val]) => {
+    if (
+      key === "icons" ||
+      key === "default" ||
+      key === "Icon" ||
+      !/^[A-Z]/.test(key)
+    ) {
+      return false;
+    }
+    return (
+      typeof val === "function" ||
+      (typeof val === "object" && val !== null && "$$typeof" in val)
+    );
+  });
 
   const filteredIcons = iconEntries.filter(([name]) =>
     name.toLowerCase().includes(search.toLowerCase()),
@@ -261,41 +273,45 @@ export const ModuleModal: React.FC<ModuleModalProps> = ({
               <button
                 type="button"
                 onClick={handleOpenIconModal}
-                className={`w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-lg text-primary border border-gray-200 dark:border-gray-600 transition ${
+                className={`w-10 h-10 flex items-center justify-center bg-gray-50/50 dark:bg-gray-800/50 rounded-lg text-primary border border-gray-200 dark:border-gray-700 transition ${
                   isViewMode
                     ? "cursor-default opacity-50"
-                    : "cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600"
+                    : "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 hover:border-primary dark:hover:border-primary"
                 }`}
                 disabled={isViewMode}
               >
                 <SelectedIcon size={20} />
               </button>
               <div className="flex-1">
-                <input
+                <Input
                   type="text"
                   value={formData.icon}
                   readOnly
                   onClick={handleOpenIconModal}
-                  className={`w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm shadow-input transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary 
-                  dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400
-                  ${
-                    isViewMode ? "cursor-default opacity-50" : "cursor-pointer"
-                  }`}
+                  className={isViewMode ? "cursor-default" : "cursor-pointer"}
                   placeholder="Select Icon"
                   disabled={isViewMode}
                 />
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">
+                Display
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Show this module in the sidebar navigation
+              </p>
+            </div>
             <ToggleSwitch
-              label="Display"
               checked={formData.is_active}
+              disabled={isViewMode}
               onChange={(v) => handleToggle("is_active", v)}
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-2">
+          <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100 dark:border-gray-700">
             <Button type="button" variant="secondary" onClick={onClose}>
               {isViewMode ? "Close" : "Cancel"}
             </Button>
@@ -323,13 +339,31 @@ export const ModuleModal: React.FC<ModuleModalProps> = ({
           <Input
             label="Search Icons"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setVisibleIconCount(100);
+            }}
             placeholder="Type to filter"
             autoFocus
           />
 
-          <div className="flex flex-wrap gap-4 justify-center mt-4 max-h-[60vh] overflow-y-auto p-2">
-            {filteredIcons.slice(0, 100).map(([name, IconComponent]) => (
+          <div
+            className="flex flex-wrap gap-4 justify-center mt-4 max-h-[60vh] overflow-y-auto p-2"
+            onScroll={(e) => {
+              const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+              if (
+                scrollHeight - scrollTop - clientHeight < 100 &&
+                visibleIconCount < filteredIcons.length
+              ) {
+                setVisibleIconCount((prev) =>
+                  Math.min(prev + 100, filteredIcons.length),
+                );
+              }
+            }}
+          >
+            {filteredIcons
+              .slice(0, visibleIconCount)
+              .map(([name, IconComponent]) => (
               <div
                 key={name}
                 className="flex flex-col items-center w-24 p-2 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-primary transition-colors group"
