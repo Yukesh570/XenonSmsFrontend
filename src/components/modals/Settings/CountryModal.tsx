@@ -124,7 +124,7 @@ export const CountryModal: React.FC<CountryModalProps> = ({
           name="name"
           value={formData.name}
           onChange={handleChange}
-          placeholder="Nepal"
+          placeholder="United States"
           required
           disabled={isViewMode}
         />
@@ -133,7 +133,7 @@ export const CountryModal: React.FC<CountryModalProps> = ({
           name="countryCode"
           value={formData.countryCode}
           onChange={handleChange}
-          placeholder="NP"
+          placeholder="US"
           required
           disabled={isViewMode}
         />
@@ -142,7 +142,7 @@ export const CountryModal: React.FC<CountryModalProps> = ({
           name="iso2"
           value={formData.iso2}
           onChange={handleChange}
-          placeholder="e.g. NP"
+          placeholder="e.g. US"
           required
           disabled={isViewMode}
         />
@@ -151,7 +151,7 @@ export const CountryModal: React.FC<CountryModalProps> = ({
           name="region"
           value={formData.region}
           onChange={handleChange}
-          placeholder="e.g. Asia"
+          placeholder="e.g. Americas"
           disabled={isViewMode}
         />
         <Input
@@ -159,7 +159,7 @@ export const CountryModal: React.FC<CountryModalProps> = ({
           name="subRegion"
           value={formData.subRegion}
           onChange={handleChange}
-          placeholder="e.g. Southern Asia"
+          placeholder="e.g. Northern America"
           disabled={isViewMode}
         />
 

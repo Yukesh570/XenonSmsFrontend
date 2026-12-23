@@ -125,7 +125,7 @@ export const TimezoneModal: React.FC<TimezoneModalProps> = ({
           name="name"
           value={formData.name}
           onChange={handleChange}
-          placeholder="e.g. Asia/Kathmandu"
+          placeholder="e.g. America/New_York"
           required
           disabled={isViewMode}
         />
@@ -134,7 +134,7 @@ export const TimezoneModal: React.FC<TimezoneModalProps> = ({
           name="utcOffset"
           value={formData.utcOffset}
           onChange={handleChange}
-          placeholder="e.g. +05:45"
+          placeholder="e.g. -05:00"
           required
           disabled={isViewMode}
         />

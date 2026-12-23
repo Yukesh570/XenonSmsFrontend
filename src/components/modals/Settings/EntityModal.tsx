@@ -242,7 +242,7 @@ export const EntityModal: React.FC<EntityModalProps> = ({
             name="phone"
             value={formData.phone}
             onChange={handleChange}
-            placeholder="+977-9800000000"
+            placeholder="+1 (555) 000-0000"
             disabled={isViewMode}
           />
           <Input

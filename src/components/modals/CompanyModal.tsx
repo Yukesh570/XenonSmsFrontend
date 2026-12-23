@@ -347,7 +347,7 @@ export const CompanyModal: React.FC<CompanyModalProps> = ({
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="+977 9800000000"
+              placeholder="+1 (555) 000-0000"
               disabled={isViewMode}
             />
 

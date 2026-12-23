@@ -1087,7 +1087,7 @@ export const CustomRouteModal: React.FC<CustomRouteModalProps> = ({
                           name="network"
                           value={formData.network}
                           onChange={handleChange}
-                          placeholder="NTC"
+                          placeholder="Verizon"
                           disabled={isViewMode}
                           isClearable={false}
                           readOnly
