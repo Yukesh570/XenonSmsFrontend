@@ -25,6 +25,7 @@ import {
   type ReplacementListItem,
 } from "../../../api/authorizationApi/replacementListApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -712,6 +713,7 @@ export const ReplacementListsTab: React.FC = () => {
               <tr
                 key={list.id || index}
                 onContextMenu={(e) => handleContextMenu(e, list)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, list))}
                 className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-sm transition-colors cursor-context-menu"
               >
                 <td className="px-4 py-3.5 text-sm text-text-primary dark:text-white">
@@ -858,6 +860,7 @@ export const ReplacementListsTab: React.FC = () => {
               <tr
                 key={item.id || index}
                 onContextMenu={(e) => handleItemContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleItemContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
                 className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-sm transition-colors cursor-context-menu"
               >
                 {itemColumns.map((col) => {

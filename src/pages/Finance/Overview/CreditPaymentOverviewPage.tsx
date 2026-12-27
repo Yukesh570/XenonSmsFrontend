@@ -33,6 +33,7 @@ import {
   History,
 } from "lucide-react";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface ColumnDef {
   key: string;
   label: string;
@@ -520,6 +521,7 @@ const CreditPaymentOverviewPage: React.FC = () => {
               key={row.companyId || row.id || index}
               className="border-b border-gray-200 dark:border-gray-700 cursor-context-menu hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors"
               onContextMenu={(e) => handleContextMenu(e, row)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, row))}
             >
               <td className="px-4 py-2.5 text-sm text-text-primary dark:text-white whitespace-nowrap">
                 {(currentPage - 1) * rowsPerPage + index + 1}

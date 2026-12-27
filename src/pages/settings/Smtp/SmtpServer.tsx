@@ -24,6 +24,7 @@ import ContextMenu, { type ContextMenuItem } from "../../../components/ui/Contex
 import { formatDateTime } from "../../../helper/dateFormatter";
 import { StatusBadge } from "../../../components/ui/StatusBadge";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -577,7 +578,8 @@ const smtpServerIdentifier = selectedRowServer
         renderRow={(server, index) => (
           <tr
             key={server.id}
-            onContextMenu={(e) => handleContextMenu(e, server)} 
+            onContextMenu={(e) => handleContextMenu(e, server)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, server))} 
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

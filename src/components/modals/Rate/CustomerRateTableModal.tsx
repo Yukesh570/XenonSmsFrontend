@@ -26,6 +26,7 @@ import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 import { getCountriesApi } from "../../../api/settingApi/countryApi/countryApi";
 import { CountryFlag } from "../../ui/CountryFlag";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface CustomerRateTableModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -518,6 +519,7 @@ export const CustomerRateTableModal: React.FC<CustomerRateTableModalProps> = ({
               <tr
                 key={v.id}
                 onContextMenu={(e) => handleContextMenu(e, v)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, v))}
                 className="group border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
               >
                 {columns.map((colKey) => renderCell(colKey, v))}

@@ -37,6 +37,7 @@ import {
 
 import Modal from "../../components/ui/Modal";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 type DatePresetKey =
   | "today"
   | "yesterday"
@@ -1080,6 +1081,7 @@ const handleFilterChange = (key: string, value: string) => {
                 key={idx}
                 className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 onContextMenu={(e) => handleContextMenu(e, row)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, row))}
               >
                 <td className="px-4 py-3 text-sm text-text-secondary dark:text-gray-400 font-medium whitespace-nowrap">
                   {sn}

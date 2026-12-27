@@ -24,6 +24,7 @@ import ContextMenu, {
 } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -580,6 +581,7 @@ const MappingSetup: React.FC = () => {
           <tr
             key={item.id || index}
             onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

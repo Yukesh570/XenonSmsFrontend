@@ -40,6 +40,7 @@ import ContextMenu, {
 import { usePagePermissions } from "../../hooks/usePagePermissions";
 import { formatDateTime } from "../../helper/dateFormatter";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -738,6 +739,7 @@ const CampaignList: React.FC = () => {
           <tr
             key={campaign.id || index}
             onContextMenu={(e) => handleContextMenu(e, campaign)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, campaign))}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

@@ -23,6 +23,7 @@ import { formatDateTime } from "../../helper/dateFormatter";
 // ⚡️ FIX: Import the unified StatusBadge
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface ColumnConfig extends FilterColumn {
   render?: (data: ClientSessionData) => React.ReactNode;
   filterKey?: string;
@@ -598,6 +599,7 @@ const getBadgeStatus = (status: string) => {
           <tr
             key={item.sessionId || index}
             onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

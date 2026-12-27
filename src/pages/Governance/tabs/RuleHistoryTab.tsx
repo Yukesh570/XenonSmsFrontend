@@ -36,6 +36,7 @@ import {
 } from "../governanceUiHelpers";
 import { usePagePermissions } from "../../../hooks/usePagePermissions";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface RuleHistoryTabProps {
   selectedClientId?: number | null;
 }
@@ -718,6 +719,7 @@ export const RuleHistoryTab: React.FC<RuleHistoryTabProps> = ({ selectedClientId
           <tr
             key={ver.id}
             onContextMenu={(e) => handleContextMenu(e, ver)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, ver))}
             onDoubleClick={() => loadSpecificHistory(ver.entityType, ver.stableEntityId)}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
           >

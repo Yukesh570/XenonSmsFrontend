@@ -41,6 +41,7 @@ import {
   type MaskConfig,
 } from "../../../components/modals/MessageFilter";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 export {
   decodeMaskRule,
   generateMaskRule,
@@ -925,6 +926,7 @@ export const MessageTextRulesTab: React.FC<MessageTextRulesTabProps> = ({
                 <tr
                   key={rule.id || index}
                   onContextMenu={(e) => handleContextMenu(e, rule)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, rule))}
                   className={`border-b border-gray-100 dark:border-gray-700 cursor-context-menu transition-colors ${isTargetRule
                       ? "bg-primary/10 dark:bg-primary/20 ring-1 ring-primary/40"
                       : "hover:bg-gray-50 dark:hover:bg-gray-700/50"

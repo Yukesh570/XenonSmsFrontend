@@ -46,6 +46,7 @@ import {
   type TestPolicyResponse,
 } from "../../../api/authorizationApi/senderIdApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface AuthorizationTabProps {
   selectedClientId: number | null;
   setSelectedClientId: (id: number | null) => void;
@@ -792,6 +793,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                       <tr
                         key={rule.id || index}
                         onContextMenu={(e) => handleContextMenu(e, rule)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, rule))}
                         className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-sm transition-colors cursor-context-menu"
                       >
                         {rulesColumns.map((col) => {
@@ -1056,6 +1058,7 @@ export const AuthorizationTab: React.FC<AuthorizationTabProps> = ({
                       <tr
                         key={audit.id || index}
                         onContextMenu={(e) => handleAuditContextMenu(e, audit)}
+            {...getDoubleTapProps((x, y) => handleAuditContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, audit))}
                         className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-sm transition-colors cursor-context-menu"
                       >
                         {auditColumns.map((col) => {

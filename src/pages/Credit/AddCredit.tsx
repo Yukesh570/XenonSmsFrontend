@@ -15,6 +15,7 @@ import { usePagePermissions } from "../../hooks/usePagePermissions";
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option { label: string; value: string; }
 
 interface ColumnConfig extends FilterColumn {
@@ -291,7 +292,8 @@ const allColumns: ColumnConfig[] = [
           ) : null
         }
         renderRow={(item, index) => (
-          <tr key={item.id || index} onContextMenu={(e) => handleContextMenu(e, item)} className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
+          <tr key={item.id || index} onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))} className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">{(currentPage - 1) * rowsPerPage + index + 1}</td>
             {visibleTableFields.map((col) => {
               let cellData = (item as any)[col.key];

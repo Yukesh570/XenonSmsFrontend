@@ -41,6 +41,7 @@ import {
 import { getReplacementListsApi, type ReplacementList } from "../../../api/authorizationApi/replacementListApi";
 import { getSenderPoolsApi, type SenderPool } from "../../../api/authorizationApi/senderPoolApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface TranslationTabProps {
   selectedClientId: number | null;
   setSelectedClientId: (id: number | null) => void;
@@ -561,6 +562,7 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
                     <tr
                       key={rule.id || index}
                       onContextMenu={(e) => handleContextMenu(e, rule)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, rule))}
                       className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-sm transition-colors cursor-context-menu"
                     >
                       {ruleColumns.map((col) => {

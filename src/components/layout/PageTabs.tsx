@@ -5,6 +5,7 @@ import * as Icons from "lucide-react";
 import { X, ChevronDown, Search } from "lucide-react";
 import ContextMenu, { type ContextMenuItem } from "../ui/ContextMenu";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 export const PageTabs: React.FC = () => {
   const {
     tabs,
@@ -285,6 +286,7 @@ export const PageTabs: React.FC = () => {
               data-active-tab={isActive ? "true" : "false"}
               onClick={() => switchTab(tab.path)}
               onContextMenu={(e) => handleContextMenu(e, tab)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, tab))}
               style={isActive ? { borderColor: "var(--color-primary)" } : undefined}
               className={`group relative flex items-center gap-1.5 h-[25px] px-2 text-[11.5px] font-medium rounded transition-all cursor-pointer border shrink-0 max-w-[160px] sm:max-w-[210px] ${
                 isActive
@@ -408,6 +410,7 @@ export const PageTabs: React.FC = () => {
                       setDropdownPos(null);
                     }}
                     onContextMenu={(e) => handleContextMenu(e, tab)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, tab))}
                     style={isActive ? { borderLeftColor: "var(--color-primary)" } : undefined}
                     className={`flex items-center justify-between px-3 py-1.5 cursor-pointer transition-colors ${
                       isActive

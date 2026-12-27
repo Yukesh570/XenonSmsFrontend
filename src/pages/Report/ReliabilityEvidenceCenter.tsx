@@ -18,6 +18,7 @@ import {
   type ReliabilityEvidenceRecord,
 } from "../../components/modals/Report/ReliabilityEvidenceModal";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 const SOURCE_OPTIONS: { value: EvidenceSource; label: string }[] = [
   { value: "unmatched_resp", label: "Unmatched Vendor Submit Responses" },
   { value: "unmatched_dlr", label: "Unmatched Vendor DLRs" },
@@ -491,6 +492,7 @@ const ReliabilityEvidenceCenter: React.FC = () => {
           <tr
             key={item.id || item.stream_id || index}
             onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
             onDoubleClick={() => setViewRow(item)}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
           >

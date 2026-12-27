@@ -38,6 +38,7 @@ import { formatDateTime } from "../../helper/dateFormatter";
 import { getGroupedCustomRoutesApi } from "../../api/routeManagerApi/customRouteApi";
 import { StatusBadge, STATUS_COLORS } from "../../components/ui/StatusBadge";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 // --- Interfaces ---
 interface Option {
   label: string;
@@ -951,6 +952,7 @@ const Client: React.FC = () => {
           <tr
             key={client.id || index}
             onContextMenu={(e) => handleContextMenu(e, client)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, client))}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

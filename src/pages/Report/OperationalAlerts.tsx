@@ -21,6 +21,7 @@ import { formatDateTime } from "../../helper/dateFormatter";
 import { OperationalAlertModal } from "../../components/modals/Report/OperationalAlertModal";
 import { usePagePermissions } from "../../hooks/usePagePermissions";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 const STATUS_OPTIONS = [
   { value: "OPEN", label: "Open" },
   { value: "ACKNOWLEDGED", label: "Acknowledged" },
@@ -473,6 +474,7 @@ const OperationalAlerts: React.FC = () => {
           <tr
             key={item.id}
             onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
             onDoubleClick={() => openDetail(item)}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
           >

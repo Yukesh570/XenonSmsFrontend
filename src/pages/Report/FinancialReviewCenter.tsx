@@ -17,6 +17,7 @@ import {
   type TerminalFailureRow,
 } from "../../components/modals/Report/FinancialReviewModal";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 const STATUS_OPTIONS = [
   { value: "FINANCIAL_REVIEW_PENDING", label: "Pending Review" },
   { value: "RESOLVED", label: "Resolved" },
@@ -336,6 +337,7 @@ const FinancialReviewCenter: React.FC = () => {
           <tr
             key={item.id}
             onContextMenu={(e) => handleContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
             onDoubleClick={() => setViewRow(item)}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
           >

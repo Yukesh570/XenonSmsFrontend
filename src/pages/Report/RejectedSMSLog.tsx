@@ -20,6 +20,7 @@ import { formatDateTime, getPresetDateRange, formatLocalDate } from "../../helpe
 import { RejectedSMSLogModal } from "../../components/modals/Report/RejectedSMSLogModal";
 import { CountryFlag } from "../../components/ui/CountryFlag";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option { label: string; value: string; }
 interface ColumnConfig extends FilterColumn { render?: (data: any) => React.ReactNode; options?: Option[]; filterKey?: string; isSearchable?: boolean; isSearchOnly?: boolean; tableLabel?: string; }
 
@@ -528,6 +529,7 @@ const RejectedSMSLog: React.FC = () => {
             <tr
               key={event.id || index}
               onContextMenu={(e) => handleContextMenu(e, event)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, event))}
               className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
             >
               <td className="px-4 py-4 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">

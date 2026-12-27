@@ -21,6 +21,7 @@ import {
 } from "../../api/clientApi/clientApi";
 import { formatDateTime } from "../../helper/dateFormatter";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface ClientHttpApiKeysModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -591,6 +592,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                 <tr
                   key={k.id}
                   onContextMenu={(e) => handleKeyContextMenu(e, k)}
+            {...getDoubleTapProps((x, y) => handleKeyContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, k))}
                   className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
                 >
                   {keyColumns.map((colKey) => {
@@ -699,6 +701,7 @@ export const ClientHttpApiKeysModal: React.FC<ClientHttpApiKeysModalProps> = ({
                 <tr
                   key={log.id}
                   onContextMenu={(e) => handleLogContextMenu(e, log)}
+            {...getDoubleTapProps((x, y) => handleLogContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, log))}
                   className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
                 >
                   {logColumns.map((colKey) => {

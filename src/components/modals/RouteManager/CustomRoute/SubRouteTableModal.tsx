@@ -48,6 +48,7 @@ import {
   Search,
 } from "lucide-react";
 
+import { getDoubleTapProps } from "../../../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -2492,6 +2493,7 @@ export const SubRouteTableModal: React.FC<SubRouteTableModalProps> = ({
                                           <tr
                                             key={route.id}
                                             onContextMenu={(e) => handleRouteContextMenu(e, route, countryId, section.config.routingType as "PRIORITY" | "PERCENTAGE" | "VOLUME")}
+            {...getDoubleTapProps((x, y) => handleRouteContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, route, countryId, section.config.routingType as "PRIORITY" | "PERCENTAGE" | "VOLUME"))}
                                             className={`relative focus-within:z-20 transition-colors cursor-context-menu ${isLocallyModified
                                               ? "bg-amber-50/60 dark:bg-amber-900/10 border-l-[3px] border-l-amber-500 hover:bg-amber-100/50"
                                               : `${rowBgClass} hover:bg-blue-50/40 dark:hover:bg-primary/5`

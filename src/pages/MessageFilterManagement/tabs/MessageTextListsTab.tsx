@@ -33,6 +33,7 @@ import {
   type MessageTextReplacementList,
 } from "../../../api/messageFilterApi/messageFilterApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -749,6 +750,7 @@ export const MessageTextListsTab: React.FC<MessageTextListsTabProps> = ({
               <tr
                 key={list.id || index}
                 onContextMenu={(e) => handleContextMenu(e, list)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, list))}
                 className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 cursor-context-menu transition-colors"
               >
                 <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

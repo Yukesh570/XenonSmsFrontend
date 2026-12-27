@@ -17,6 +17,7 @@ import AdvancedFilter, { type FilterColumn } from "../../components/ui/AdvancedF
 import ContextMenu, { type ContextMenuItem } from "../../components/ui/ContextMenu";
 import { formatDateTime } from "../../helper/dateFormatter";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -456,7 +457,8 @@ return (
             });
           }}
           renderRow={(log, index) => (
-            <tr key={log.id || index} onContextMenu={(e) => handleContextMenu(e, log)} className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
+            <tr key={log.id || index} onContextMenu={(e) => handleContextMenu(e, log)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, log))} className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
               <td className="px-4 py-4 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">{index + 1}</td>
               {visibleTableFields.map((col) => {
                 let cellData = (log as any)[col.key];

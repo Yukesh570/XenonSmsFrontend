@@ -25,6 +25,7 @@ import ContextMenu, {
 import { formatDateTime } from "../../helper/dateFormatter";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 type FilterColumnType =
   | "number"
   | "boolean"
@@ -585,6 +586,7 @@ return (
           <tr
             key={module.id || index}
             onContextMenu={(e) => handleContextMenu(e, module)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, module))}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
           >
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">

@@ -20,6 +20,7 @@ import {
 } from "../../../../api/routeManagerApi/vendorTransformApi";
 import { getVendorsApi } from "../../../../api/connectivityApi/vendorApi";
 
+import { getDoubleTapProps } from "../../../../utils/doubleTap";
 interface VendorTransformTracesTabProps {
   selectedClientId?: number | null;
   clients?: any[];
@@ -630,6 +631,7 @@ export const VendorTransformTracesTab: React.FC<VendorTransformTracesTabProps> =
           <tr
             key={trace.id || index}
             onContextMenu={(e) => handleContextMenu(e, trace)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, trace))}
             onDoubleClick={() => setInspectTrace(trace)}
             className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-context-menu transition-colors"
           >

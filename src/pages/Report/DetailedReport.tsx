@@ -38,6 +38,7 @@ import { getCompaniesApi } from "../../api/companyApi/companyApi";
 import { getVendorsApi } from "../../api/connectivityApi/vendorApi";
 import { getTimezoneApi } from "../../api/settingApi/timezoneApi/timezoneApi";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -1281,6 +1282,7 @@ const DetailedReport: React.FC = () => {
             <tr
               key={log.id || index}
               onContextMenu={(e) => handleContextMenu(e, log)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, log))}
               className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors"
             >
               <td className="px-4 py-4 text-sm text-text-secondary dark:text-gray-300 whitespace-nowrap">

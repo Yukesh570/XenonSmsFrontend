@@ -19,6 +19,7 @@ import {
   updateMessageTextReplacementListItemApi,
 } from "../../../api/messageFilterApi/messageFilterApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 export interface MessageTextEntriesModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -371,6 +372,7 @@ export const MessageTextEntriesModal: React.FC<MessageTextEntriesModalProps> = (
               <tr
                 key={item.id}
                 onContextMenu={(e) => handleItemContextMenu(e, item)}
+            {...getDoubleTapProps((x, y) => handleItemContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, item))}
                 onDoubleClick={() => handleOpenEditItem(item)}
                 className="hover:bg-gray-50 dark:hover:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-xs transition-colors cursor-context-menu"
               >

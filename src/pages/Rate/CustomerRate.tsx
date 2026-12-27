@@ -33,6 +33,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import Modal from "../../components/ui/Modal";
 import { DeleteModal } from "../../components/modals/DeleteModal";
 
+import { getDoubleTapProps } from "../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -480,7 +481,8 @@ const CustomerRate: React.FC = () => {
         }}
         headerActions={canCreate ? <Button variant="primary" onClick={() => { setEditingGroup(null); setIsCreateModalOpen(true); }} leftIcon={<Plus size={18} />}>Create Group</Button> : null}
         renderRow={(routeGroupObj: any, index: number) => (
-          <tr key={index} onContextMenu={(e) => handleContextMenu(e, routeGroupObj)} className="hover:bg-gray-50 dark:hover:bg-gray-700/80 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
+          <tr key={index} onContextMenu={(e) => handleContextMenu(e, routeGroupObj)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, routeGroupObj))} className="hover:bg-gray-50 dark:hover:bg-gray-700/80 border-b border-gray-200 dark:border-gray-700 cursor-context-menu transition-colors">
             <td className="px-4 py-4 text-sm text-text-primary dark:text-white">{(currentPage - 1) * rowsPerPage + index + 1}</td>
             {visibleTableFields.map((col) => {
               let cellData = (routeGroupObj as any)[col.key];

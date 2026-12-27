@@ -10,6 +10,7 @@ import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 import { getCountriesApi } from "../../../api/settingApi/countryApi/countryApi";
 import { CountryFlag } from "../../ui/CountryFlag";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface RateVersionTableModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -274,6 +275,7 @@ export const RateVersionTableModal: React.FC<RateVersionTableModalProps> = ({
                 <tr
                   key={v.id}
                   onContextMenu={(e) => handleContextMenu(e, v, isLatest)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, v, isLatest))}
                   className={`group border-b border-gray-100 dark:border-gray-700 cursor-context-menu transition-colors ${
                     isLatest
                       ? "bg-blue-50/50 dark:bg-blue-900/10"

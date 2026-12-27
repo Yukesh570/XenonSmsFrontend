@@ -12,6 +12,7 @@ import ContextMenu, { type ContextMenuItem } from "../../ui/ContextMenu";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { getCustomerRateExportLogsApi, retryCustomerRateExportApi, type CustomerRateExportLogData } from "../../../api/rateApi/customerRateApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface CustomerRateExportLogModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -313,6 +314,7 @@ export const CustomerRateExportLogModal: React.FC<CustomerRateExportLogModalProp
                 <tr
                   key={log.id}
                   onContextMenu={(e) => handleContextMenu(e, log)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, log))}
                   className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-context-menu"
                 >
                   <td className="px-4 py-3 text-sm text-text-secondary dark:text-gray-300 font-medium whitespace-nowrap">

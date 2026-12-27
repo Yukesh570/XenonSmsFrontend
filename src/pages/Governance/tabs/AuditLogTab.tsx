@@ -18,6 +18,7 @@ import {
   notifyApiError,
 } from "../governanceUiHelpers";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface AuditLogTabProps {
   selectedClientId: number | null;
 }
@@ -354,6 +355,7 @@ export const AuditLogTab: React.FC<AuditLogTabProps> = ({ selectedClientId }) =>
           <tr
             key={ev.id}
             onContextMenu={(e) => handleContextMenu(e, ev)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, ev))}
             onDoubleClick={() => setInspectEvent(ev)}
             className="hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-200 dark:border-gray-700 transition-colors cursor-context-menu"
           >

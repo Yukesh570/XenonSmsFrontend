@@ -31,6 +31,7 @@ import {
   type MessageFilterRule,
 } from "../../../api/messageFilterApi/messageFilterApi";
 
+import { getDoubleTapProps } from "../../../utils/doubleTap";
 interface Option {
   label: string;
   value: string;
@@ -921,6 +922,7 @@ export const DestinationRulesTab: React.FC<DestinationRulesTabProps> = ({
                 <tr
                   key={rule.id || index}
                   onContextMenu={(e) => handleContextMenu(e, rule)}
+            {...getDoubleTapProps((x, y) => handleContextMenu({ preventDefault: () => {}, clientX: x, clientY: y } as unknown as React.MouseEvent, rule))}
                   className={`border-b border-gray-100 dark:border-gray-700 cursor-context-menu transition-colors ${isTargetRule
                     ? "bg-primary/10 dark:bg-primary/20 ring-1 ring-primary/40"
                     : "hover:bg-gray-50 dark:hover:bg-gray-700/50"

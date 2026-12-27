@@ -42,9 +42,9 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ position, items, onClose }) =
     }
   }, [position]);
 
-  // 2. Close on Outside Click
+  // 2. Close on Outside Click / Touch
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         onClose();
       }
@@ -52,10 +52,12 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ position, items, onClose }) =
     const handleScroll = () => onClose();
 
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
     window.addEventListener("scroll", handleScroll, true);
     
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
       window.removeEventListener("scroll", handleScroll, true);
     };
   }, [onClose]);
