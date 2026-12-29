@@ -61,7 +61,7 @@ type MainTab = "live" | "history";
 const ROLE_OPTIONS = [
   { label: "All Roles", value: "" },
   { label: "Admin", value: "ADMIN" },
-  { label: "Account Manager", value: "ACCOUNT_MANAGER" },
+  { label: "ACCOUNT MANAGER", value: "ACCOUNT_MANAGER" },
   { label: "Sales", value: "SALES" },
   { label: "Support", value: "SUPPORT" },
   { label: "NOC", value: "NOC" },

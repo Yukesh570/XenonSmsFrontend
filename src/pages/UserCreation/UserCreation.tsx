@@ -54,7 +54,7 @@ const userTypeOptions: Option[] = [
   { label: "NOC", value: "NOC" },
   { label: "RATE", value: "RATE" },
   { label: "FINANCE", value: "FINANCE" },
-  { label: "Account Manager", value: "ACCOUNT_MANAGER" },
+  { label: "ACCOUNT MANAGER", value: "ACCOUNT_MANAGER" },
 ];
 
 const DEFAULT_SEARCH_COLUMNS = [

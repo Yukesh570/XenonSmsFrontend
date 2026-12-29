@@ -35,7 +35,7 @@ const userTypeOptions = [
   { value: "NOC", label: "NOC" },
   { value: "RATE", label: "RATE" },
   { value: "FINANCE", label: "FINANCE" },
-  { value: "ACCOUNT_MANAGER", label: "Account Manager" },
+  { value: "ACCOUNT_MANAGER", label: "ACCOUNT MANAGER" },
 
 ];
 
