@@ -14,6 +14,7 @@ import {
 } from "../../../api/campaignApi/campaignApi";
 // @ts-ignore
 import ReactQuill from "react-quill-new";
+import { quillClipboard } from "../../../utils/quillConfig";
 
 import "../../../quillDark.css";
 import { getClientsApi } from "../../../api/clientApi/clientApi";
@@ -37,6 +38,7 @@ const quillModules = {
     ["link"],
     ["clean"],
   ],
+  clipboard: quillClipboard,
 };
 
 const quillFormats = [

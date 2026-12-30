@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 // @ts-ignore
 import ReactQuill, { Quill } from "react-quill-new";
+import { quillClipboard } from "../../utils/quillConfig";
 import "react-quill-new/dist/quill.snow.css";
 import "../../quillDark.css";
 import { toast } from "react-toastify";
@@ -67,6 +68,7 @@ const quillModules = {
     ["link", "image"],
     ["clean"],
   ],
+  clipboard: quillClipboard,
 };
 
 const quillFormats = [

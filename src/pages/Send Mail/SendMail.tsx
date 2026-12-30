@@ -12,6 +12,7 @@ import {
   type SmtpServerData,
 } from "../../api/settingApi/smtpApi/smtpApi";
 import ReactQuill from "react-quill-new";
+import { quillClipboard } from "../../utils/quillConfig";
 import "../../quillDark.css";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
@@ -34,6 +35,7 @@ const quillModules = {
     ["link"],
     ["clean"],
   ],
+  clipboard: quillClipboard,
 };
 
 const quillFormats = [
