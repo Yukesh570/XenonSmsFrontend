@@ -10,7 +10,7 @@ import {
   ChevronDown,
   Maximize,
   Minimize,
-  Archive,
+  AlertTriangle,
   Palette,
   RefreshCcw,
   Search,
@@ -31,18 +31,14 @@ import {
   Dialog,
 } from "@headlessui/react";
 import {
-  getNotificationApi,
-  updateNotificationApi,
-  type NotificationData,
-} from "../../api/userActionApi/notificationApi";
+  getAlertBellApi,
+  markAlertBellSeenApi,
+  type AlertIncidentData,
+} from "../../api/alertIncidentApi/alertIncidentApi";
 import { formatDateTime } from "../../helper/dateFormatter";
 
 interface NavbarProps {
   onToggleSidebar: () => void;
-}
-
-interface LocalNotificationData extends NotificationData {
-  seen?: boolean;
 }
 
 const Navbar = ({ onToggleSidebar }: NavbarProps) => {
@@ -85,9 +81,9 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
     return { username, fullName, userType };
   }, [payload]);
 
-  const [notificationData, setNotificationData] = useState<LocalNotificationData[]>(
-    [],
-  );
+  const [alertIncidents, setAlertIncidents] = useState<AlertIncidentData[]>([]);
+  const [alertTotalCount, setAlertTotalCount] = useState(0);
+  const [alertUnseenCount, setAlertUnseenCount] = useState(0);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
@@ -235,52 +231,47 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
     };
   }, []);
 
-  const fetchNotifications = async () => {
+  const fetchAlertBell = async () => {
     try {
-      const response: any = await getNotificationApi();
-      if (response && response.results) {
-        setNotificationData(response.results);
+      const response = await getAlertBellApi();
+      if (response) {
+        setAlertIncidents(response.results || []);
+        setAlertTotalCount(response.count || 0);
+        setAlertUnseenCount(response.unseenCount ?? response.openCount ?? 0);
       }
     } catch (error) {
-      console.error("Failed to fetch notifications:", error);
+      console.error("Failed to fetch alert bell:", error);
     }
   };
 
-  const handleNotificationClick = async (notification: LocalNotificationData) => {
-    if (notification.id === undefined) return;
-
-    setNotificationData((prev) =>
-      prev.map((notif) =>
-        notif.id === notification.id ? { ...notif, seen: true } : notif
-      )
-    );
-
-    try {
-      await updateNotificationApi(notification.id, { seen: true });
-    } catch (error) {
-      console.error("Failed to update notification seen status:", error);
-    }
-  };
-
-  const handleViewAllClick = async () => {
-    const unreadNotifications = notificationData.filter((n) => !n.seen);
-    
-    setNotificationData((prev) =>
-      prev.map((notif) => ({ ...notif, seen: true }))
-    );
-
-    try {
-      await Promise.all(
-        unreadNotifications.map((n) =>
-          n.id !== undefined ? updateNotificationApi(n.id, { seen: true }) : Promise.resolve()
+  const handleAlertClick = async (alert: AlertIncidentData) => {
+    if (alert.id !== undefined && !alert.isSeen) {
+      setAlertIncidents((prev) =>
+        prev.map((item) =>
+          item.id === alert.id ? { ...item, isSeen: true } : item
         )
       );
-    } catch (error) {
-      console.error("Failed to mark all notifications as seen:", error);
+      setAlertUnseenCount((prev) => Math.max(0, prev - 1));
+      try {
+        await markAlertBellSeenApi([alert.id]);
+      } catch (error) {
+        console.error("Failed to mark alert as seen:", error);
+      }
     }
+    navigate("/notification/incidents");
   };
 
-  const unreadCount = notificationData.filter((n) => !n.seen).length;
+  const handleMarkAllAlertsSeen = async () => {
+    setAlertIncidents((prev) =>
+      prev.map((item) => ({ ...item, isSeen: true }))
+    );
+    setAlertUnseenCount(0);
+    try {
+      await markAlertBellSeenApi();
+    } catch (error) {
+      console.error("Failed to mark all alerts as seen:", error);
+    }
+  };
 
   useEffect(() => {
     const savedRecents = localStorage.getItem("recentThemeColors");
@@ -291,7 +282,49 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
         console.error("Failed to parse recent colors");
       }
     }
-    fetchNotifications();
+    fetchAlertBell();
+    window.addEventListener("alertBellRefresh", fetchAlertBell);
+
+    const wsBase = import.meta.env.VITE_WS_BASE_URL;
+    if (!wsBase) {
+      return () => {
+        window.removeEventListener("alertBellRefresh", fetchAlertBell);
+      };
+    }
+
+    let ws: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+
+    const connectWs = () => {
+      const accessToken = localStorage.getItem("accessToken") || "";
+      if (!accessToken || stopped) return;
+      ws = new WebSocket(
+        `${wsBase}/ws/status/?token=${encodeURIComponent(accessToken)}`
+      );
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.action === "alert_bell_update") {
+            fetchAlertBell();
+          }
+        } catch {
+          // ignore malformed messages
+        }
+      };
+      ws.onclose = (event) => {
+        if (stopped || event.code === 4001 || event.code === 4003) return;
+        reconnectTimer = setTimeout(connectWs, 5000);
+      };
+    };
+
+    connectWs();
+    return () => {
+      stopped = true;
+      window.removeEventListener("alertBellRefresh", fetchAlertBell);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      ws?.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -465,18 +498,19 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
 
           <ThemeToggle />
 
-          {/* Improved Notification Popover */}
+          {/* Alert Bell Popover */}
           <Popover className="relative">
             {({ open, close }) => (
               <>
                 <Popover.Button
                   as={Button}
                   variant="ghost"
-                  onClick={fetchNotifications}
+                  onClick={fetchAlertBell}
+                  title="Active Alerts"
                   className={`relative transition-all duration-200 ${open ? "bg-gray-100 dark:bg-gray-700" : ""}`}
                 >
                   <Bell className="text-gray-900 dark:text-white" size={20} />
-                  {unreadCount > 0 && (
+                  {alertUnseenCount > 0 && (
                     <span className="absolute top-2 right-2 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-gray-900 animate-pulse" />
                   )}
                 </Popover.Button>
@@ -492,65 +526,112 @@ const Navbar = ({ onToggleSidebar }: NavbarProps) => {
                 >
                   <Popover.Panel className="absolute right-0 z-[999] mt-3 w-80 sm:w-96 origin-top-right rounded-xl bg-white dark:bg-gray-800 shadow-2xl ring-1 ring-black/5 focus:outline-none border border-gray-100 dark:border-gray-700 overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
-                      <h3 className="text-base font-bold text-gray-900 dark:text-white">Notifications</h3>
-                      <span className="text-xs font-semibold px-2 py-1 bg-primary/10 text-primary rounded-full">
-                        {unreadCount} New
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-bold text-gray-900 dark:text-white">Active Alerts</h3>
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                            alertUnseenCount > 0
+                              ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                              : "bg-primary/10 text-primary"
+                          }`}
+                        >
+                          {alertUnseenCount > 0
+                            ? `${alertUnseenCount} Unseen`
+                            : `${alertTotalCount} Active`}
+                        </span>
+                      </div>
+                      {alertUnseenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllAlertsSeen}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          Mark all seen
+                        </button>
+                      )}
                     </div>
 
                     <div className="max-h-[420px] overflow-y-auto divide-y divide-gray-50 dark:divide-gray-700/50 custom-scrollbar">
-                      {notificationData.length > 0 ? (
-                        notificationData.map((notification) => (
-                          <div 
-                            key={notification.id} 
-                            onClick={() => handleNotificationClick(notification)}
-                            className={`group relative flex items-start p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-all cursor-pointer ${notification.seen ? 'opacity-60' : ''}`}
-                          >
-                            <div className="flex-shrink-0 mt-1">
-                              <div className="bg-primary/10 p-2 rounded-lg group-hover:bg-primary/20 transition-colors">
-                                <Archive size={16} className="text-primary" />
+                      {alertIncidents.length > 0 ? (
+                        alertIncidents.map((alert) => {
+                          const isCritical =
+                            alert.severity === "CRITICAL" ||
+                            alert.severity === "EMERGENCY";
+                          const isWarning = alert.severity === "WARNING";
+                          const badgeColors = isCritical
+                            ? "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
+                            : isWarning
+                              ? "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
+                              : "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400";
+
+                          return (
+                            <div
+                              key={alert.id}
+                              onClick={() => {
+                                handleAlertClick(alert);
+                                close();
+                              }}
+                              className={`group relative flex items-start p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-all cursor-pointer ${
+                                alert.isSeen ? "opacity-70" : ""
+                              }`}
+                            >
+                              <div className="flex-shrink-0 mt-1">
+                                <div className={`p-2 rounded-lg ${badgeColors}`}>
+                                  <AlertTriangle size={16} />
+                                </div>
                               </div>
-                            </div>
-                            <div className="ml-4 w-0 flex-1">
-                              <div className="flex justify-between items-start">
-                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate pr-4">
-                                  {notification.title || "Module Update"}
-                                </p>
-                                {!notification.seen && (
-                                  <div className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
+                              <div className="ml-3.5 w-0 flex-1">
+                                <div className="flex justify-between items-start gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {!alert.isSeen && (
+                                      <span className="h-2 w-2 rounded-full bg-red-500 shrink-0" />
+                                    )}
+                                    <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                      {alert.title || "System Alert"}
+                                    </p>
+                                  </div>
+                                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 shrink-0">
+                                    {alert.status}
+                                  </span>
+                                </div>
+                                {alert.message && (
+                                  <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-2 break-words">
+                                    {alert.message}
+                                  </p>
                                 )}
-                              </div>
-                              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-3 break-words">
-                                {notification.description}
-                              </p>
-                              <div className="mt-2 flex items-center text-[11px] text-gray-400 dark:text-gray-500 font-medium">
-                                <Clock size={12} className="mr-1" />
-                                {notification.createdAt ? formatDateTime(notification.createdAt) : "Just now"}
+                                <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                                  <span className="flex items-center">
+                                    <Clock size={12} className="mr-1" />
+                                    {alert.lastSeenAt
+                                      ? formatDateTime(alert.lastSeenAt)
+                                      : "Just now"}
+                                  </span>
+                                  {(alert.occurrenceCount ?? 1) > 1 && (
+                                    <span>×{alert.occurrenceCount}</span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))
+                          );
+                        })
                       ) : (
                         <div className="py-12 flex flex-col items-center justify-center text-center px-4">
                           <div className="bg-gray-100 dark:bg-gray-700/50 p-4 rounded-full mb-4">
                             <Bell size={32} className="text-gray-400" />
                           </div>
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white">All caught up!</p>
-                          <p className="text-xs text-gray-500 mt-1">No new notifications to show.</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white">All clear!</p>
+                          <p className="text-xs text-gray-500 mt-1">No active alerts right now.</p>
                         </div>
                       )}
                     </div>
 
                     <div className="p-3 border-t border-gray-100 dark:border-gray-700 text-center bg-white dark:bg-gray-800">
-                      <Link 
-                        to="/notifications" 
-                        onClick={() => {
-                          handleViewAllClick();
-                          close();
-                        }} 
+                      <Link
+                        to="/notification/incidents"
+                        onClick={() => close()}
                         className="text-xs font-bold text-primary hover:underline transition-all block py-1"
                       >
-                        View All Notifications
+                        View All Incidents
                       </Link>
                     </div>
                   </Popover.Panel>

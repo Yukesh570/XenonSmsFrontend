@@ -82,6 +82,7 @@ const DEFAULT_TABLE_COLUMNS = [
   "twoFactorEnabled",
   "twoFactorMethod",
   "date_joined",
+  "last_login",
   "updatedAt",
 ];
 
@@ -236,6 +237,14 @@ const UserCreation: React.FC = () => {
       filterKey: "date_joined",
       render: (u: UserCreationData) =>
         u.date_joined ? formatDateTime(u.date_joined) : "-",
+    },
+    {
+      key: "last_login",
+      label: "Last Login",
+      isSearchable: false,
+      tableLabel: "Last Login",
+      render: (u: UserCreationData) =>
+        u.last_login ? formatDateTime(u.last_login) : "-",
     },
     {
       key: "date_joined__range",

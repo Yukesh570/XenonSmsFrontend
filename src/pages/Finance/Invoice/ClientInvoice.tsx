@@ -432,7 +432,7 @@ const ClientInvoice: React.FC = () => {
     }
   };
 
-  const handleDownloadPdf = async (url?: string) => {
+  const handleDownloadPdf = async (url?: string, row?: { companyName?: string; invoiceNumber?: string }) => {
     if (!url) {
       toast.error("Download link not available.");
       return;
@@ -442,10 +442,24 @@ const ClientInvoice: React.FC = () => {
     const toastId = toast.loading("Downloading PDF...", { type: "info" });
     try {
       const response = await api.get(cleanUrl, { responseType: "blob" });
+      const disposition = response.headers["content-disposition"] || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const safeCompany = (row?.companyName || "").trim().replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "");
+      const safeInvoice = (row?.invoiceNumber || "").trim().replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "");
+      const fallbackFilename =
+        safeCompany && safeInvoice
+          ? `${safeCompany}_${safeInvoice}.pdf`
+          : safeCompany
+            ? `${safeCompany}_invoice.pdf`
+            : safeInvoice
+              ? `${safeInvoice}.pdf`
+              : "invoice.pdf";
+      const filename = match ? decodeURIComponent(match[1]) : fallbackFilename;
+
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.setAttribute("download", cleanUrl.split("/").pop() || "invoice.pdf");
+      link.setAttribute("download", filename);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -466,7 +480,7 @@ const ClientInvoice: React.FC = () => {
     }
   };
 
-  const handleDownloadEdr = async (id?: number) => {
+  const handleDownloadEdr = async (id?: number, row?: { companyName?: string; invoiceNumber?: string }) => {
     if (!id) {
       toast.error("Invoice ID not available.");
       return;
@@ -477,10 +491,20 @@ const ClientInvoice: React.FC = () => {
       const response = await api.get(`/api/finance/company-client-invoice/${id}/tdr/`, {
         responseType: "blob",
       });
+      const disposition = response.headers["content-disposition"] || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const safeCompany = (row?.companyName || "").trim().replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "");
+      const safeInvoice = (row?.invoiceNumber || "").trim().replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "");
+      const fallbackFilename =
+        safeCompany && safeInvoice
+          ? `TDR_${safeCompany}_${safeInvoice}.zip`
+          : `EDR-Company-${id}.zip`;
+      const filename = match ? decodeURIComponent(match[1]) : fallbackFilename;
+
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.setAttribute("download", `${response.headers["content-disposition"]?.split("filename=")[1]?.replace(/"/g, "") || `EDR-Company-${id}.zip`}`);
+      link.setAttribute("download", filename);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -523,12 +547,13 @@ const ClientInvoice: React.FC = () => {
         onClick: () =>
           handleDownloadPdf(
             selectedRow.downloadUrl || `/api/finance/company-client-invoice/${selectedRow.id}/download/`,
+            selectedRow,
           ),
       },
       {
         label: "Download EDR",
         icon: <Download size={16} />,
-        onClick: () => handleDownloadEdr(selectedRow.id),
+        onClick: () => handleDownloadEdr(selectedRow.id, selectedRow),
       },
       ...(canDelete
         ? [

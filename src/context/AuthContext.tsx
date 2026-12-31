@@ -10,6 +10,7 @@ import {
   type loginData,
   type TwoFactorChallengeResponse,
 } from "../api/loginAPi/login";
+import { getPublicGeneralSettingsApi } from "../api/settingApi/generalSettingsApi/generalSettingsApi";
 import { decodeJwtPayload, isTokenExpired } from "../helper/decrypt";
 
 // Define the shape of the user data (from the token)
@@ -38,7 +39,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // No mouse/keyboard activity for this long -> force logout, even if background
 // polling has kept the access token refreshed the whole time.
 const IDLE_LOGOUT_ENABLED = true;
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+const DEFAULT_IDLE_TIMEOUT_MINUTES = 15;
 const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
 // Lightweight presence heartbeat (45s) — updates Redis presence TTL (90s)
 // so Admin Session Control knows this tab is open. Does NOT extend idle timeout.
@@ -275,6 +276,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    const getIdleTimeoutMs = () => {
+      const savedMins = Number(localStorage.getItem("app_idle_timeout_minutes") || 0);
+      const mins = savedMins > 0 ? savedMins : DEFAULT_IDLE_TIMEOUT_MINUTES;
+      return mins * 60 * 1000;
+    };
+
+    const syncIdleTimeout = () => {
+      getPublicGeneralSettingsApi()
+        .then((res) => {
+          const mins = Number(res?.jwtIdleTimeoutMinutes || 0);
+          if (mins > 0) {
+            localStorage.setItem("app_idle_timeout_minutes", String(mins));
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncIdleTimeout();
+    window.addEventListener("sessionSettingsChanged", syncIdleTimeout);
+
     const initNow = Date.now();
     lastActivityRef.current = initNow;
     localStorage.setItem("app_last_activity", String(initNow));
@@ -312,7 +333,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const intervalId = window.setInterval(() => {
       const sharedLast = Number(localStorage.getItem("app_last_activity") || 0);
       const effectiveLastActivity = Math.max(lastActivityRef.current, sharedLast);
-      if (Date.now() - effectiveLastActivity >= IDLE_TIMEOUT_MS) {
+      if (Date.now() - effectiveLastActivity >= getIdleTimeoutMs()) {
         toast.dismiss();
         toast.warning("Session expired due to inactivity. Please log in again.", {
           toastId: "session-expired",
@@ -323,6 +344,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, IDLE_CHECK_INTERVAL_MS);
 
     return () => {
+      window.removeEventListener("sessionSettingsChanged", syncIdleTimeout);
       ACTIVITY_EVENTS.forEach((evt) =>
         window.removeEventListener(evt, markActivity)
       );

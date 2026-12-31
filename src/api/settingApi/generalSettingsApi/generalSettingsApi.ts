@@ -13,7 +13,9 @@ export interface GeneralSettingsData {
   twoFactorEmailTemplate?: number | string | null;
   clientWelcomeEmailTemplate?: number | string | null;
   billingInvoiceEmailTemplate?: number | string | null;
+  alertEmailTemplate?: number | string | null;
   autoInvoiceEnabled?: boolean;
+  autoInvoiceEmailEnabled?: boolean;
   jwtIdleTimeoutMinutes?: number | string;
   sessionHeartbeatTtlSeconds?: number | string;
   sessionIdleDisplaySeconds?: number | string;

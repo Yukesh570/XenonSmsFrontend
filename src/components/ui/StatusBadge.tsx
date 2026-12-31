@@ -51,6 +51,13 @@ export const STATUS_COLORS: Record<string, { bg: string; text: string; border: s
   ACKNOWLEDGED: { bg: "#FEF3C7", text: "#92400E", border: "#F59E0B", label: "Acknowledged" },
   INVESTIGATING: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Investigating" },
   RESOLVED: { bg: "#DCFCE7", text: "#166534", border: "#16A34A", label: "Resolved" },
+  SUPPRESSED: { bg: "#E2E8F0", text: "#334155", border: "#475569", label: "Suppressed" },
+
+  // --- Notification Delivery Statuses & Severities ---
+  PROCESSING: { bg: "#F3E8FF", text: "#6B21A8", border: "#9333EA", label: "Processing" },
+  SENT: { bg: "#DBEAFE", text: "#1E40AF", border: "#2563EB", label: "Sent" },
+  SKIPPED: { bg: "#F3F4F6", text: "#374151", border: "#6B7280", label: "Skipped" },
+  EMERGENCY: { bg: "#FEE2E2", text: "#7F1D1D", border: "#991B1B", label: "Emergency" },
 
   // --- R4 Evidence & Financial Review statuses ---
   FINAL_UNMATCHED: { bg: "#FEE2E2", text: "#991B1B", border: "#DC2626", label: "Final Unmatched" },

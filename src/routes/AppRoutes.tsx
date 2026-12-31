@@ -90,6 +90,10 @@ import SummariseReport from "../pages/Report/SummariseReport";
 import MarginReport from "../pages/Report/MarginReport";
 import CreditPaymentOverviewPage from "../pages/Finance/Overview/CreditPaymentOverviewPage";
 import PendingApprovalsPage from "../pages/Finance/Overview/PendingApprovalsPage";
+import NotificationRules from "../pages/Notifications/NotificationRules";
+import NotificationEventTypes from "../pages/Notifications/NotificationEventTypes";
+import AlertIncidents from "../pages/Notifications/AlertIncidents";
+import NotificationDeliveries from "../pages/Notifications/NotificationDeliveries";
 
 export const componentRegistry: Record<string, React.ComponentType<any>> = {
   dashboard: Dashboard,
@@ -183,6 +187,12 @@ export const componentRegistry: Record<string, React.ComponentType<any>> = {
   marginReport: MarginReport,
   overview: CreditPaymentOverviewPage,
   approvals: PendingApprovalsPage,
+
+  // --- Notification / Alerting subsystem ---
+  eventTypes: NotificationEventTypes,
+  rules: NotificationRules,
+  incidents: AlertIncidents,
+  deliveries: NotificationDeliveries,
 };
 
 export const getComponentByPath = (pathname: string): React.ComponentType<any> => {

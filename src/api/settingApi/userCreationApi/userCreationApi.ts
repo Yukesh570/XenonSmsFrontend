@@ -23,6 +23,7 @@ export interface UserCreationData {
   twoFactorEnabled?: boolean;
   twoFactorMethod?: "EMAIL" | "TOTP" | string;
   date_joined?: string;
+  last_login?: string | null;
   is_active?: boolean;
   deactivationReason?: string | null;
   lastWorkingDate?: string | null;
